@@ -3,9 +3,12 @@ import { conicSag } from "../cornea/conic";
 import { CORNEAL_APEX_Z, POSTERIOR_CORNEAL_APEX_Z } from "../eyeDimensions";
 import {
 	CILIARY_OUTER_PROFILE,
+	INNER_LIMBUS_Z,
 	IRIS_ROOT_RADIUS,
 	IRIS_ROOT_Z,
 	LIMBUS_RADIUS,
+	ORA_Z,
+	OUTER_LIMBUS_Z,
 	scleralWallRadius,
 } from "./anteriorSegmentProfile";
 import { lensSurfaceZ } from "./lensConstruction";
@@ -97,6 +100,7 @@ export function assemblyIrisMaterial() {
   `,
 			);
 	};
+	material.customProgramCacheKey = () => "assembly-iris-v1";
 	return { material, pupil };
 }
 
@@ -104,11 +108,11 @@ export function assemblyIrisMaterial() {
 // around the ciliary body. Its posterior edge is a truncation of this segment.
 export function createAssemblySclera() {
 	const r = LIMBUS_RADIUS;
-	const front = CORNEAL_APEX_Z - conicSag(r, 0, 7.8, 7.8, -0.26);
-	const back = POSTERIOR_CORNEAL_APEX_Z - conicSag(r, 0, 6.5, 6.5, -0.4);
+	const front = OUTER_LIMBUS_Z;
+	const back = INNER_LIMBUS_Z;
 	const profile = [
 		...Array.from({ length: 49 }, (_, i) => {
-			const z = front + ((-3.8 - front) * i) / 48;
+			const z = front + ((ORA_Z - front) * i) / 48;
 			return [scleralWallRadius(z, true), z];
 		}),
 		...CILIARY_OUTER_PROFILE.toReversed(),

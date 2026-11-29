@@ -17,12 +17,23 @@ export default function RetinaMosaic({ lang = "en" }: { lang?: "en" | "es" }) {
 	} | null>(null);
 	const [shape, setShape] = useState(false),
 		[error, setError] = useState(false);
+	const shapeRef = useRef(shape),
+		skipTransition = useRef(false);
 	useEffect(() => {
+		shapeRef.current = shape;
+		if (skipTransition.current) {
+			skipTransition.current = false;
+			return;
+		}
 		const view = viewRef.current;
 		if (!view) return;
+		const to = shape
+			? new THREE.Vector3(21, 12, -35)
+			: new THREE.Vector3(0, 0, -40);
+		if (view.camera.position.distanceToSquared(to) < 1e-4) return;
 		transition.current = {
 			from: view.camera.position.clone(),
-			to: shape ? new THREE.Vector3(21, 12, -35) : new THREE.Vector3(0, 0, -40),
+			to,
 			elapsed: 0,
 		};
 		view.invalidate();
@@ -37,7 +48,11 @@ export default function RetinaMosaic({ lang = "en" }: { lang?: "en" | "es" }) {
 			return;
 		}
 		viewRef.current = view;
-		view.camera.position.set(0, 0, -40);
+		if (shapeRef.current) {
+			view.camera.position.set(21, 12, -35);
+		} else {
+			view.camera.position.set(0, 0, -40);
+		}
 		view.controls.target.set(0, 0, 0.6);
 		const coneGeometry = new THREE.CylinderGeometry(0.1, 0.18, 1, 10),
 			rodGeometry = new THREE.CylinderGeometry(0.085, 0.085, 1, 8);
@@ -65,10 +80,11 @@ export default function RetinaMosaic({ lang = "en" }: { lang?: "en" | "es" }) {
 				[mosaic.cones, true],
 				[mosaic.rods, false],
 			] as const) {
+				if (points.length === 0) continue;
 				const mesh = new THREE.InstancedMesh(
 					cone ? coneGeometry : rodGeometry,
 					cone ? coneMaterial : rodMaterial,
-					Math.max(1, points.length),
+					points.length,
 				);
 				mesh.count = points.length;
 				points.forEach((p, i) => {
@@ -95,7 +111,7 @@ export default function RetinaMosaic({ lang = "en" }: { lang?: "en" | "es" }) {
 					roughness: 1,
 				}),
 			);
-			backing.position.z = 1.6;
+			backing.position.z = 1.605;
 			group.add(backing);
 		}
 		view.onInteraction(() => {
@@ -103,9 +119,12 @@ export default function RetinaMosaic({ lang = "en" }: { lang?: "en" | "es" }) {
 		});
 		view.onReset(() => {
 			transition.current = null;
+			skipTransition.current = true;
+			view.setPose([0, 0, -40], [0, 0, 0.6]);
 			setShape(false);
 		});
-		const position = new THREE.Vector3();
+		const position = new THREE.Vector3(),
+			labelPos = new THREE.Vector3();
 		view.start((dt, reducedMotion) => {
 			const motion = transition.current;
 			if (motion) {
@@ -121,7 +140,7 @@ export default function RetinaMosaic({ lang = "en" }: { lang?: "en" | "es" }) {
 					[5.2, -5.2].forEach((x, i) => {
 						const label = labels.current[i];
 						if (!label) return;
-						const p = new THREE.Vector3(x, 6, 0).project(view.camera);
+						const p = labelPos.set(x, 6, 0).project(view.camera);
 						label.hidden =
 							Math.abs(p.x) > 1 || Math.abs(p.y) > 1 || Math.abs(p.z) > 1;
 						label.style.left = `${(p.x + 1) * 50}%`;
@@ -158,7 +177,7 @@ export default function RetinaMosaic({ lang = "en" }: { lang?: "en" | "es" }) {
 			<div
 				className="lens-scene"
 				ref={mount}
-				role="img"
+				role="region"
 				aria-label={
 					es
 						? "Comparación de mosaicos central y periférico"
@@ -196,16 +215,24 @@ export default function RetinaMosaic({ lang = "en" }: { lang?: "en" | "es" }) {
 					<button
 						type="button"
 						aria-pressed={shape}
-						onClick={() => setShape(!shape)}
+						onClick={() => setShape((s) => !s)}
 					>
 						{es ? "Ver formas celulares" : "Show cell shapes"}
 					</button>
 					<span className="retina-key">
-						<i className="retina-dot" style={{ background: "#d5b77d" }} />
+						<i
+							className="retina-dot"
+							style={{ background: "#d5b77d" }}
+							aria-hidden="true"
+						/>
 						{es ? "Conos" : "Cones"}
 					</span>
 					<span className="retina-key">
-						<i className="retina-dot" style={{ background: "#89b6ad" }} />
+						<i
+							className="retina-dot"
+							style={{ background: "#89b6ad" }}
+							aria-hidden="true"
+						/>
 						{es ? "Bastones" : "Rods"}
 					</span>
 				</div>

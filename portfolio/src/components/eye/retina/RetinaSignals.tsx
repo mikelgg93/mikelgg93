@@ -1,11 +1,18 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import RetinaReceptiveField from "./RetinaReceptiveField";
 import RetinaSampling from "./RetinaSampling";
 export default function RetinaSignals({ lang = "en" }: { lang?: "en" | "es" }) {
 	const [experiment, setExperiment] = useState("sampling"),
+		rootRef = useRef<HTMLDivElement>(null),
 		es = lang === "es";
+	useEffect(() => {
+		const viewer = rootRef.current?.closest(".interactive-viewer");
+		const reset = () => setExperiment("sampling");
+		viewer?.addEventListener("eye:reset", reset);
+		return () => viewer?.removeEventListener("eye:reset", reset);
+	}, []);
 	return (
-		<div className="retina-experience">
+		<div ref={rootRef} className="retina-experience">
 			<div className="lens-heading">
 				<strong>{es ? "De la luz a la señal" : "From light to signals"}</strong>
 				<label>

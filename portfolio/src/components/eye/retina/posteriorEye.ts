@@ -75,29 +75,42 @@ function wallGeometry(
 		nu: number,
 		nv: number,
 		flip: boolean,
+		wrapV = false,
 	) {
 		const offset = positions.length / 3;
+		const cols = wrapV ? nv : nv + 1;
 		for (let i = 0; i <= nu; i++)
-			for (let j = 0; j <= nv; j++)
+			for (let j = 0; j < cols; j++)
 				positions.push(...point(i / nu, j / nv).toArray());
 		for (let i = 0; i < nu; i++)
 			for (let j = 0; j < nv; j++) {
-				const a = offset + i * (nv + 1) + j,
-					b = a + nv + 1;
-				if (flip !== reverse) indices.push(a, a + 1, b, b, a + 1, b + 1);
-				else indices.push(a, b, a + 1, b, b + 1, a + 1);
+				const jNext = wrapV ? (j + 1) % nv : j + 1;
+				const a = offset + i * cols + j,
+					aNext = offset + i * cols + jNext,
+					b = offset + (i + 1) * cols + j,
+					bNext = offset + (i + 1) * cols + jNext;
+				if (flip !== reverse) indices.push(a, aNext, b, b, aNext, bNext);
+				else indices.push(a, b, aNext, b, bNext, aNext);
 			}
 	}
 	const sectors = half ? 64 : 128;
-	for (const side of [0, 1])
+	const wrap = !half;
+	for (const side of openStart ? [1] : [0, 1])
 		patch(
 			(u, v) => surface(side, u, start + span * v),
 			rows,
 			sectors,
 			side === 1,
+			wrap,
 		);
 	for (const end of openStart ? [1] : [0, 1])
-		patch((s, v) => surface(s, end, start + span * v), 1, sectors, end === 0);
+		patch(
+			(s, v) => surface(s, end, start + span * v),
+			1,
+			sectors,
+			end === 0,
+			wrap,
+		);
 	if (half)
 		for (const phi of [Math.PI, 2 * Math.PI])
 			patch((s, u) => surface(s, u, phi), 1, rows, phi === 2 * Math.PI);
@@ -178,13 +191,16 @@ function coatSurface(coat: Coat, posteriorOnly = false): Surface {
 			cache.set(key, meridian);
 		}
 		const { radial, knots } = meridian;
-		const index = Math.max(
-			1,
-			knots.findIndex((k) => u <= k[0]),
-		);
+		const clampedU = Number.isFinite(u) ? THREE.MathUtils.clamp(u, 0, 1) : 0;
+		const rawIndex = knots.findIndex((k) => clampedU <= k[0]);
+		const index = rawIndex === -1 ? knots.length - 1 : Math.max(1, rawIndex);
 		const a = knots[index - 1]!,
 			b = knots[index]!;
-		const angle = THREE.MathUtils.lerp(a[1], b[1], (u - a[0]) / (b[0] - a[0]));
+		const angle = THREE.MathUtils.lerp(
+			a[1],
+			b[1],
+			(clampedU - a[0]) / (b[0] - a[0]),
+		);
 		const direction = axis
 			.clone()
 			.multiplyScalar(Math.cos(angle))
@@ -195,10 +211,12 @@ function coatSurface(coat: Coat, posteriorOnly = false): Surface {
 		const p = direction.multiplyScalar(r);
 		if (p.z > 0 && !cropped) {
 			const z = CUP_CENTRE_Z + (endZ - CUP_CENTRE_Z) * (p.z / r / 0.8);
-			const radial = anteriorCoatRadius(coat.key, side, z),
+			const targetRadius = anteriorCoatRadius(coat.key, side, z),
 				old = Math.hypot(p.x, p.y);
-			p.x *= radial / old;
-			p.y *= radial / old;
+			if (old > 1e-6) {
+				p.x *= targetRadius / old;
+				p.y *= targetRadius / old;
+			}
 			p.z = z - CUP_CENTRE_Z;
 		}
 
@@ -224,7 +242,7 @@ export function createPosteriorEye({
 				: new THREE.MeshStandardMaterial({
 						color,
 						side: THREE.FrontSide,
-						roughness: key === "sclera" ? 0.94 : 0.9,
+						roughness: 0.9,
 						metalness: 0,
 						envMapIntensity: 0.3,
 					});
@@ -262,29 +280,33 @@ export function createPosteriorEye({
 					);
 				shader.fragmentShader = `
                     varying vec3 retinalPoint;
-                    float pigmentHash(vec2 p) {
-                        vec3 q = fract(vec3(p.xyx) * 0.1031);
+                    float pigmentHash(vec3 p) {
+                        vec3 q = fract(p * 0.1031);
                         q += dot(q, q.yzx + 33.33);
                         return fract((q.x + q.y) * q.z);
                     }
-                    float pigmentNoise(vec2 p) {
-                        vec2 i = floor(p), f = fract(p);
+                    float pigmentNoise(vec3 p) {
+                        vec3 i = floor(p), f = fract(p);
                         f = f * f * (3.0 - 2.0 * f);
-                        return mix(mix(pigmentHash(i), pigmentHash(i + vec2(1,0)), f.x),
-                            mix(pigmentHash(i + vec2(0,1)), pigmentHash(i + vec2(1,1)), f.x), f.y);
+                        float n00 = mix(pigmentHash(i), pigmentHash(i + vec3(1.0, 0.0, 0.0)), f.x);
+                        float n10 = mix(pigmentHash(i + vec3(0.0, 1.0, 0.0)), pigmentHash(i + vec3(1.0, 1.0, 0.0)), f.x);
+                        float n01 = mix(pigmentHash(i + vec3(0.0, 0.0, 1.0)), pigmentHash(i + vec3(1.0, 0.0, 1.0)), f.x);
+                        float n11 = mix(pigmentHash(i + vec3(0.0, 1.0, 1.0)), pigmentHash(i + vec3(1.0, 1.0, 1.0)), f.x);
+                        return mix(mix(n00, n10, f.y), mix(n01, n11, f.y), f.z);
                     }
                     ${shader.fragmentShader}`.replace(
 					"#include <color_fragment>",
 					`#include <color_fragment>
-                        float variation = 0.96 + 0.055 * pigmentNoise(retinalPoint.xy * 5.0)
-                            + 0.025 * pigmentNoise(retinalPoint.xy * 22.0);
+                        float variation = 0.96 + 0.055 * pigmentNoise(retinalPoint * 5.0)
+                            + 0.025 * pigmentNoise(retinalPoint * 22.0);
                         diffuseColor.rgb *= variation;`,
 				);
 			};
+			material.customProgramCacheKey = () => "retina-pigment-v2";
 			const background = new THREE.Color("#9f431b"),
 				macula = new THREE.Color("#55291e"),
 				colour = new THREE.Color();
-			for (const mesh of [whole, cut]) {
+			for (const mesh of cut === whole ? [whole] : [whole, cut]) {
 				const p = mesh.geometry.getAttribute("position");
 				const colors: number[] = [];
 				for (let i = 0; i < p.count; i++) {
@@ -309,12 +331,7 @@ export function createPosteriorEye({
 		parts.set(key, { group: node, whole, cut });
 	}
 	for (const coat of eyeCoats.filter((c) => !lesson || c.key === "retina"))
-		part(
-			coat.key,
-			coatSurface(coat, lesson),
-			coat.color,
-			coat.key === "retina" ? 96 : 64,
-		);
+		part(coat.key, coatSurface(coat, lesson), coat.color, 96);
 	const discDistance = CUP_RADIUS * Math.cos(CANAL_ANGLE);
 	const exitDistance = eyeCoats[2].outer * Math.cos(CANAL_ANGLE);
 	function nerveSurface(sheath: boolean): Surface {
@@ -373,13 +390,21 @@ export function createPosteriorEye({
 			vessels.visible = landmarks;
 			if (surface) surface.visible = visible.sclera;
 			if (section !== previousSection) {
+				const materials = new Set<THREE.Material>();
 				for (const overlay of [vessels, surface])
 					overlay?.traverse((object) => {
 						if (object instanceof THREE.Mesh) {
-							object.material.clippingPlanes = section ? cutPlane : [];
-							object.material.needsUpdate = true;
+							if (Array.isArray(object.material)) {
+								for (const m of object.material) materials.add(m);
+							} else if (object.material) {
+								materials.add(object.material);
+							}
 						}
 					});
+				for (const material of materials) {
+					material.clippingPlanes = section ? cutPlane : [];
+					material.needsUpdate = true;
+				}
 				previousSection = section;
 			}
 			for (const [key, item] of parts) {

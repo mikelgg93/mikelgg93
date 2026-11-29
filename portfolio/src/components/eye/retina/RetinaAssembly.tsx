@@ -3,7 +3,7 @@ import "../lens/lens.css";
 import "./retina.css";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { CORNEAL_APEX_Z } from "../eyeDimensions";
+import { CORNEAL_APEX_Z, POSTERIOR_CORNEAL_APEX_Z } from "../eyeDimensions";
 import { focusDemand, nearPupil } from "../lens/accommodationCycle";
 import {
 	assemblyIrisMaterial,
@@ -35,7 +35,8 @@ export default function RetinaAssembly({
 		viewRef = useRef<ReturnType<typeof createLensScene> | null>(null);
 	const focusInset = useRef<HTMLDivElement>(null);
 	const cue = useRef<HTMLDivElement>(null),
-		dimensions = useRef<HTMLDivElement>(null);
+		acdReadout = useRef<HTMLSpanElement>(null),
+		ltReadout = useRef<HTMLSpanElement>(null);
 	const [paused, setPaused] = useState(false),
 		[near, setNear] = useState(false),
 		[focus, setFocus] = useState(false);
@@ -161,7 +162,11 @@ export default function RetinaAssembly({
 			setNear(false);
 			setFocus(false);
 		});
-		let previous: boolean | undefined;
+		let previous: boolean | undefined,
+			prevAcd = "",
+			prevLt = "";
+		const ACCOMMODATIVE_GAIN = 0.88;
+		const projected = new THREE.Vector3();
 		view.start((dt, reduced) => {
 			const p = params.current;
 			const fov = view.camera.aspect < 1.2 ? 47 : 35;
@@ -173,9 +178,11 @@ export default function RetinaAssembly({
 			posterior.update(p.section, p);
 			if (!p.paused && !reduced) elapsed += dt;
 			const demand = reduced ? (p.near ? 6 : 0) : focusDemand(elapsed);
+			const targetAccommodation = demand * ACCOMMODATIVE_GAIN;
 			if (!p.paused || reduced) {
 				accommodation +=
-					(demand - accommodation) * (reduced ? 1 : 1 - Math.exp(-dt / 0.25));
+					(targetAccommodation - accommodation) *
+					(reduced ? 1 : 1 - Math.exp(-dt / 0.25));
 				pupil +=
 					(nearPupil(accommodation) - pupil) *
 					(reduced ? 1 : 1 - Math.exp(-dt / 0.35));
@@ -185,36 +192,42 @@ export default function RetinaAssembly({
 			irisAppearance.pupil.value = pupil / 2;
 			updateFocusCue(cue.current, demand, accommodation);
 			const shape = lensShape(accommodation);
-			if (dimensions.current) {
-				dimensions.current.children[1]!.textContent =
-					`ACD ${(5.05 - (shape.thickness * lensSurfaceZ(0)) / 2).toFixed(2)} mm`;
-				dimensions.current.children[2]!.textContent =
-					`LT ${shape.thickness.toFixed(2)} mm`;
+			const acd =
+				POSTERIOR_CORNEAL_APEX_Z - (shape.thickness * lensSurfaceZ(0)) / 2;
+			const acdText = `ACD ${acd.toFixed(2)} mm`;
+			if (acdReadout.current && acdText !== prevAcd) {
+				prevAcd = acdText;
+				acdReadout.current.textContent = acdText;
 			}
-			const optical = retinalFocus(demand, accommodation);
-			updateRetinalFocusInset(focusInset.current, optical, pupil);
+			const ltText = `LT ${shape.thickness.toFixed(2)} mm`;
+			if (ltReadout.current && ltText !== prevLt) {
+				prevLt = ltText;
+				ltReadout.current.textContent = ltText;
+			}
+			const optical = p.focus ? retinalFocus(demand, accommodation) : null;
 			rays.visible = p.focus;
 			principalPlane.visible = p.focus;
-			for (let i = 0; i < 8; i++) {
-				const angle = (i * Math.PI * 2) / 8,
-					r = pupil / 2,
-					z = -3,
-					ratio = (z - optical.focusZ) / (optical.principalZ - optical.focusZ);
-				const endZ = Math.min(optical.focusZ, optical.retinalZ) - 0.3,
-					endHeight = rayHeight(r, endZ, optical);
-				rayPositions.set(
-					[
-						r * Math.cos(angle) * ratio,
-						r * Math.sin(angle) * ratio,
-						z,
-						endHeight * Math.cos(angle),
-						endHeight * Math.sin(angle),
-						endZ,
-					],
-					i * 6,
-				);
+			if (p.focus && optical) {
+				updateRetinalFocusInset(focusInset.current, optical, pupil);
+				for (let i = 0; i < 8; i++) {
+					const angle = (i * Math.PI * 2) / 8,
+						cos = Math.cos(angle),
+						sin = Math.sin(angle),
+						r = pupil / 2,
+						z = -3,
+						startHeight = rayHeight(r, z, optical);
+					const endZ = Math.min(optical.focusZ, optical.retinalZ) - 0.3,
+						endHeight = rayHeight(r, endZ, optical);
+					const offset = i * 6;
+					rayPositions[offset] = startHeight * cos;
+					rayPositions[offset + 1] = startHeight * sin;
+					rayPositions[offset + 2] = z;
+					rayPositions[offset + 3] = endHeight * cos;
+					rayPositions[offset + 4] = endHeight * sin;
+					rayPositions[offset + 5] = endZ;
+				}
+				raysGeometry.attributes.position!.needsUpdate = true;
 			}
-			raysGeometry.attributes.position!.needsUpdate = true;
 			if (p.section !== previous) {
 				for (const material of [iris.material, cornea.material]) {
 					material.clippingPlanes = p.section ? cut : [];
@@ -228,7 +241,7 @@ export default function RetinaAssembly({
 					retinalLandmarks.forEach((landmark, i) => {
 						const marker = markers.current[i];
 						if (!marker) return;
-						const v = landmark.point.clone().project(view.camera);
+						const v = projected.copy(landmark.point).project(view.camera);
 						const show =
 							!p.anterior &&
 							!p.section &&
@@ -254,11 +267,11 @@ export default function RetinaAssembly({
 					biometry: {
 						...biometry,
 						lt: shape.thickness,
-						acd: 5.05 - (shape.thickness * lensSurfaceZ(0)) / 2,
+						acd,
 					},
 					accommodation,
 					pupilDiameter: pupil,
-					focus: p.focus ? optical : null,
+					focus: optical,
 				},
 			};
 		});
@@ -299,7 +312,7 @@ export default function RetinaAssembly({
 			<div
 				className="lens-scene"
 				ref={mount}
-				role="img"
+				role="region"
 				aria-label={
 					es
 						? "Ojo esquemático con fóvea, mácula, vasos retinianos, coroides, esclerótica y nervio óptico"
@@ -315,9 +328,9 @@ export default function RetinaAssembly({
 					cueRef={cue}
 					lang={lang}
 					paused={paused}
-					onPause={() => setPaused(!paused)}
+					onPause={() => setPaused((p) => !p)}
 					near={near}
-					onNear={() => setNear(!near)}
+					onNear={() => setNear((n) => !n)}
 				/>
 				{retinalLandmarks.map((landmark, i) => (
 					<span
@@ -338,45 +351,50 @@ export default function RetinaAssembly({
 						: "Drag, or focus the canvas and use arrow keys to rotate"}
 				</p>
 			</div>
+			{!anterior && (
+				<p className="retina-reading">
+					{retinalLandmarks
+						.map((landmark, i) => `${i + 1}. ${es ? landmark.es : landmark.en}`)
+						.join(" · ")}
+				</p>
+			)}
 			<details className="retina-model-details">
 				<summary>
 					{es
 						? "Anatomía y dimensiones del modelo"
 						: "Model anatomy and dimensions"}
-				</summary>{" "}
+				</summary>
 				<ul
 					className="retina-bands retina-coat-key"
 					aria-label={es ? "Clave de colores" : "Colour key"}
 				>
 					{eyeCoats.map((coat) => (
 						<li key={coat.key}>
-							<span className="retina-dot" style={{ background: coat.color }} />
+							<span
+								className="retina-dot"
+								style={{ background: coat.color }}
+								aria-hidden="true"
+							/>
 							{es ? coat.es : coat.en}
 						</li>
 					))}
 					<li>
-						<span className="retina-dot" style={{ background: "#e4bc79" }} />
+						<span
+							className="retina-dot"
+							style={{ background: "#e4bc79" }}
+							aria-hidden="true"
+						/>
 						{es ? "Nervio óptico" : "Optic nerve"}
 					</li>
 				</ul>
-				{!anterior && (
-					<p className="retina-reading">
-						{retinalLandmarks
-							.map(
-								(landmark, i) => `${i + 1}. ${es ? landmark.es : landmark.en}`,
-							)
-							.join(" · ")}
-					</p>
-				)}
 				<div
-					ref={dimensions}
 					className="retina-readouts"
 					role="group"
 					aria-label={es ? "Dimensiones del modelo" : "Model dimensions"}
 				>
 					<span>CCT {biometry.cct.toFixed(2)} mm</span>
-					<span>ACD {biometry.acd.toFixed(2)} mm</span>
-					<span>LT {biometry.lt.toFixed(2)} mm</span>
+					<span ref={acdReadout}>ACD {biometry.acd.toFixed(2)} mm</span>
+					<span ref={ltReadout}>LT {biometry.lt.toFixed(2)} mm</span>
 					<span>AXL → RPE {biometry.axl.toFixed(2)} mm</span>
 				</div>
 			</details>
@@ -411,7 +429,7 @@ export default function RetinaAssembly({
 					<button
 						type="button"
 						aria-pressed={focus}
-						onClick={() => setFocus(!focus)}
+						onClick={() => setFocus((f) => !f)}
 					>
 						{es ? "Enfoque de ojo reducido" : "Reduced-eye focus"}
 					</button>

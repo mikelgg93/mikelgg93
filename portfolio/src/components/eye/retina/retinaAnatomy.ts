@@ -29,20 +29,22 @@ export function innerRetinalRadius(direction: THREE.Vector3) {
 // A point on the SAME inner surface used by the coat mesh, then lifted into
 // the vitreous for vessel tubes. Iteration accounts for the radial pit profile.
 export function retinalPoint(x: number, y: number, lift = 0) {
+	const sx = Number.isFinite(x) ? x : 0;
+	const sy = Number.isFinite(y) ? y : 0;
+	const slift = Number.isFinite(lift) ? lift : 0;
 	let radius = CUP_RADIUS;
 	for (let i = 0; i < 8; i++) {
-		const direction = new THREE.Vector3(
-			x,
-			y,
-			-Math.sqrt(radius * radius - x * x - y * y),
-		).divideScalar(radius);
+		const zSq = Math.max(0, radius * radius - sx * sx - sy * sy);
+		const direction = new THREE.Vector3(sx, sy, -Math.sqrt(zSq)).divideScalar(
+			radius,
+		);
 		radius = innerRetinalRadius(direction);
 	}
-	return new THREE.Vector3(
-		x,
-		y,
-		CUP_CENTRE_Z - Math.sqrt(radius * radius - x * x - y * y) + lift,
-	);
+	const zSq = Math.max(0, radius * radius - sx * sx - sy * sy);
+	const base = new THREE.Vector3(sx, sy, CUP_CENTRE_Z - Math.sqrt(zSq));
+	if (slift === 0) return base;
+	const inward = new THREE.Vector3(0, 0, CUP_CENTRE_Z).sub(base).normalize();
+	return base.addScaledVector(inward, slift);
 }
 export const retinalLandmarks = [
 	{ en: "Foveal pit", es: "Fosita foveal", point: retinalPoint(0, 0) },
@@ -150,27 +152,38 @@ export function createRetinalVessels() {
 	});
 	const vein = new THREE.MeshPhongMaterial({ color: "#682b36", shininess: 24 });
 	const strokeMaterials = ["#a9332d", "#682b36"].map(
-		(color) => new LineMaterial({ color, linewidth: 1.2, depthWrite: false }),
+		(color) =>
+			new LineMaterial({
+				color,
+				linewidth: 1.2,
+				depthWrite: false,
+				clipping: true,
+			}),
 	);
+	const cupCentre = new THREE.Vector3(0, 0, CUP_CENTRE_Z);
+	const inward = new THREE.Vector3();
 	for (const path of vesselPaths()) {
 		const curve = new RetinalVesselCurve(path.points, path.radius + 0.008);
 		const geometry = new THREE.TubeGeometry(curve, 80, path.radius, 6, false);
 		const positions = geometry.getAttribute("position"),
 			centre = new THREE.Vector3(),
 			point = new THREE.Vector3();
-		// Taper along the route, lowering the centreline to keep the tube against the retina.
+		// Taper along the route, shifting the centreline along the surface normal
+		// so peripheral tubes stay against the retinal wall.
 		for (let ring = 0; ring <= 80; ring++) {
 			const t = ring / 80,
 				scale = vesselTaper(t);
 			curve.getPointAt(t, centre);
+			inward.copy(cupCentre).sub(centre).normalize();
+			const shift = -path.radius * (1 - scale);
 			for (let j = 0; j <= 6; j++) {
 				const i = ring * 7 + j;
 				point
 					.fromBufferAttribute(positions, i)
 					.sub(centre)
 					.multiplyScalar(scale)
-					.add(centre);
-				point.z -= path.radius * (1 - scale);
+					.add(centre)
+					.addScaledVector(inward, shift);
 				positions.setXYZ(i, point.x, point.y, point.z);
 			}
 		}
@@ -181,9 +194,11 @@ export function createRetinalVessels() {
 		// A small screen-space stroke preserves the route when the physical tube
 		// becomes subpixel. It is a drawing aid, not another vessel diameter.
 		const route = Array.from({ length: 81 }, (_, i) => {
-			const point = curve.getPointAt(i / 80);
-			point.z -= path.radius * (1 - vesselTaper(i / 80));
-			return point;
+			const t = i / 80;
+			const p = curve.getPointAt(t);
+			inward.copy(cupCentre).sub(p).normalize();
+			p.addScaledVector(inward, -path.radius * (1 - vesselTaper(t)));
+			return p;
 		});
 		const stroke = new Line2(
 			new LineGeometry().setPositions(route.flatMap((p) => p.toArray())),

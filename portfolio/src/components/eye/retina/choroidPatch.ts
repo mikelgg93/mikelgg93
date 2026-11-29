@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { CHOROID_WALL, RETINAL_WALL } from "./retinaAnatomy";
 import { CUP_CENTRE_Z, CUP_RADIUS } from "./retinaModel";
 
@@ -11,7 +12,8 @@ export function createChoroidPatch() {
 		new THREE.Vector3(
 			x,
 			y,
-			CUP_CENTRE_Z - Math.sqrt((radius + depth) ** 2 - x * x - y * y),
+			CUP_CENTRE_Z -
+				Math.sqrt(Math.max(0, (radius + depth) ** 2 - x * x - y * y)),
 		);
 	function sheet(depth: number, colour: number, opacity = 1) {
 		const geometry = new THREE.PlaneGeometry(10, 8, 40, 32);
@@ -19,6 +21,7 @@ export function createChoroidPatch() {
 		for (let i = 0; i < p.count; i++)
 			p.setXYZ(i, ...point(p.getX(i), p.getY(i), depth).toArray());
 		geometry.computeVertexNormals();
+		geometry.computeBoundingSphere();
 		const material = new THREE.MeshStandardMaterial({
 			color: colour,
 			roughness: 0.95,
@@ -40,20 +43,18 @@ export function createChoroidPatch() {
 		color: 0xbe5549,
 		roughness: 0.8,
 	});
+	const largeGeometries: THREE.BufferGeometry[] = [];
+	const smallGeometries: THREE.BufferGeometry[] = [];
 	function vessel(
 		points: [number, number][],
 		depth: number,
 		calibre: number,
-		material: THREE.Material,
+		target: THREE.BufferGeometry[],
 	) {
 		const route = new THREE.CatmullRomCurve3(
 			points.map(([x, y]) => point(x, y, depth)),
 		);
-		const mesh = new THREE.Mesh(
-			new THREE.TubeGeometry(route, 32, calibre, 6, false),
-			material,
-		);
-		group.add(mesh);
+		target.push(new THREE.TubeGeometry(route, 32, calibre, 6, false));
 	}
 	const routes: [number, number][][] = [
 		[
@@ -90,7 +91,7 @@ export function createChoroidPatch() {
 		],
 	];
 	for (const [index, route] of routes.entries()) {
-		vessel(route, 0.28, 0.105 - index * 0.006, large);
+		vessel(route, 0.28, 0.105 - index * 0.006, largeGeometries);
 		const path = new THREE.CatmullRomCurve3(
 			route.map(([x, y]) => new THREE.Vector3(x, y, 0)),
 		);
@@ -115,8 +116,21 @@ export function createChoroidPatch() {
 				],
 				0.14,
 				0.035 + 0.004 * (i % 2),
-				small,
+				smallGeometries,
 			);
+		}
+	}
+	for (const [geometries, material] of [
+		[largeGeometries, large],
+		[smallGeometries, small],
+	] as const) {
+		const merged = mergeGeometries(geometries, false);
+		for (const g of geometries) g.dispose();
+		if (merged) {
+			merged.computeBoundingSphere();
+			group.add(new THREE.Mesh(merged, material));
+		} else {
+			material.dispose();
 		}
 	}
 	// A reticular sheet represents the choriocapillaris, not individual resolved capillaries.
@@ -124,8 +138,10 @@ export function createChoroidPatch() {
 		color: 0xe5a18a,
 		transparent: true,
 		opacity: 0.24,
+		depthWrite: false,
 	});
 	const segments: number[] = [];
+	const seenEdges = new Set<string>();
 	const edge = 0.22,
 		dx = Math.sqrt(3) * edge;
 	function capPoint(x: number, y: number) {
@@ -135,6 +151,8 @@ export function createChoroidPatch() {
 			0.025,
 		);
 	}
+	const vertexKey = (x: number, y: number) =>
+		`${Math.round(x * 1e4)},${Math.round(y * 1e4)}`;
 	for (let row = -10; row <= 10; row++)
 		for (let col = -12; col <= 12; col++) {
 			const x = col * dx + ((row & 1) * dx) / 2,
@@ -151,20 +169,24 @@ export function createChoroidPatch() {
 					Math.max(Math.abs(y1), Math.abs(y2)) > 3.8
 				)
 					continue;
+				const k1 = vertexKey(x1, y1),
+					k2 = vertexKey(x2, y2);
+				const edgeKey = k1 < k2 ? `${k1}|${k2}` : `${k2}|${k1}`;
+				if (seenEdges.has(edgeKey)) continue;
+				seenEdges.add(edgeKey);
 				segments.push(
 					...capPoint(x1, y1).toArray(),
 					...capPoint(x2, y2).toArray(),
 				);
 			}
 		}
-	const network = new THREE.LineSegments(
-		new THREE.BufferGeometry().setFromPoints(
-			Array.from({ length: segments.length / 3 }, (_, i) =>
-				new THREE.Vector3().fromArray(segments, i * 3),
-			),
-		),
-		capillaryMaterial,
+	const capillaryGeometry = new THREE.BufferGeometry();
+	capillaryGeometry.setAttribute(
+		"position",
+		new THREE.Float32BufferAttribute(segments, 3),
 	);
+	capillaryGeometry.computeBoundingSphere();
+	const network = new THREE.LineSegments(capillaryGeometry, capillaryMaterial);
 	group.add(network);
 	const cover = sheet(-0.015, 0xa34c28, 0.78);
 	cover.renderOrder = 5;

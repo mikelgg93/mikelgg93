@@ -66,7 +66,7 @@ export const retinalLayers = [
 // Schematic profile in drawing units. Layers taper; nuclear/segment bands thicken.
 // Outer plexiform detail/Henle fibres and limiting membranes are not resolved.
 export function layerBounds(x: number, pit: boolean, separated: boolean) {
-	const centre = pit ? Math.exp(-((x / 0.28) ** 4)) : 0;
+	const centre = pit && Number.isFinite(x) ? Math.exp(-((x / 0.28) ** 4)) : 0;
 	const widths = retinalLayers.map(
 		(layer, i) =>
 			layer.thickness *
@@ -93,16 +93,24 @@ export function samplingModel(frequency: number, count: number, phase: number) {
 	const f = bounded(frequency, 1, 24, 4);
 	const n = Math.round(bounded(count, 8, 32, 16));
 	const p = bounded(phase, 0, Math.PI * 2);
-	const fold = Math.round(f / n),
-		alias = f - fold * n;
+	const nyquist = n / 2;
+	const fold = Math.round(f / n);
+	const rawAlias = f - fold * n;
+	const phaseNull =
+		Math.abs(Math.abs(rawAlias) - nyquist) < 1e-12 &&
+		Math.abs(Math.sin(p)) < 1e-12;
+	const alias = phaseNull ? 0 : rawAlias;
 	const signal = (x: number) => 0.5 + 0.45 * Math.cos(2 * Math.PI * f * x + p);
-	const alternative = (x: number) =>
-		0.5 + 0.45 * Math.cos(2 * Math.PI * alias * x + p + Math.PI * fold);
+	const alternative = phaseNull
+		? () => 0.5
+		: (x: number) =>
+				0.5 + 0.45 * Math.cos(2 * Math.PI * rawAlias * x + p + Math.PI * fold);
 	return {
 		f,
 		n,
 		alias,
-		nyquist: n / 2,
+		nyquist,
+		phaseNull,
 		signal,
 		alternative,
 		samples: Array.from({ length: n }, (_, i) => ({

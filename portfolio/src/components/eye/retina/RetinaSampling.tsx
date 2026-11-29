@@ -32,8 +32,8 @@ export default function RetinaSampling({
 				fill={grey(fn((i + 0.5) / 320))}
 			/>
 		));
-	const aliases = frequency > model.nyquist;
-	const atBoundary = frequency === model.nyquist;
+	const aliases = model.f > model.nyquist;
+	const atBoundary = model.f === model.nyquist;
 	const root = useViewerDebug({
 		model: "Uniform 1D point sampling; frequencies in cycles/panel",
 		frequency: model.f,
@@ -41,6 +41,7 @@ export default function RetinaSampling({
 		phaseRadians: shift ? Math.PI / 2 : 0,
 		nyquist: model.nyquist,
 		foldedFrequency: model.alias,
+		phaseNull: model.phaseNull,
 		samples: model.samples,
 	});
 	const defaults = useInitialParameters(
@@ -84,7 +85,7 @@ export default function RetinaSampling({
 						key={i}
 						cx={20 + 560 * s.x}
 						cy="160"
-						r={Math.min(10, 200 / count)}
+						r={Math.min(10, 200 / model.n)}
 						fill={grey(s.value)}
 						stroke="#e5b773"
 						strokeWidth="1.5"
@@ -92,16 +93,24 @@ export default function RetinaSampling({
 				))}
 				<text x="20" y="214" fill="#dce9e7" fontSize="26">
 					{atBoundary
-						? es
-							? "En el límite: mismas muestras"
-							: "At the boundary: same samples"
-						: aliases
+						? model.phaseNull
 							? es
-								? "Patrón de baja frecuencia compatible"
-								: "Matching low-frequency pattern"
+								? "En el límite: nulo de fase"
+								: "At the boundary: phase null"
 							: es
-								? "Misma frecuencia, mismas muestras"
-								: "Same frequency, same samples"}
+								? "En el límite: fase alineada"
+								: "At the boundary: phase aligned"
+						: model.phaseNull
+							? es
+								? "Nulo de fase (muestras planas)"
+								: "Phase null (flat samples)"
+							: aliases
+								? es
+									? "Patrón de baja frecuencia compatible"
+									: "Matching low-frequency pattern"
+								: es
+									? "Misma frecuencia, mismas muestras"
+									: "Same frequency, same samples"}
 				</text>
 				{strips(model.alternative, 230)}
 				<g stroke="#e5b773" strokeWidth="1.5">
@@ -121,8 +130,28 @@ export default function RetinaSampling({
 					{es ? "ciclos/panel" : "cycles/panel"}
 				</span>
 				<span>
-					{es ? "Frecuencia plegada" : "Folded frequency"}:{" "}
-					{Math.abs(model.alias).toFixed(1)}
+					{aliases
+						? es
+							? "Frecuencia plegada"
+							: "Folded frequency"
+						: es
+							? "Frecuencia aparente"
+							: "Apparent frequency"}
+					: {Math.abs(model.alias).toFixed(1)}{" "}
+					{es ? "ciclos/panel" : "cycles/panel"}
+					{atBoundary
+						? model.phaseNull
+							? es
+								? " (nulo de fase)"
+								: " (phase null)"
+							: es
+								? " (fase alineada)"
+								: " (phase aligned)"
+						: model.phaseNull
+							? es
+								? " (nulo de fase)"
+								: " (phase null)"
+							: ""}
 				</span>
 			</div>
 			<p className="retina-reading">
@@ -194,7 +223,7 @@ export default function RetinaSampling({
 						<button
 							type="button"
 							aria-pressed={shift}
-							onClick={() => setShift(!shift)}
+							onClick={() => setShift((s) => !s)}
 						>
 							{es ? "Desplazar ¼ de ciclo" : "Shift ¼ cycle"}
 						</button>
@@ -202,9 +231,13 @@ export default function RetinaSampling({
 				</div>
 				<p className="lens-note">
 					{atBoundary
-						? es
-							? "En el límite, la fase puede hacer desaparecer las franjas de las muestras."
-							: "At the boundary, phase can hide the stripes in the samples."
+						? model.phaseNull
+							? es
+								? "En el límite con fase cero, cada muestra cae en un cruce por cero (nulo de fase, 0.0 ciclos/panel). Desplaza ¼ de ciclo para alinear con los picos."
+								: "At the boundary with zero phase, every sample lands on a zero crossing (phase null, 0.0 cycles/panel). Shift ¼ cycle to align with the peaks."
+							: es
+								? "En el límite, desplazar ¼ de ciclo alinea las muestras con los picos y valles (fase alineada)."
+								: "At the boundary, shifting ¼ cycle aligns the samples with the peaks and troughs (phase aligned)."
 						: aliases
 							? es
 								? "Por encima del límite, un patrón más grueso coincide con las mismas muestras."

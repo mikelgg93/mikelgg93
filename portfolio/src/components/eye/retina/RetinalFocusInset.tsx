@@ -1,20 +1,43 @@
 import type { RefObject } from "react";
 import { type RetinalFocusResult, rayHeight } from "./retinalFocus";
 
+type InsetRefs = {
+	scaleBar: Element | null;
+	focusDot: Element | null;
+	focusRays: Element | null;
+	footprint: Element | null;
+	focusError: Element | null;
+};
+
+const insetRefsCache = new WeakMap<HTMLElement, InsetRefs>();
+
+function getInsetRefs(node: HTMLElement): InsetRefs {
+	let refs = insetRefsCache.get(node);
+	if (!refs) {
+		refs = {
+			scaleBar: node.querySelector("[data-scale-bar]"),
+			focusDot: node.querySelector("[data-focus-dot]"),
+			focusRays: node.querySelector("[data-focus-rays]"),
+			footprint: node.querySelector("[data-footprint]"),
+			focusError: node.querySelector("[data-focus-error]"),
+		};
+		insetRefsCache.set(node, refs);
+	}
+	return refs;
+}
+
 export function updateRetinalFocusInset(
 	node: HTMLDivElement | null,
 	model: RetinalFocusResult,
 	pupil: number,
 ) {
 	if (!node) return;
+	const refs = getInsetRefs(node);
 	const scale = Math.min(150, 100 / (Math.abs(model.errorMm) + 0.05));
 	const xFocus = 200 - model.errorMm * scale;
-	node
-		.querySelector("[data-scale-bar]")
-		?.setAttribute("x2", String(20 + 0.5 * scale));
-	node.querySelector("[data-focus-dot]")?.setAttribute("cx", String(xFocus));
-	const path = node.querySelector("[data-focus-rays]");
-	path?.setAttribute(
+	refs.scaleBar?.setAttribute("x2", String(20 + 0.5 * scale));
+	refs.focusDot?.setAttribute("cx", String(xFocus));
+	refs.focusRays?.setAttribute(
 		"d",
 		[-1, 1]
 			.map((sign) => {
@@ -26,12 +49,11 @@ export function updateRetinalFocusInset(
 			.join(" "),
 	);
 	const half = Math.abs(rayHeight(pupil / 2, model.retinalZ, model) * scale);
-	const footprint = node.querySelector("[data-footprint]");
-	footprint?.setAttribute("y1", String(70 - half));
-	footprint?.setAttribute("y2", String(70 + half));
-	const value = node.querySelector("[data-focus-error]");
+	refs.footprint?.setAttribute("y1", String(70 - half));
+	refs.footprint?.setAttribute("y2", String(70 + half));
 	const text = `${model.errorMm >= 0 ? "+" : ""}${model.errorMm.toFixed(3)} mm · ${model.defocusD >= 0 ? "+" : ""}${model.defocusD.toFixed(2)} D`;
-	if (value && value.textContent !== text) value.textContent = text;
+	if (refs.focusError && refs.focusError.textContent !== text)
+		refs.focusError.textContent = text;
 }
 export default function RetinalFocusInset({
 	root,
@@ -53,8 +75,8 @@ export default function RetinalFocusInset({
 				role="img"
 				aria-label={
 					es
-						? "Los rayos atraviesan el foco y alcanzan la referencia receptora"
-						: "Rays pass through focus and reach the receiving reference"
+						? "Los rayos convergen hacia el foco e intersecan la referencia receptora, formando una huella geométrica de desenfoque"
+						: "Rays converge toward focus and intersect the receiving reference, forming a geometric defocus footprint"
 				}
 			>
 				<line
@@ -84,16 +106,16 @@ export default function RetinalFocusInset({
 				</text>
 				<text x="15" y="120" fill="currentColor" fontSize="11">
 					{es
-						? "Punto: foco · segmento: huella retiniana"
-						: "Dot: focus · segment: retinal footprint"}
+						? "Punto: foco · segmento: huella geométrica de desenfoque"
+						: "Dot: focus · segment: geometric defocus footprint"}
 				</text>
 			</svg>
 			<span data-focus-error aria-live="off" />
 			<span> {es ? "(D: respuesta − demanda)" : "(D: response − demand)"}</span>
 			<p>
 				{es
-					? "Desplazamiento positivo: foco anterior a la referencia. Plano receptor ilustrativo a 0,05 mm delante del límite del EPR. La abertura se sitúa en el plano principal de este ojo reducido."
-					: "Positive displacement: focus anterior to the reference. Illustrative receiving plane 0.05 mm anterior to the RPE boundary. The aperture is placed at this reduced eye’s principal plane."}
+					? "Desplazamiento positivo: foco anterior a la referencia (adelanto miópico); negativo: posterior a la referencia (retraso hipermetrópico). El segmento muestra la huella geométrica de desenfoque; el mejor foco real sigue siendo finito por difracción y aberraciones oculares. Plano receptor ilustrativo a 0,05 mm delante del límite del EPR, con la abertura en el plano principal de este ojo reducido."
+					: "Positive displacement: focus anterior to the reference (myopic lead); negative: behind the reference (hyperopic lag). The segment shows the geometric defocus footprint; real best focus remains finite due to diffraction and ocular aberrations. Illustrative receiving plane 0.05 mm anterior to the RPE boundary, with the aperture at this reduced eye’s principal plane."}
 			</p>
 		</div>
 	);

@@ -8,11 +8,33 @@ import { CUP_CENTRE_Z, CUP_RADIUS } from "./retinaModel";
 import "../lens/lens.css";
 import "./retina.css";
 
+const STAGE_CAPTIONS = {
+	en: [
+		"Mesh",
+		"Material and illustrative pigmentation",
+		"Foveal relief",
+		"Major vessels",
+		"Optic nerve exit",
+		"Choroid: the vascular coat",
+		"Sclera: close the wall",
+	],
+	es: [
+		"Malla",
+		"Material y pigmentación ilustrativa",
+		"Relieve foveal",
+		"Vasos principales",
+		"Salida del nervio óptico",
+		"Coroides: la cubierta vascular",
+		"Esclerótica: cerramos la pared",
+	],
+} as const;
+
 export default function RetinaSurface({ lang = "en" }: { lang?: "en" | "es" }) {
 	const es = lang === "es",
 		mount = useRef<HTMLDivElement>(null),
 		caption = useRef<HTMLParagraphElement>(null),
 		profile = useRef<HTMLDivElement>(null),
+		pitPath = useRef<SVGPathElement>(null),
 		timeline = useRef<HTMLInputElement>(null);
 	const [paused, setPaused] = useState(false),
 		[error, setError] = useState(false),
@@ -83,10 +105,15 @@ export default function RetinaSurface({ lang = "en" }: { lang?: "en" | "es" }) {
 
 		let elapsed = 0,
 			ended = false,
-			previousMaterial: boolean | undefined;
+			reducedInitialized = false,
+			previousMaterial: boolean | undefined,
+			prevStage = -1,
+			prevPit = -1,
+			prevVesselSegments = -1;
 		const restart = () => {
 			elapsed = 0;
 			ended = false;
+			reducedInitialized = false;
 			seek.current = null;
 			autoCamera = true;
 			view.setPose([8, 5, 38], [0, 0, -12]);
@@ -96,10 +123,16 @@ export default function RetinaSurface({ lang = "en" }: { lang?: "en" | "es" }) {
 		};
 		replay.current = restart;
 		view.onReset(restart);
+		const vessels = eye.group.getObjectByName("retinal-vessels");
 		view.start((dt, reduced) => {
 			if (seek.current !== null) {
 				elapsed = seek.current;
 				seek.current = null;
+				reducedInitialized = true;
+				if (elapsed < 24) ended = false;
+			} else if (reduced && !reducedInitialized) {
+				elapsed = 24;
+				reducedInitialized = true;
 			}
 			if (!params.current.paused && !reduced)
 				elapsed = Math.min(24, elapsed + dt);
@@ -107,7 +140,7 @@ export default function RetinaSurface({ lang = "en" }: { lang?: "en" | "es" }) {
 				ended = true;
 				setFinished(true);
 			}
-			const t = reduced && !params.current.paused ? 24 : elapsed,
+			const t = elapsed,
 				pit = Math.min(1, Math.max(0, (t - 4) / 4));
 			eye.update(
 				t >= 16,
@@ -115,39 +148,47 @@ export default function RetinaSurface({ lang = "en" }: { lang?: "en" | "es" }) {
 				t >= 9,
 			);
 			mesh.morphTargetInfluences![0] = pit;
-			mesh.material.wireframe = t < 2;
-			mesh.material.vertexColors = t >= 2;
-			mesh.material.color.set(t < 2 ? "#b9c6c2" : "#ffffff");
-			if (previousMaterial !== t >= 2) {
+			const shaded = t >= 2;
+			mesh.material.wireframe = !shaded;
+			mesh.material.vertexColors = shaded;
+			mesh.material.color.set(shaded ? "#ffffff" : "#b9c6c2");
+			if (previousMaterial !== shaded) {
 				mesh.material.needsUpdate = true;
-				previousMaterial = t >= 2;
+				previousMaterial = shaded;
 			}
 			if (autoCamera && !reduced && t >= 14 && t <= 18) {
 				const f = THREE.MathUtils.smoothstep(t, 14, 18);
 				view.setPose([8 + 22 * f, 5 + 19 * f, 38 - 16 * f], [0, 0, -12]);
 			}
-			const vessels = eye.group.getObjectByName("retinal-vessels");
-			vessels?.traverse((o) => {
-				if (o instanceof THREE.Mesh && o.name === "vessel-stroke") {
-					(o.geometry as THREE.InstancedBufferGeometry).instanceCount =
-						Math.floor(THREE.MathUtils.clamp((t - 9) / 3, 0, 1) * 80);
-				}
-				if (o instanceof THREE.Mesh && o.geometry instanceof THREE.TubeGeometry)
-					o.geometry.setDrawRange(
-						0,
-						Math.floor(THREE.MathUtils.clamp((t - 9) / 3, 0, 1) * 80) * 6 * 6,
-					);
-			});
+			const vesselSegments = Math.floor(
+				THREE.MathUtils.clamp((t - 9) / 3, 0, 1) * 80,
+			);
+			if (vesselSegments !== prevVesselSegments) {
+				prevVesselSegments = vesselSegments;
+				vessels?.traverse((o) => {
+					if (o instanceof THREE.Mesh && o.name === "vessel-stroke") {
+						(o.geometry as THREE.InstancedBufferGeometry).instanceCount =
+							vesselSegments;
+					}
+					if (
+						o instanceof THREE.Mesh &&
+						o.geometry instanceof THREE.TubeGeometry
+					)
+						o.geometry.setDrawRange(0, vesselSegments * 6 * 6);
+				});
+			}
 			if (profile.current) {
 				profile.current.hidden = t < 4 || t >= 16;
-				const path = profile.current.querySelector("[data-pit-profile]");
-				path?.setAttribute(
-					"d",
-					Array.from({ length: 81 }, (_, i) => {
-						const x = -1 + i / 40;
-						return `${i ? "L" : "M"}${110 + x * 100},${25 + pit * 10 * Math.exp(-((x / 0.65) ** 2))}`;
-					}).join(" "),
-				);
+				if (!profile.current.hidden && pitPath.current && pit !== prevPit) {
+					prevPit = pit;
+					pitPath.current.setAttribute(
+						"d",
+						Array.from({ length: 81 }, (_, i) => {
+							const x = -1 + i / 40;
+							return `${i ? "L" : "M"}${110 + x * 100},${25 + pit * 10 * Math.exp(-((x / 0.65) ** 2))}`;
+						}).join(" "),
+					);
+				}
 			}
 
 			if (timeline.current) timeline.current.value = String(t);
@@ -165,28 +206,13 @@ export default function RetinaSurface({ lang = "en" }: { lang?: "en" | "es" }) {
 									: t < 20
 										? 5
 										: 6;
-			if (caption.current)
-				caption.current.textContent = (
-					es
-						? [
-								"Malla",
-								"Material y pigmentación ilustrativa",
-								"Relieve foveal",
-								"Vasos principales",
-								"Salida del nervio óptico",
-								"Coroides: la cubierta vascular",
-								"Esclerótica: cerramos la pared",
-							]
-						: [
-								"Mesh",
-								"Material and illustrative pigmentation",
-								"Foveal relief",
-								"Major vessels",
-								"Optic nerve exit",
-								"Choroid: the vascular coat",
-								"Sclera: close the wall",
-							]
-				)[stage]!;
+			if (stage !== prevStage) {
+				prevStage = stage;
+				const label = STAGE_CAPTIONS[lang][stage]!;
+				if (caption.current) caption.current.textContent = label;
+				if (timeline.current)
+					timeline.current.setAttribute("aria-valuetext", label);
+			}
 			return {
 				state: {
 					model: "Continuous wall construction using final assembly meshes",
@@ -214,7 +240,7 @@ export default function RetinaSurface({ lang = "en" }: { lang?: "en" | "es" }) {
 			<div
 				className="lens-scene"
 				ref={mount}
-				role="img"
+				role="region"
 				aria-label={
 					es
 						? "Construcción de la superficie retiniana"
@@ -242,6 +268,7 @@ export default function RetinaSurface({ lang = "en" }: { lang?: "en" | "es" }) {
 					>
 						<path d="M10 25H210" stroke="#b1c5c3" strokeDasharray="3 4" />
 						<path
+							ref={pitPath}
 							data-pit-profile
 							d="M10 25H210"
 							stroke="#e8b197"
@@ -274,6 +301,7 @@ export default function RetinaSurface({ lang = "en" }: { lang?: "en" | "es" }) {
 						step="0.1"
 						defaultValue="0"
 						aria-label={es ? "Etapa de construcción" : "Construction stage"}
+						aria-valuetext={STAGE_CAPTIONS[lang][0]}
 						onChange={(e) => {
 							seek.current = Number(e.target.value);
 							params.current.paused = true;
@@ -287,7 +315,7 @@ export default function RetinaSurface({ lang = "en" }: { lang?: "en" | "es" }) {
 					type="button"
 					className="lens-motion-pause"
 					aria-pressed={finished ? undefined : paused}
-					onClick={() => (finished ? replay.current?.() : setPaused(!paused))}
+					onClick={() => (finished ? replay.current?.() : setPaused((p) => !p))}
 				>
 					{finished ? (
 						<RotateCcw size={14} aria-hidden="true" />

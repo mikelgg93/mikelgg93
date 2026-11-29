@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RELAXED_LENS_THICKNESS } from "../eyeDimensions";
 
 // Central radii and thickness from the relaxed Navarro (1985) schematic eye.
 // Spherical caps and the peripheral blend below are teaching approximations,
@@ -6,7 +7,7 @@ import * as THREE from "three";
 export const FRONT_RADIUS = 10.2;
 export const BACK_RADIUS = 6;
 export const EQUATOR_RADIUS = 4.5;
-export const LENS_THICKNESS = 4;
+export const LENS_THICKNESS = RELAXED_LENS_THICKNESS;
 const sag = (radius: number, r: number) =>
 	radius - Math.sqrt(radius * radius - r * r);
 

@@ -19,6 +19,7 @@ test("vascular patch reuses finite geometry across detail and tessellated views"
 	for (const geometry of geometries)
 		geometry.addEventListener("dispose", () => disposed++);
 	const count = patch.group.children.length;
+	expect(count).toBe(5);
 	for (const mode of [false, true, false, true]) {
 		patch.update(mode);
 		expect(patch.group.children.length).toBe(count);

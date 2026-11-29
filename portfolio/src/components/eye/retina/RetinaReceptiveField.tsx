@@ -79,7 +79,7 @@ export default function RetinaReceptiveField({
 						)
 					)}
 					<circle
-						r="0.3"
+						r="0.5"
 						fill="none"
 						stroke="#e5b773"
 						strokeWidth="0.025"

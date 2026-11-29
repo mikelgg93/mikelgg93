@@ -6,6 +6,10 @@ import { ciliaryWallRadius } from "../src/components/eye/lens/anteriorSegmentPro
 import { createRoundedLensGeometry } from "../src/components/eye/lens/lensConstruction";
 import { lensShape } from "../src/components/eye/lens/lensModel";
 import {
+	anteriorCoatRadius,
+	ORA_Z,
+} from "../src/components/eye/retina/globeProfile";
+import {
 	createPosteriorEye,
 	eyeCoats,
 } from "../src/components/eye/retina/posteriorEye";
@@ -115,9 +119,9 @@ test("inner and outer walls have opposite outward normals and the cut faces face
 		for (const [half, mesh] of (node.children as THREE.Mesh[]).entries()) {
 			const p = mesh.geometry.getAttribute("position"),
 				n = mesh.geometry.getAttribute("normal");
-			const rows = coat.key === "retina" ? 96 : 64,
+			const rows = 96,
 				sectors = half ? 64 : 128;
-			const count = (rows + 1) * (sectors + 1);
+			const count = (rows + 1) * (half ? sectors + 1 : sectors);
 			for (let side = 0; side < 2; side++) {
 				let total = 0,
 					countNormals = 0;
@@ -203,13 +207,18 @@ test("displayed biometry matches mesh endpoints, and the real pit leaves a posit
 });
 
 test("major vessel curves follow the pit-bearing surface and avoid the central avascular region", () => {
+	const cupCentre = new THREE.Vector3(0, 0, CUP_CENTRE_Z);
 	for (const path of vesselPaths()) {
 		const curve = new RetinalVesselCurve(path.points, path.radius + 0.008);
+		const surfaceCurve = new RetinalVesselCurve(path.points, 0);
 		for (let i = 0; i <= 100; i++) {
 			const p = curve.getPoint(i / 100),
-				surface = retinalPoint(p.x, p.y);
+				surface = surfaceCurve.getPoint(i / 100);
 			expect(p.toArray().every(Number.isFinite)).toBe(true);
-			expect(p.z - surface.z).toBeCloseTo(path.radius + 0.008, 10);
+			expect(p.distanceTo(surface)).toBeCloseTo(path.radius + 0.008, 10);
+			expect(p.distanceTo(cupCentre)).toBeLessThan(
+				surface.distanceTo(cupCentre),
+			);
 			expect(Math.hypot(p.x, p.y) - path.radius).toBeGreaterThan(0.65);
 		}
 	}
@@ -396,4 +405,23 @@ test("the anterior choroidal rim matches both edges of the schematic ciliary att
 	expect(Math.min(...rim)).toBeCloseTo(outer - 0.15, 4);
 	expect(Math.max(...rim)).toBeCloseTo(outer, 4);
 	disposeThree(eye.group);
+});
+
+test("anterior inner retina decreases monotonically toward the ora serrata and retinalPoint guards out-of-disc inputs", () => {
+	let prev = anteriorCoatRadius("retina", 0, CUP_CENTRE_Z);
+	for (let i = 1; i <= 40; i++) {
+		const z = CUP_CENTRE_Z + ((ORA_Z - CUP_CENTRE_Z) * i) / 40;
+		const rRetinaInner = anteriorCoatRadius("retina", 0, z);
+		const rRetinaOuter = anteriorCoatRadius("retina", 1, z);
+		const rChoroidInner = anteriorCoatRadius("choroid", 0, z);
+		const rChoroidOuter = anteriorCoatRadius("choroid", 1, z);
+		const rScleraInner = anteriorCoatRadius("sclera", 0, z);
+		expect(rRetinaInner).toBeLessThan(prev);
+		expect(rRetinaInner).toBeLessThan(rRetinaOuter);
+		expect(rRetinaOuter).toBeCloseTo(rChoroidInner, 10);
+		expect(rChoroidOuter).toBeCloseTo(rScleraInner, 10);
+		prev = rRetinaInner;
+	}
+	for (const p of [retinalPoint(50, 50, 0.1), retinalPoint(NaN, Infinity, 0)])
+		expect(p.toArray().every(Number.isFinite)).toBe(true);
 });

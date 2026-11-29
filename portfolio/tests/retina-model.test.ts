@@ -48,6 +48,12 @@ test("layer profiles never cross, and foveal centre retains the outer bands", ()
 	for (let i = 0; i < 4; i++)
 		expect(centre[i]!.top).toBeCloseTo(centre[i]!.bottom, 10);
 	expect(centre[5]!.bottom - centre[5]!.top).toBeGreaterThan(0);
+	for (const bad of [NaN, Infinity, -Infinity]) {
+		const bands = layerBounds(bad, true, false);
+		expect(
+			bands.every((b) => Number.isFinite(b.top) && Number.isFinite(b.bottom)),
+		).toBe(true);
+	}
 });
 test("alias alternative agrees at every receptor location including half-sample phase correction", () => {
 	for (const count of [8, 16, 24, 32])
@@ -119,10 +125,16 @@ test("cup has no collapsed pole triangles and normals face its receiving surface
 
 test("Nyquist samples depend on phase and all exposed half-cycle steps match their aliases", () => {
 	const boundary = samplingModel(8, 16, 0);
+	expect(boundary.phaseNull).toBe(true);
+	expect(boundary.alias).toBe(0);
 	expect(boundary.samples.every((s) => Math.abs(s.value - 0.5) < 1e-12)).toBe(
 		true,
 	);
+	for (const x of [0, 0.13, 0.25, 0.5, 0.87, 1])
+		expect(boundary.alternative(x)).toBe(0.5);
 	const shifted = samplingModel(8, 16, Math.PI / 2);
+	expect(shifted.phaseNull).toBe(false);
+	expect(Math.abs(shifted.alias)).toBe(shifted.nyquist);
 	expect(
 		Math.max(...shifted.samples.map((s) => s.value)) -
 			Math.min(...shifted.samples.map((s) => s.value)),
