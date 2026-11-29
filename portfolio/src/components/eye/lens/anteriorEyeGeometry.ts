@@ -141,6 +141,17 @@ export function createWallSection(
 		for (let i = 0; i < positions.count; i++) {
 			positions.setXYZ(i, side * positions.getX(i), 0, positions.getY(i));
 		}
+		// (x, y, 0) -> (side * x, 0, y) has det = -side, so side === 1 flips the
+		// +z shape normal to -y. Reversing side === 1 makes both caps face +y.
+		const index = section.getIndex();
+		if (side === 1 && index) {
+			for (let i = 0; i < index.count; i += 3) {
+				const b = index.getX(i + 1);
+				index.setX(i + 1, index.getX(i + 2));
+				index.setX(i + 2, b);
+			}
+			index.needsUpdate = true;
+		}
 		section.computeVertexNormals();
 		group.add(new THREE.Mesh(section, material));
 	}

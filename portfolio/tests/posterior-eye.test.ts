@@ -1,12 +1,21 @@
 import { expect, test } from "bun:test";
 import * as THREE from "three";
 import { disposeThree } from "../src/components/eye/disposeThree";
-import { createAssemblyCornea } from "../src/components/eye/lens/anteriorEyeGeometry";
-import { ciliaryWallRadius } from "../src/components/eye/lens/anteriorSegmentProfile";
+import {
+	createAssemblyCornea,
+	createAssemblySclera,
+	createWallSection,
+} from "../src/components/eye/lens/anteriorEyeGeometry";
+import {
+	ciliaryInnerRadius,
+	ciliaryWallRadius,
+	scleralWallRadius,
+} from "../src/components/eye/lens/anteriorSegmentProfile";
 import { createRoundedLensGeometry } from "../src/components/eye/lens/lensConstruction";
 import { lensShape } from "../src/components/eye/lens/lensModel";
 import {
 	anteriorCoatRadius,
+	innerScleralRadius,
 	ORA_Z,
 } from "../src/components/eye/retina/globeProfile";
 import {
@@ -17,6 +26,8 @@ import {
 	biometry,
 	CANAL_ANGLE,
 	DISC_ANGLE,
+	innerRetinalRadius,
+	opticDiscDepth,
 	PIT_DEPTH,
 	RetinalVesselCurve,
 	retinalPoint,
@@ -424,4 +435,96 @@ test("anterior inner retina decreases monotonically toward the ora serrata and r
 	}
 	for (const p of [retinalPoint(50, 50, 0.1), retinalPoint(NaN, Infinity, 0)])
 		expect(p.toArray().every(Number.isFinite)).toBe(true);
+});
+
+test("profile and anatomy helpers guard non-finite inputs and sclera interpolates smoothly by side", () => {
+	for (const bad of [NaN, Infinity, -Infinity]) {
+		expect(
+			Number.isFinite(innerRetinalRadius(new THREE.Vector3(0, 0, bad))),
+		).toBe(true);
+		expect(Number.isFinite(vesselTaper(bad))).toBe(true);
+		expect(Number.isFinite(opticDiscDepth(bad))).toBe(true);
+		expect(Number.isFinite(scleralWallRadius(bad))).toBe(true);
+		expect(Number.isFinite(scleralWallRadius(bad, true))).toBe(true);
+		expect(Number.isFinite(ciliaryInnerRadius(bad))).toBe(true);
+		expect(Number.isFinite(innerScleralRadius(bad))).toBe(true);
+		expect(Number.isFinite(anteriorCoatRadius("retina", bad, bad))).toBe(true);
+		expect(Number.isFinite(anteriorCoatRadius("sclera", bad, -5))).toBe(true);
+	}
+	for (const z of [-10, -7.6, -5, 0]) {
+		const inner = anteriorCoatRadius("sclera", 0, z);
+		const mid = anteriorCoatRadius("sclera", 0.5, z);
+		const outer = anteriorCoatRadius("sclera", 1, z);
+		expect(mid).toBeCloseTo((inner + outer) / 2, 10);
+		expect(outer).toBeGreaterThan(inner);
+	}
+});
+
+test("cutaway wall section caps share consistent outward +y normals", () => {
+	for (const lathe of [createAssemblySclera(), createAssemblyCornea()]) {
+		const section = createWallSection(lathe, new THREE.MeshBasicMaterial());
+		expect(section.children).toHaveLength(2);
+		for (const child of section.children as THREE.Mesh[]) {
+			const n = child.geometry.getAttribute("normal");
+			let positive = 0;
+			for (let i = 0; i < n.count; i++) {
+				if (n.getY(i) > 0.99) positive++;
+				expect(n.getY(i)).toBeGreaterThanOrEqual(-1e-6);
+			}
+			expect(positive).toBeGreaterThan(n.count - 3);
+		}
+		disposeThree(section);
+		lathe.dispose();
+	}
+});
+
+test("fundus, optic disc, and asymmetric vasculature use PBR materials and 12-segment tubes", () => {
+	const eye = createPosteriorEye();
+	const retina = eye.group.getObjectByName("retina")!.children[0] as THREE.Mesh<
+		THREE.BufferGeometry,
+		THREE.MeshPhysicalMaterial
+	>;
+	expect(retina.material).toBeInstanceOf(THREE.MeshPhysicalMaterial);
+	expect(retina.material.customProgramCacheKey()).toBe("retina-pigment-v3");
+
+	const disc = eye.group.getObjectByName("optic-disc") as THREE.Mesh<
+		THREE.BufferGeometry,
+		THREE.MeshPhysicalMaterial
+	>;
+	expect(disc.geometry.boundingSphere).not.toBeNull();
+	expect(disc.material).toBeInstanceOf(THREE.MeshPhysicalMaterial);
+	expect(disc.material.customProgramCacheKey()).toBe("optic-disc-v1");
+
+	const vessels = eye.group.getObjectByName("retinal-vessels")!;
+	let tubeCount = 0;
+	let strokeCount = 0;
+	vessels.traverse((o) => {
+		if (!(o instanceof THREE.Mesh)) return;
+		if (o.geometry instanceof THREE.TubeGeometry) {
+			tubeCount++;
+			expect(o.material).toBeInstanceOf(THREE.MeshPhysicalMaterial);
+			expect(o.userData.radialSegments).toBe(12);
+			expect(typeof o.userData.parentFraction).toBe("number");
+		} else if (o.name === "vessel-stroke") {
+			strokeCount++;
+			expect(typeof o.userData.parentFraction).toBe("number");
+		}
+	});
+	const paths = vesselPaths();
+	expect(tubeCount).toBe(paths.length);
+	expect(strokeCount).toBe(paths.length);
+
+	// Superior and inferior arcades are not mirror images.
+	const supArt = paths[0]!;
+	const infArt = paths[2]!;
+	const mirrorDiff = supArt.points.reduce(
+		(max, p, idx) =>
+			Math.max(
+				max,
+				Math.hypot(p.x - infArt.points[idx]!.x, p.y + infArt.points[idx]!.y),
+			),
+		0,
+	);
+	expect(mirrorDiff).toBeGreaterThan(0.1);
+	disposeThree(eye.group);
 });

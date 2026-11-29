@@ -92,6 +92,7 @@ export default function RetinaSurface({ lang = "en" }: { lang?: "en" | "es" }) {
 			v.multiplyScalar((r - (inner - CUP_RADIUS) * weight) / r);
 			position.setXYZ(i, v.x, v.y, v.z + CUP_CENTRE_Z);
 		}
+		position.needsUpdate = true;
 		geometry.computeVertexNormals();
 		geometry.morphAttributes.position = [full];
 		geometry.morphAttributes.normal = [fullNormals];
@@ -109,13 +110,16 @@ export default function RetinaSurface({ lang = "en" }: { lang?: "en" | "es" }) {
 			previousMaterial: boolean | undefined,
 			prevStage = -1,
 			prevPit = -1,
-			prevVesselSegments = -1;
+			prevAutoF = -1,
+			prevVesselProgress = -1;
 		const restart = () => {
 			elapsed = 0;
 			ended = false;
 			reducedInitialized = false;
+			prevAutoF = -1;
 			seek.current = null;
 			autoCamera = true;
+			params.current = { paused: false };
 			view.setPose([8, 5, 38], [0, 0, -12]);
 			setPaused(false);
 			setFinished(false);
@@ -129,7 +133,11 @@ export default function RetinaSurface({ lang = "en" }: { lang?: "en" | "es" }) {
 				elapsed = seek.current;
 				seek.current = null;
 				reducedInitialized = true;
-				if (elapsed < 24) ended = false;
+				const nextEnded = elapsed >= 24;
+				if (nextEnded !== ended) {
+					ended = nextEnded;
+					setFinished(nextEnded);
+				}
 			} else if (reduced && !reducedInitialized) {
 				elapsed = 24;
 				reducedInitialized = true;
@@ -156,25 +164,37 @@ export default function RetinaSurface({ lang = "en" }: { lang?: "en" | "es" }) {
 				mesh.material.needsUpdate = true;
 				previousMaterial = shaded;
 			}
-			if (autoCamera && !reduced && t >= 14 && t <= 18) {
+			if (autoCamera) {
 				const f = THREE.MathUtils.smoothstep(t, 14, 18);
-				view.setPose([8 + 22 * f, 5 + 19 * f, 38 - 16 * f], [0, 0, -12]);
+				if (f !== prevAutoF) {
+					prevAutoF = f;
+					view.setPose([8 + 22 * f, 5 + 19 * f, 38 - 16 * f], [0, 0, -12]);
+				}
 			}
-			const vesselSegments = Math.floor(
-				THREE.MathUtils.clamp((t - 9) / 3, 0, 1) * 80,
-			);
-			if (vesselSegments !== prevVesselSegments) {
-				prevVesselSegments = vesselSegments;
+			const globalProgress = THREE.MathUtils.clamp((t - 9) / 3, 0, 1);
+			if (globalProgress !== prevVesselProgress) {
+				prevVesselProgress = globalProgress;
 				vessels?.traverse((o) => {
-					if (o instanceof THREE.Mesh && o.name === "vessel-stroke") {
+					if (!(o instanceof THREE.Mesh)) return;
+					const startFrac =
+						(o.userData?.parentFraction as number | undefined) ?? 0;
+					const localFrac = THREE.MathUtils.clamp(
+						(globalProgress - startFrac) / Math.max(1e-4, 1 - startFrac),
+						0,
+						1,
+					);
+					if (o.name === "vessel-stroke") {
 						(o.geometry as THREE.InstancedBufferGeometry).instanceCount =
-							vesselSegments;
+							Math.floor(localFrac * 80);
 					}
-					if (
-						o instanceof THREE.Mesh &&
-						o.geometry instanceof THREE.TubeGeometry
-					)
-						o.geometry.setDrawRange(0, vesselSegments * 6 * 6);
+					if (o.geometry instanceof THREE.TubeGeometry) {
+						const radialSegments =
+							(o.userData?.radialSegments as number | undefined) ?? 12;
+						o.geometry.setDrawRange(
+							0,
+							Math.floor(localFrac * 80) * radialSegments * 6,
+						);
+					}
 				});
 			}
 			if (profile.current) {
@@ -240,7 +260,7 @@ export default function RetinaSurface({ lang = "en" }: { lang?: "en" | "es" }) {
 			<div
 				className="lens-scene"
 				ref={mount}
-				role="region"
+				role="group"
 				aria-label={
 					es
 						? "Construcción de la superficie retiniana"
@@ -252,7 +272,9 @@ export default function RetinaSurface({ lang = "en" }: { lang?: "en" | "es" }) {
 						{es ? "WebGL no está disponible." : "WebGL is unavailable."}
 					</p>
 				)}
-				<p className="retina-camera" ref={caption} />
+				<p className="retina-camera" ref={caption}>
+					{STAGE_CAPTIONS[lang][0]}
+				</p>
 				<div className="retina-pit-inset" ref={profile} hidden>
 					<span>
 						{es ? "Perfil foveal ampliado" : "Magnified foveal profile"}
@@ -306,7 +328,6 @@ export default function RetinaSurface({ lang = "en" }: { lang?: "en" | "es" }) {
 							seek.current = Number(e.target.value);
 							params.current.paused = true;
 							setPaused(true);
-							setFinished(false);
 							viewRef.current?.invalidate();
 						}}
 					/>
@@ -314,7 +335,6 @@ export default function RetinaSurface({ lang = "en" }: { lang?: "en" | "es" }) {
 				<button
 					type="button"
 					className="lens-motion-pause"
-					aria-pressed={finished ? undefined : paused}
 					onClick={() => (finished ? replay.current?.() : setPaused((p) => !p))}
 				>
 					{finished ? (

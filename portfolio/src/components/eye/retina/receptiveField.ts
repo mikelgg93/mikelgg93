@@ -18,6 +18,16 @@ for (let iy = -HALF_STEPS; iy <= HALF_STEPS; iy++) {
 		surroundTotal += surround;
 	}
 }
+const peakDog = 1 / centreTotal - 1 / surroundTotal;
+/** Continuous radial Difference-of-Gaussians weight normalised to 1 at r = 0. */
+export function dogWeight(radius: number) {
+	const r = Number.isFinite(radius) ? Math.abs(radius) : 0;
+	const r2 = r * r;
+	const raw =
+		Math.exp(-r2 / (2 * 0.22 ** 2)) / centreTotal -
+		Math.exp(-r2 / (2 * 0.7 ** 2)) / surroundTotal;
+	return raw / peakDog;
+}
 export function fieldResponse(pattern: LightPattern, position: number) {
 	const x = Number.isFinite(position)
 		? Math.max(-1.5, Math.min(1.5, position))

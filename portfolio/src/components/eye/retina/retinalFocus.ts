@@ -25,5 +25,8 @@ export function rayHeight(
 	z: number,
 	model: RetinalFocusResult,
 ) {
-	return (height * (z - model.focusZ)) / (model.principalZ - model.focusZ);
+	if (!Number.isFinite(height) || !Number.isFinite(z)) return 0;
+	const span = model.principalZ - model.focusZ;
+	if (!Number.isFinite(span) || Math.abs(span) < 1e-9) return 0;
+	return (height * (z - model.focusZ)) / span;
 }

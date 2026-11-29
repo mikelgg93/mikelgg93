@@ -10,8 +10,24 @@ export function surfacePoint(
 	angle: number,
 	target = new THREE.Vector3(),
 ) {
-	const r = anteriorCoatRadius("sclera", 1, z) + 0.018;
-	return target.set(r * Math.cos(angle), r * Math.sin(angle), z);
+	const sz = Number.isFinite(z) ? z : 0;
+	const sa = Number.isFinite(angle) ? angle : 0;
+	const r = anteriorCoatRadius("sclera", 1, sz);
+	const eps = 1e-4;
+	const drdz =
+		(anteriorCoatRadius("sclera", 1, sz + eps) -
+			anteriorCoatRadius("sclera", 1, sz - eps)) /
+		(2 * eps);
+	// Offset along the outward surface normal (cos a, sin a, -dr/dz) / ||n||
+	// so vessels remain parallel to the curved anterior scleral ellipsoid.
+	const invLen = 1 / Math.hypot(1, drdz);
+	const offset = 0.016;
+	const rr = r + offset * invLen;
+	return target.set(
+		rr * Math.cos(sa),
+		rr * Math.sin(sa),
+		sz - offset * drdz * invLen,
+	);
 }
 class SurfaceVessel extends THREE.Curve<THREE.Vector3> {
 	constructor(

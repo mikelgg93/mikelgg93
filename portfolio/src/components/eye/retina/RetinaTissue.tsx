@@ -71,8 +71,8 @@ function ChoroidDetail({
 			<p className="retina-reading">
 				{tessellated
 					? lang === "es"
-						? "Con la capa capilar oculta, los vasos coroideos más profundos se transparentan bajo la cubierta translúcida. Tamaños y transparencia ilustrativos."
-						: "With the choriocapillaris hidden, deeper choroidal vessels show through the translucent covering. Sizes and transparency are illustrative."
+						? "A través de un EPR poco pigmentado, la coriocapilar atenuada y los vasos coroideos más profundos se transparentan formando un patrón teselado. Tamaños y transparencia ilustrativos."
+						: "Through a lightly pigmented RPE, the dimmed choriocapillaris and deeper choroidal vessels show through as a tessellated pattern. Sizes and transparency are illustrative."
 					: lang === "es"
 						? "La red capilar queda junto al EPR; los vasos mayores están más profundos. Tamaños y transparencia ilustrativos."
 						: "The capillary sheet lies beside the RPE; larger vessels lie deeper. Sizes and transparency are illustrative."}

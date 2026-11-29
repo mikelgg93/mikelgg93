@@ -239,13 +239,25 @@ export function createPosteriorEye({
 		const material =
 			key === "sclera"
 				? scleralMaterial()
-				: new THREE.MeshStandardMaterial({
-						color,
-						side: THREE.FrontSide,
-						roughness: 0.9,
-						metalness: 0,
-						envMapIntensity: 0.3,
-					});
+				: key === "retina"
+					? new THREE.MeshPhysicalMaterial({
+							color: 0xffffff,
+							vertexColors: true,
+							side: THREE.FrontSide,
+							roughness: 0.42,
+							metalness: 0,
+							clearcoat: 0.78,
+							clearcoatRoughness: 0.14,
+							specularIntensity: 0.85,
+							envMapIntensity: 0.65,
+						})
+					: new THREE.MeshStandardMaterial({
+							color,
+							side: THREE.FrontSide,
+							roughness: 0.9,
+							metalness: 0,
+							envMapIntensity: 0.3,
+						});
 		const whole = new THREE.Mesh(
 			wallGeometry(
 				surface,
@@ -269,9 +281,11 @@ export function createPosteriorEye({
 					material,
 				);
 		if (key === "retina") {
-			material.vertexColors = true;
-			material.color.set(0xffffff);
-			// Subtle procedural pigmentation, not a cellular or spectral tissue model.
+			const discX = (CUP_RADIUS * Math.sin(DISC_ANGLE)).toFixed(4);
+			const maculaSigma = (MACULA_RADIUS * 0.65).toFixed(4);
+			const cupCentreZ = CUP_CENTRE_Z.toFixed(2);
+			// Wet fundus PBR shader: fragment-space macula darkening, foveal reflex,
+			// Nyquist-antialiased choroidal mottling, and arcuate RNFL striations.
 			material.onBeforeCompile = (shader) => {
 				shader.vertexShader =
 					`varying vec3 retinalPoint;\n${shader.vertexShader}`.replace(
@@ -294,28 +308,82 @@ export function createPosteriorEye({
                         float n11 = mix(pigmentHash(i + vec3(0.0, 1.0, 1.0)), pigmentHash(i + vec3(1.0, 1.0, 1.0)), f.x);
                         return mix(mix(n00, n10, f.y), mix(n01, n11, f.y), f.z);
                     }
-                    ${shader.fragmentShader}`.replace(
-					"#include <color_fragment>",
-					`#include <color_fragment>
-                        float variation = 0.96 + 0.055 * pigmentNoise(retinalPoint * 5.0)
-                            + 0.025 * pigmentNoise(retinalPoint * 22.0);
-                        diffuseColor.rgb *= variation;`,
-				);
+                    ${shader.fragmentShader}`
+					.replace(
+						"#include <color_fragment>",
+						`#include <color_fragment>
+                        float rnflRelief = 0.0;
+                        #ifdef USE_COLOR
+                            vec2 fundusXY = retinalPoint.xy;
+                            float rho = length(fundusXY);
+                            float posteriorCup = smoothstep(${cupCentreZ} + 1.0, ${cupCentreZ} - 3.5, retinalPoint.z);
+                            float maculaTint = 0.88 * exp(-pow(rho / ${maculaSigma}, 2.0)) * posteriorCup;
+                            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0908, 0.0222, 0.0130), maculaTint);
+
+                            float fwRetina = length(fwidth(retinalPoint));
+                            float aaHigh = 1.0 - smoothstep(0.12, 0.45, fwRetina);
+                            float mottleLow = pigmentNoise(retinalPoint * 1.4);
+                            float mottleHigh = mix(0.5, pigmentNoise(retinalPoint * 3.8), aaHigh);
+                            float mottleFbm = 0.65 * mottleLow + 0.35 * mottleHigh;
+                            float mottleWeight = (1.0 - 0.55 * maculaTint) * posteriorCup;
+                            diffuseColor.rgb *= mix(1.0, 0.88 + 0.24 * mottleFbm, mottleWeight);
+
+                            const float discX = ${discX};
+                            const float arcSpan = 13.0;
+                            const float pi = 3.14159265;
+                            float dxDisc = discX - fundusXY.x;
+                            float effDx = fundusXY.x >= discX
+                                ? (fundusXY.x - discX)
+                                : -(arcSpan / pi) * sin(pi * clamp(dxDisc / arcSpan, 0.0, 0.96));
+                            vec2 rnflCoord = vec2(effDx, fundusXY.y);
+                            float rnflAngle = dot(rnflCoord, rnflCoord) > 1e-6 ? atan(rnflCoord.y, rnflCoord.x) : 0.0;
+                            float rnflPhase = rnflAngle * 42.0 + 0.45 * pigmentNoise(retinalPoint * 1.9);
+                            float rnflFine = mix(0.0, sin(rnflPhase * 2.0 + 1.1), aaHigh);
+                            float rnflPattern = 0.7 * sin(rnflPhase) + 0.3 * rnflFine;
+                            float discDist = length(fundusXY - vec2(discX, 0.0));
+                            float rapheFade = fundusXY.x < 0.0 ? smoothstep(0.02, 0.35, abs(fundusXY.y)) : 1.0;
+                            float rnflMask = smoothstep(0.45, 1.5, rho)
+                                * smoothstep(1.05, 1.45, discDist)
+                                * (1.0 - smoothstep(5.5, 9.5, discDist))
+                                * rapheFade
+                                * smoothstep(${cupCentreZ} - 1.5, ${cupCentreZ} - 5.0, retinalPoint.z);
+                            rnflRelief = rnflPattern * rnflMask;
+                            diffuseColor.rgb *= 1.0 + 0.028 * rnflRelief;
+                        #endif`,
+					)
+					.replace(
+						"#include <roughnessmap_fragment>",
+						`#include <roughnessmap_fragment>
+                        #ifdef USE_COLOR
+                            float foveolaClivus = 1.0 - smoothstep(0.08, 0.45, length(retinalPoint.xy));
+                            float vitrealPole = smoothstep(${cupCentreZ} - 3.0, ${cupCentreZ} - 8.0, retinalPoint.z);
+                            roughnessFactor = mix(roughnessFactor, 0.14, foveolaClivus * vitrealPole);
+                        #endif`,
+					)
+					.replace(
+						"#include <normal_fragment_maps>",
+						`#include <normal_fragment_maps>
+                        #ifdef USE_COLOR
+                            float rnflHeight = 0.0014 * rnflRelief;
+                            vec3 rSx = dFdx(-vViewPosition);
+                            vec3 rSy = dFdy(-vViewPosition);
+                            vec3 rTx = cross(rSy, normal);
+                            vec3 rTy = cross(normal, rSx);
+                            float rDet = dot(rSx, rTx);
+                            if (abs(rDet) > 1e-6) {
+                                vec3 rGrad = sign(rDet) * (dFdx(rnflHeight) * rTx + dFdy(rnflHeight) * rTy);
+                                normal = normalize(abs(rDet) * normal - rGrad);
+                            }
+                        #endif`,
+					);
 			};
-			material.customProgramCacheKey = () => "retina-pigment-v2";
-			const background = new THREE.Color("#9f431b"),
-				macula = new THREE.Color("#55291e"),
-				colour = new THREE.Color();
+			material.customProgramCacheKey = () => "retina-pigment-v3";
+			const background = new THREE.Color("#9f431b");
 			for (const mesh of cut === whole ? [whole] : [whole, cut]) {
 				const p = mesh.geometry.getAttribute("position");
 				const colors: number[] = [];
 				for (let i = 0; i < p.count; i++) {
-					const rho = Math.hypot(p.getX(i), p.getY(i));
-					const tint = 0.88 * Math.exp(-((rho / (MACULA_RADIUS * 0.65)) ** 2));
-					// Fundus-inspired display colours, not intrinsic neural-retinal reflectance.
-					// The macula is a soft darker region, not a black hole or a yellow spot.
-					colour.copy(background).lerp(macula, tint);
-					colors.push(colour.r, colour.g, colour.b);
+					colors.push(background.r, background.g, background.b);
 				}
 				mesh.geometry.setAttribute(
 					"color",
@@ -378,8 +446,21 @@ export function createPosteriorEye({
 	if (surface) group.add(surface);
 	const vessels = createRetinalVessels();
 	group.add(vessels);
-	const cutPlane = [new THREE.Plane(new THREE.Vector3(0, -1, 0), 0)];
-	let previousSection: boolean | undefined;
+	const cutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4);
+	const cutPlanes = [cutPlane];
+	const clippableMaterials = new Set<THREE.Material>();
+	for (const overlay of [vessels, surface])
+		overlay?.traverse((object) => {
+			if (object instanceof THREE.Mesh) {
+				if (Array.isArray(object.material)) {
+					for (const m of object.material) clippableMaterials.add(m);
+				} else if (object.material) {
+					clippableMaterials.add(object.material);
+				}
+			}
+		});
+	for (const material of clippableMaterials)
+		material.clippingPlanes = cutPlanes;
 	return {
 		group,
 		update(
@@ -389,24 +470,7 @@ export function createPosteriorEye({
 		) {
 			vessels.visible = landmarks;
 			if (surface) surface.visible = visible.sclera;
-			if (section !== previousSection) {
-				const materials = new Set<THREE.Material>();
-				for (const overlay of [vessels, surface])
-					overlay?.traverse((object) => {
-						if (object instanceof THREE.Mesh) {
-							if (Array.isArray(object.material)) {
-								for (const m of object.material) materials.add(m);
-							} else if (object.material) {
-								materials.add(object.material);
-							}
-						}
-					});
-				for (const material of materials) {
-					material.clippingPlanes = section ? cutPlane : [];
-					material.needsUpdate = true;
-				}
-				previousSection = section;
-			}
+			cutPlane.constant = section ? 0 : 1e4;
 			for (const [key, item] of parts) {
 				item.whole.visible = item.cut === item.whole || !section;
 				if (item.cut !== item.whole) item.cut.visible = section;

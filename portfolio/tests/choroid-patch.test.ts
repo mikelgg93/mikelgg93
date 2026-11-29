@@ -20,9 +20,18 @@ test("vascular patch reuses finite geometry across detail and tessellated views"
 		geometry.addEventListener("dispose", () => disposed++);
 	const count = patch.group.children.length;
 	expect(count).toBe(5);
+	const network = patch.group.children[3] as THREE.Mesh;
+	const cover = patch.group.children[4] as THREE.Mesh;
 	for (const mode of [false, true, false, true]) {
 		patch.update(mode);
 		expect(patch.group.children.length).toBe(count);
+		expect(cover.visible).toBe(mode);
+		expect(network.visible).toBe(true);
+		const capillaryOpacity = (network.material as THREE.MeshStandardMaterial)
+			.opacity;
+		expect(capillaryOpacity).toBeGreaterThan(0);
+		if (mode) expect(capillaryOpacity).toBeLessThan(0.5);
+		else expect(capillaryOpacity).toBeGreaterThan(0.5);
 		patch.group.traverse((o) => {
 			if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments)
 				expect(geometries.has(o.geometry)).toBe(true);
