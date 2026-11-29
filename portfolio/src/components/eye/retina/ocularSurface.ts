@@ -3,8 +3,8 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { anteriorCoatRadius, OUTER_LIMBUS_Z } from "./globeProfile";
 
 const TWO_PI = Math.PI * 2;
-const VASCULAR_MAP_WIDTH = 2048;
-const VASCULAR_MAP_HEIGHT = 1024;
+const VASCULAR_MAP_WIDTH = 1024;
+const VASCULAR_MAP_HEIGHT = 512;
 
 function createRng(seed: number) {
 	let s = seed >>> 0;
@@ -51,40 +51,53 @@ function strokeWrappedVessel(
 	ctx.save();
 	ctx.lineCap = "round";
 	ctx.lineJoin = "round";
-	if (blur > 0) ctx.filter = `blur(${blur}px)`;
-	for (const dx of offsets) {
-		for (let i = 0; i < points.length - 1; i++) {
-			const p0 = points[i]!;
-			const p1 = points[i + 1]!;
-			const w = (p0.w + p1.w) * 0.5;
-			const a = THREE.MathUtils.clamp((p0.a + p1.a) * 0.5, 0, 1);
-			if (w <= 0.05 || a <= 0.004) continue;
-			ctx.strokeStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a.toFixed(3)})`;
-			ctx.lineWidth = w;
-			ctx.beginPath();
-			if (i > 0) {
-				const prev = points[i - 1]!;
-				ctx.moveTo((prev.x + p0.x) * 0.5 + dx, (prev.y + p0.y) * 0.5);
-				ctx.quadraticCurveTo(
-					p0.x + dx,
-					p0.y,
-					(p0.x + p1.x) * 0.5 + dx,
-					(p0.y + p1.y) * 0.5,
+	const passes =
+		blur > 0
+			? [
+					{ padW: blur * 2.2, alphaMul: 0.26 },
+					{ padW: 0, alphaMul: 0.85 },
+				]
+			: [{ padW: 0, alphaMul: 1 }];
+	for (const pass of passes) {
+		for (const dx of offsets) {
+			for (let i = 0; i < points.length - 1; i++) {
+				const p0 = points[i]!;
+				const p1 = points[i + 1]!;
+				const w = (p0.w + p1.w) * 0.5 + pass.padW;
+				const a = THREE.MathUtils.clamp(
+					(p0.a + p1.a) * 0.5 * pass.alphaMul,
+					0,
+					1,
 				);
-			} else {
-				ctx.moveTo(p0.x + dx, p0.y);
-				ctx.lineTo((p0.x + p1.x) * 0.5 + dx, (p0.y + p1.y) * 0.5);
+				if (w <= 0.05 || a <= 0.004) continue;
+				ctx.strokeStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a.toFixed(3)})`;
+				ctx.lineWidth = w;
+				ctx.beginPath();
+				if (i > 0) {
+					const prev = points[i - 1]!;
+					ctx.moveTo((prev.x + p0.x) * 0.5 + dx, (prev.y + p0.y) * 0.5);
+					ctx.quadraticCurveTo(
+						p0.x + dx,
+						p0.y,
+						(p0.x + p1.x) * 0.5 + dx,
+						(p0.y + p1.y) * 0.5,
+					);
+				} else {
+					ctx.moveTo(p0.x + dx, p0.y);
+					ctx.lineTo((p0.x + p1.x) * 0.5 + dx, (p0.y + p1.y) * 0.5);
+				}
+				ctx.stroke();
 			}
+			const last = points.at(-1)!;
+			const prev = points.at(-2)!;
+			const lastA = THREE.MathUtils.clamp(last.a * pass.alphaMul, 0, 1);
+			ctx.strokeStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${lastA.toFixed(3)})`;
+			ctx.lineWidth = last.w + pass.padW;
+			ctx.beginPath();
+			ctx.moveTo((prev.x + last.x) * 0.5 + dx, (prev.y + last.y) * 0.5);
+			ctx.lineTo(last.x + dx, last.y);
 			ctx.stroke();
 		}
-		const last = points.at(-1)!;
-		const prev = points.at(-2)!;
-		ctx.strokeStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${last.a.toFixed(3)})`;
-		ctx.lineWidth = last.w;
-		ctx.beginPath();
-		ctx.moveTo((prev.x + last.x) * 0.5 + dx, (prev.y + last.y) * 0.5);
-		ctx.lineTo(last.x + dx, last.y);
-		ctx.stroke();
 	}
 	ctx.restore();
 }
@@ -791,17 +804,14 @@ bool isOuterSclera = !isCutFace && vWallCoord.x > 0.5;
 float uWall = clamp(vWallCoord.y, 0.0, 1.0);
 float fwCoat = length(fwidth(vCoatPos));
 float aaFiber = 1.0 - smoothstep(0.03, 0.16, fwCoat);
-vec3 fiberWarp = vec3(
-	scleraNoise(vCoatPos * 1.15),
-	scleraNoise(vCoatPos * 1.15 + 13.7),
-	scleraNoise(vCoatPos * 1.15 + 29.3)
-);
-vec3 fp = vCoatPos * 5.8 + 0.72 * (fiberWarp - 0.5);
+float coarseNoise = scleraNoise(vCoatPos * 0.75);
+float fineNoise = mix(0.5, scleraNoise(vCoatPos * 2.4), aaFiber);
+vec3 fp = vCoatPos * 5.8 + 0.65 * (coarseNoise - 0.5);
 float f1 = sin(fp.x * 3.1 + fp.y * 2.1 + fp.z * 1.4);
 float f2 = sin(fp.y * 2.9 - fp.z * 2.3 + fp.x * 1.2);
 float f3 = sin(fp.z * 3.0 + fp.x * 1.8 - fp.y * 2.2);
 float collagenFine = (f1 + f2 + f3) * 0.3333;
-float collagenCoarse = scleraNoise(vCoatPos * 2.1) * 2.0 - 1.0;
+float collagenCoarse = fineNoise * 2.0 - 1.0;
 float collagenRelief = 0.65 * collagenFine * aaFiber + 0.35 * collagenCoarse;
 
 float phiSafe = atan(vPhiDir.y, vPhiDir.x);
@@ -815,8 +825,8 @@ vec4 vesselsSample = textureGrad(uScleraVessels, vec2(phiU, uWall), vesselUvDx, 
 
 float scleraHeight = 0.0;
 if (isCutFace) {
-	float lamella = sin(vWallCoord.x * 34.0 + 1.5 * scleraNoise(vCoatPos * 4.2));
-	float cutGrain = scleraNoise(vCoatPos * 5.0) * 2.0 - 1.0;
+	float lamella = sin(vWallCoord.x * 34.0 + 1.5 * fineNoise);
+	float cutGrain = fineNoise * 2.0 - 1.0;
 	vec3 cutIvory = vec3(0.7913, 0.7379, 0.6445);
 	diffuseColor.rgb = cutIvory * (0.955 + 0.035 * lamella + 0.015 * cutGrain);
 	scleraHeight = 0.0014 * lamella * aaFiber;
@@ -824,10 +834,10 @@ if (isCutFace) {
 	vec3 postIvory = vec3(0.7835, 0.7157, 0.5972);
 	vec3 antIvory = vec3(0.8469, 0.7835, 0.6867);
 	vec3 baseSclera = mix(postIvory, antIvory, smoothstep(0.2, 0.85, uWall));
-	baseSclera *= 0.965 + 0.07 * scleraNoise(vCoatPos * 0.45);
+	baseSclera *= 0.965 + 0.07 * coarseNoise;
 
 	float uvealBand = smoothstep(0.38, 0.52, uWall) * (1.0 - smoothstep(0.66, 0.80, uWall));
-	float uvealMottle = 0.65 + 0.35 * scleraNoise(vCoatPos * 0.7 + 4.2);
+	float uvealMottle = 0.65 + 0.35 * coarseNoise;
 	vec3 uvealTint = vec3(0.3968, 0.4342, 0.5210);
 	baseSclera = mix(baseSclera, baseSclera * 0.72 + uvealTint * 0.24, 0.28 * uvealBand * uvealMottle);
 
@@ -840,9 +850,7 @@ if (isCutFace) {
 	diffuseColor.rgb = baseSclera;
 	scleraHeight = 0.0024 * collagenRelief + 0.0011 * vesselsSample.a * aaFiber;
 } else {
-	float melCoarse = scleraNoise(vCoatPos * 1.9);
-	float melFine = mix(0.5, scleraNoise(vCoatPos * 6.2), aaFiber);
-	float melMottle = 0.65 * melCoarse + 0.35 * melFine;
+	float melMottle = 0.65 * coarseNoise + 0.35 * fineNoise;
 	vec3 laminaBase = vec3(0.1022, 0.0685, 0.0545);
 	vec3 laminaDark = vec3(0.0513, 0.0369, 0.0331);
 	diffuseColor.rgb = mix(laminaDark, laminaBase * 1.15, melMottle);
@@ -897,21 +905,9 @@ if (abs(sDet) > 1e-6) {
 if (isOuterSclera) {
 	float sssDotNV = saturate(dot(geometryNormal, geometryViewDir));
 	float sssRim = pow(1.0 - sssDotNV, 2.2);
-	vec3 sssTint = vec3(0.76, 0.26, 0.15);
-	float sssWrap = 0.0;
-	#if ( NUM_DIR_LIGHTS > 0 )
-		#pragma unroll_loop_start
-		for ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {
-			vec3 lDir = directionalLights[ i ].direction;
-			float ndl = dot(geometryNormal, lDir);
-			float wrapZone = saturate((ndl + 0.48) / 1.48) - saturate(ndl);
-			float backRim = saturate(0.5 - 0.5 * ndl) * sssRim;
-			float luma = dot(directionalLights[ i ].color, vec3(0.2126, 0.7152, 0.0722));
-			sssWrap += (0.58 * wrapZone + 0.42 * backRim) * luma;
-		}
-		#pragma unroll_loop_end
-	#endif
-	reflectedLight.directDiffuse += material.diffuseColor * sssTint * (min(sssWrap, 0.7) * 0.26 + 0.025 * sssRim);
+	vec3 sssTint = vec3(0.76, 0.28, 0.16);
+	float shadowFactor = 1.0 - saturate(dot(reflectedLight.directDiffuse, vec3(0.299, 0.587, 0.114)) * 1.4);
+	reflectedLight.directDiffuse += material.diffuseColor * sssTint * (0.08 * shadowFactor + 0.09 * sssRim);
 }`,
 			);
 	};

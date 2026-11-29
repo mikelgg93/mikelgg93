@@ -573,17 +573,17 @@ function paintFundusVascularMap(
 }
 
 /**
- * Generates the deterministic 1024x1024 fundus capillary & under-vessel AO map
+ * Generates the deterministic 512x512 fundus capillary & under-vessel AO map
  * (with a 4x4 DataTexture fallback in headless environments without a DOM).
  */
 export function createFundusVascularTexture(): THREE.Texture {
 	if (typeof document !== "undefined") {
 		const canvas = document.createElement("canvas");
-		canvas.width = 1024;
-		canvas.height = 1024;
+		canvas.width = 512;
+		canvas.height = 512;
 		const ctx = canvas.getContext("2d");
 		if (ctx) {
-			paintFundusVascularMap(ctx, 1024);
+			paintFundusVascularMap(ctx, 512);
 			const texture = new THREE.CanvasTexture(canvas);
 			texture.colorSpace = THREE.SRGBColorSpace;
 			texture.wrapS = THREE.ClampToEdgeWrapping;
@@ -665,12 +665,12 @@ function createRetinaMaterial() {
 		color: 0xffffff,
 		vertexColors: true,
 		side: THREE.FrontSide,
-		roughness: 0.42,
+		roughness: 0.66,
 		metalness: 0,
-		clearcoat: 0.78,
-		clearcoatRoughness: 0.14,
-		specularIntensity: 0.85,
-		envMapIntensity: 0.65,
+		clearcoat: 0.16,
+		clearcoatRoughness: 0.42,
+		specularIntensity: 0.32,
+		envMapIntensity: 0.34,
 	});
 	const fundusTexture = createFundusVascularTexture();
 	let textureDisposed = false;
@@ -740,8 +740,14 @@ function createRetinaMaterial() {
 					float inBounds = step(0.0, fundusUV.x) * step(fundusUV.x, 1.0)
 						* step(0.0, fundusUV.y) * step(fundusUV.y, 1.0);
 					vec4 vascSample = texture2D(uFundusMap, clamp(fundusUV, 0.0, 1.0));
-					float capMask = posteriorCup * inBounds * smoothstep(0.48, 0.54, rho);
+					float oraScallop = 0.28 * sin(tissuePhi() * 26.0 + 1.2 * mottleLow);
+					float oraBlend = smoothstep(${(ORA_Z - 2.3).toFixed(2)}, ${(ORA_Z - 0.15).toFixed(2)}, vTissuePos.z + oraScallop);
+					float capMask = posteriorCup * inBounds * smoothstep(0.48, 0.54, rho) * (1.0 - oraBlend);
 					innerRgb = mix(innerRgb, vascSample.rgb, vascSample.a * capMask);
+					// Scalloped ora serrata transition into the dark pars plana ciliary epithelium (#6e4137).
+					vec3 parsPlanaRgb = vec3(0.1559, 0.0529, 0.0382) * (0.90 + 0.20 * mottleFbm);
+					innerRgb = mix(innerRgb, parsPlanaRgb, oraBlend);
+					rnflRelief *= (1.0 - oraBlend);
 
 					// Outer pigmented RPE coat (#2e1814).
 					vec3 rpeRgb = vec3(0.0273, 0.0091, 0.0070) * (0.86 + 0.28 * mottleFbm);
@@ -769,9 +775,9 @@ function createRetinaMaterial() {
 					float isOuterRough = (1.0 - isCutRough) * step(0.5, vWallCoord.x);
 					float foveolaClivus = 1.0 - smoothstep(0.08, 0.45, length(vTissuePos.xy));
 					float vitrealPole = smoothstep(${cupCentreZ} - 3.0, ${cupCentreZ} - 8.0, vTissuePos.z);
-					roughnessFactor = mix(roughnessFactor, 0.14, foveolaClivus * vitrealPole * (1.0 - isCutRough) * (1.0 - isOuterRough));
-					roughnessFactor = mix(roughnessFactor, 0.64, isOuterRough);
-					roughnessFactor = mix(roughnessFactor, 0.68, isCutRough);
+					roughnessFactor = mix(roughnessFactor, 0.36, foveolaClivus * vitrealPole * (1.0 - isCutRough) * (1.0 - isOuterRough));
+					roughnessFactor = mix(roughnessFactor, 0.72, isOuterRough);
+					roughnessFactor = mix(roughnessFactor, 0.70, isCutRough);
 				#endif`,
 			)
 			.replace(
@@ -1001,6 +1007,8 @@ function createChoroidMaterial() {
 				vec3 surfCol = mix(choroidDark, choroidMid, 0.45 + 0.55 * stromaMottle);
 				surfCol = mix(surfCol, melaninPatch, 0.58 * melanocyte);
 				surfCol = mix(surfCol, hallerRed, clamp(0.62 * haller + 0.32 * sattler, 0.0, 0.85));
+				float ciliaryJoin = smoothstep(${(ORA_Z - 1.6).toFixed(2)}, ${ORA_Z.toFixed(2)}, vTissuePos.z);
+				surfCol = mix(surfCol, vec3(0.185, 0.068, 0.058), 0.72 * ciliaryJoin);
 
 				// Blood-filled cutaway wall with cross-sectioned vascular lumina.
 				float cutSpots = smoothstep(0.62, 0.82, tissueNoise(vTissuePos * 6.5)) * aaCh;
