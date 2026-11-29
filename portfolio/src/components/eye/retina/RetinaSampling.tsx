@@ -161,8 +161,8 @@ export default function RetinaSampling({
 		ctx.clip();
 		ctx.fillStyle = "#041416";
 		ctx.fillRect(rightX, panelY, panelW, panelH);
-		const hexDx = step;
-		const hexDy = step * 0.866;
+		const hexDx = step / Math.sqrt(Math.sqrt(3) / 2);
+		const hexDy = hexDx * (Math.sqrt(3) / 2);
 		const hexRows = Math.ceil(panelH / hexDy) + 1;
 		for (let r = -1; r <= hexRows; r++) {
 			for (let c = -1; c <= model.n + 1; c++) {

@@ -1,7 +1,4 @@
 import * as THREE from "three";
-import { Line2 } from "three/examples/jsm/lines/Line2.js";
-import { LineGeometry } from "three/examples/jsm/lines/LineGeometry.js";
-import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { CORNEAL_APEX_Z, POSTERIOR_CORNEAL_APEX_Z } from "../eyeDimensions";
 import { LENS_THICKNESS, lensSurfaceZ } from "../lens/lensConstruction";
 import { CUP_CENTRE_Z, CUP_RADIUS } from "./retinaModel";
@@ -545,6 +542,24 @@ export function vesselPaths(): VesselPath[] {
 	}
 	return paths;
 }
+const _discX = CUP_RADIUS * Math.sin(DISC_ANGLE);
+const _discAxis = new THREE.Vector3(
+	Math.sin(DISC_ANGLE),
+	0,
+	-Math.cos(DISC_ANGLE),
+);
+const _discTangent = new THREE.Vector3(
+	Math.cos(DISC_ANGLE),
+	0,
+	Math.sin(DISC_ANGLE),
+);
+const _discBaseDistance = CUP_RADIUS * Math.cos(CANAL_ANGLE);
+const _discPlaneCentre = new THREE.Vector3(0, 0, CUP_CENTRE_Z).addScaledVector(
+	_discAxis,
+	_discBaseDistance,
+);
+const _discDelta = new THREE.Vector3();
+
 export class RetinalVesselCurve extends THREE.Curve<THREE.Vector3> {
 	private route: THREE.SplineCurve;
 	private splinePoint = new THREE.Vector2();
@@ -565,48 +580,128 @@ export class RetinalVesselCurve extends THREE.Curve<THREE.Vector3> {
 				const d = (t - tc) / 0.04;
 				bump = Math.max(bump, Math.exp(-d * d));
 			}
-			extraLift = 0.035 * bump;
+			extraLift = 0.032 * bump;
 		}
-		return retinalPoint(p.x, p.y, this.lift + extraLift, target);
+		let cupSink = 0;
+		if (Math.hypot(p.x - _discX, p.y) < 1.2) {
+			const base = retinalPoint(p.x, p.y, 0, target);
+			_discDelta.copy(base).sub(_discPlaneCentre);
+			const rDisc = Math.hypot(_discDelta.dot(_discTangent), _discDelta.y);
+			if (rDisc < 1.05) {
+				const chordOffset = CUP_RADIUS - Math.hypot(_discBaseDistance, rDisc);
+				cupSink = opticDiscDepth(rDisc) - chordOffset;
+			}
+		}
+		return retinalPoint(p.x, p.y, this.lift + extraLift - cupSink, target);
 	}
 }
 export function vesselTaper(t: number) {
 	const clamped = Number.isFinite(t) ? THREE.MathUtils.clamp(t, 0, 1) : 0;
-	return 1 - 0.65 * clamped ** 0.8;
+	return 1 - 0.78 * clamped ** 0.82;
+}
+function createVesselMaterial(artery: boolean) {
+	const material = new THREE.MeshPhysicalMaterial({
+		color: artery ? "#b22622" : "#5d1828",
+		roughness: artery ? 0.22 : 0.26,
+		metalness: 0,
+		clearcoat: artery ? 0.88 : 0.82,
+		clearcoatRoughness: artery ? 0.1 : 0.14,
+	});
+	const edgeColor = artery
+		? "vec3(0.1800, 0.0060, 0.0070)"
+		: "vec3(0.0380, 0.0030, 0.0090)";
+	const edgeWeight = artery ? "0.58" : "0.62";
+	const reflexColor = artery
+		? "vec3(0.9600, 0.6200, 0.5200)"
+		: "vec3(0.5400, 0.2400, 0.3000)";
+	const reflexPower = artery ? "10.0" : "4.5";
+	const reflexMix = artery ? "0.55" : "0.22";
+	const reflexGlow = artery ? "0.18" : "0.06";
+	material.onBeforeCompile = (shader) => {
+		shader.vertexShader =
+			`varying vec2 vesselUv;\n${shader.vertexShader}`.replace(
+				"#include <begin_vertex>",
+				"#include <begin_vertex>\n\t\t\tvesselUv = uv;",
+			);
+		shader.fragmentShader =
+			`varying vec2 vesselUv;\n${shader.fragmentShader}`.replace(
+				"#include <emissivemap_fragment>",
+				`#include <emissivemap_fragment>
+				vec3 vesselViewDir = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition);
+				float vesselNV = clamp(dot(normal, vesselViewDir), 0.0, 1.0);
+				float vesselFresnel = pow(1.0 - abs(dot(normal, vesselViewDir)), 2.2);
+				float vesselReflex = pow(vesselNV, ${reflexPower});
+				float vesselTip = smoothstep(0.85, 1.0, vesselUv.x);
+				diffuseColor.rgb = mix(diffuseColor.rgb, ${edgeColor}, ${edgeWeight} * vesselFresnel);
+				diffuseColor.rgb = mix(diffuseColor.rgb, ${reflexColor}, ${reflexMix} * vesselReflex * (1.0 - vesselTip));
+				diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3467, 0.0561, 0.0110), vesselTip);
+				roughnessFactor = mix(roughnessFactor, 0.08, 0.65 * vesselReflex * (1.0 - vesselTip));
+				roughnessFactor = mix(roughnessFactor, 0.42, vesselTip);
+				totalEmissiveRadiance += ${reflexColor} * (${reflexGlow} * vesselReflex * (1.0 - vesselTip));`,
+			);
+	};
+	material.customProgramCacheKey = () =>
+		artery ? "retinal-vessel-v1" : "retinal-vessel-vein-v1";
+	return material;
+}
+function createCentralTrunks(
+	artery: THREE.MeshPhysicalMaterial,
+	vein: THREE.MeshPhysicalMaterial,
+) {
+	const cupFloor = _discPlaneCentre
+		.clone()
+		.addScaledVector(_discAxis, -0.002 + opticDiscDepth(0));
+	const specs = [
+		{ material: artery, radius: 0.04, sign: -1 },
+		{ material: vein, radius: 0.054, sign: 1 },
+	] as const;
+	return specs.map(({ material, radius, sign }) => {
+		const pts: THREE.Vector3[] = [];
+		const depths = [0.035, -0.02, 0.25, 0.62, 1.02, 1.42, 1.8];
+		for (let i = 0; i < depths.length; i++) {
+			const s = i / (depths.length - 1);
+			const phase = s * Math.PI * 1.4;
+			const radial = 0.058 + 0.014 * (1 - s);
+			pts.push(
+				cupFloor
+					.clone()
+					.addScaledVector(_discAxis, depths[i]!)
+					.addScaledVector(_discTangent, sign * radial * Math.cos(phase))
+					.add(new THREE.Vector3(0, -sign * radial * Math.sin(phase), 0)),
+			);
+		}
+		const curve = new THREE.CatmullRomCurve3(pts);
+		const radialSegments = 8;
+		const geometry = new THREE.TubeGeometry(
+			curve,
+			80,
+			radius,
+			radialSegments,
+			false,
+		);
+		geometry.computeVertexNormals();
+		geometry.computeBoundingSphere();
+		const mesh = new THREE.Mesh(geometry, material);
+		mesh.name = "central-retinal-trunk";
+		mesh.userData.isCentralTrunk = true;
+		mesh.userData.radialSegments = radialSegments;
+		mesh.userData.parentFraction = 0;
+		return mesh;
+	});
 }
 export function createRetinalVessels() {
 	const group = new THREE.Group();
 	group.name = "retinal-vessels";
-	const artery = new THREE.MeshPhysicalMaterial({
-		color: "#b82e28",
-		roughness: 0.24,
-		metalness: 0,
-		clearcoat: 0.9,
-		clearcoatRoughness: 0.08,
-	});
-	const vein = new THREE.MeshPhysicalMaterial({
-		color: "#5e1d2b",
-		roughness: 0.24,
-		metalness: 0,
-		clearcoat: 0.9,
-		clearcoatRoughness: 0.08,
-	});
-	const strokeMaterials = ["#b82e28", "#5e1d2b"].map(
-		(color) =>
-			new LineMaterial({
-				color,
-				linewidth: 1.2,
-				depthWrite: false,
-				clipping: true,
-			}),
-	);
+	const artery = createVesselMaterial(true);
+	const vein = createVesselMaterial(false);
 	const radialSegments = 12;
 	const cupCentre = new THREE.Vector3(0, 0, CUP_CENTRE_Z);
 	const inward = new THREE.Vector3();
 	for (const path of vesselPaths()) {
+		const liftRatio = 0.42;
 		const curve = new RetinalVesselCurve(
 			path.points,
-			path.radius + 0.008,
+			path.radius * liftRatio,
 			path.crossings,
 		);
 		const geometry = new THREE.TubeGeometry(
@@ -619,14 +714,13 @@ export function createRetinalVessels() {
 		const positions = geometry.getAttribute("position"),
 			centre = new THREE.Vector3(),
 			point = new THREE.Vector3();
-		// Taper along the route, shifting the centreline along the surface normal
-		// so peripheral tubes stay against the retinal wall.
+		// Taper along the route while keeping the vessel partially embedded in the RNFL.
 		for (let ring = 0; ring <= 80; ring++) {
 			const t = ring / 80,
 				scale = vesselTaper(t);
 			curve.getPointAt(t, centre);
 			inward.copy(cupCentre).sub(centre).normalize();
-			const shift = -path.radius * (1 - scale);
+			const shift = -path.radius * liftRatio * (1 - scale);
 			for (let j = 0; j <= radialSegments; j++) {
 				const i = ring * (radialSegments + 1) + j;
 				point
@@ -645,23 +739,8 @@ export function createRetinalVessels() {
 		mesh.userData.parentFraction = path.parentFraction ?? 0;
 		mesh.userData.radialSegments = radialSegments;
 		group.add(mesh);
-		// A small screen-space stroke preserves the route when the physical tube
-		// becomes subpixel. It is a drawing aid, not another vessel diameter.
-		const route = Array.from({ length: 81 }, (_, i) => {
-			const t = i / 80;
-			const p = curve.getPointAt(t);
-			inward.copy(cupCentre).sub(p).normalize();
-			p.addScaledVector(inward, -path.radius * (1 - vesselTaper(t)));
-			return p;
-		});
-		const stroke = new Line2(
-			new LineGeometry().setPositions(route.flatMap((p) => p.toArray())),
-			strokeMaterials[path.artery ? 0 : 1],
-		);
-		stroke.name = "vessel-stroke";
-		stroke.userData.parentFraction = path.parentFraction ?? 0;
-		group.add(stroke);
 	}
+	for (const trunk of createCentralTrunks(artery, vein)) group.add(trunk);
 	group.add(createOpticDisc());
 	return group;
 }
@@ -669,26 +748,18 @@ export function createRetinalVessels() {
 // One nerve-head boundary, shared by the disc and cut nerve tissue.
 export function opticDiscDepth(radius: number) {
 	if (!Number.isFinite(radius)) return 0;
-	return (
-		0.1 *
-		Math.max(
-			0,
-			Math.exp(-((radius / 0.4) ** 2)) - Math.exp(-((1.05 / 0.4) ** 2)),
-		)
-	);
+	const r = Math.abs(radius);
+	if (r >= 1.05) return 0;
+	const cup = 0.22 * Math.exp(-((r / 0.34) ** 2));
+	const rim = 0.0285 * Math.exp(-(((r - 0.72) / 0.19) ** 2));
+	const edge = 1 - THREE.MathUtils.smoothstep(r, 0.78, 1.05);
+	return (cup - rim) * edge;
 }
-// A restrained schematic nerve-head surface; not a clinical cup/disc model.
+// A schematic nerve-head surface with physiological cup, neuroretinal rim, and lamina pores.
 function createOpticDisc() {
-	const axis = new THREE.Vector3(
-			Math.sin(DISC_ANGLE),
-			0,
-			-Math.cos(DISC_ANGLE),
-		),
-		tangent = new THREE.Vector3(Math.cos(DISC_ANGLE), 0, Math.sin(DISC_ANGLE));
-	const centre = new THREE.Vector3(0, 0, CUP_CENTRE_Z).addScaledVector(
-		axis,
-		CUP_RADIUS * Math.cos(CANAL_ANGLE),
-	);
+	const axis = _discAxis;
+	const tangent = _discTangent;
+	const centre = _discPlaneCentre.clone().addScaledVector(axis, -0.002);
 	const positions: number[] = [],
 		indices: number[] = [];
 	const at = (r: number, phi: number) =>
@@ -697,16 +768,20 @@ function createOpticDisc() {
 			.addScaledVector(tangent, r * Math.cos(phi))
 			.add(new THREE.Vector3(0, r * Math.sin(phi), 0))
 			.addScaledVector(axis, opticDiscDepth(r));
+	const rings = 24;
+	const sectors = 64;
 	positions.push(...at(0, 0).toArray());
-	for (let ring = 1; ring <= 12; ring++)
-		for (let j = 0; j < 64; j++)
-			positions.push(...at((1.05 * ring) / 12, (j * Math.PI) / 32).toArray());
-	for (let j = 0; j < 64; j++) {
-		indices.push(0, 1 + j, 1 + ((j + 1) % 64));
-		for (let r = 1; r < 12; r++) {
-			const a = 1 + (r - 1) * 64 + j,
-				b = 1 + (r - 1) * 64 + ((j + 1) % 64);
-			indices.push(a, a + 64, b, a + 64, b + 64, b);
+	for (let ring = 1; ring <= rings; ring++)
+		for (let j = 0; j < sectors; j++)
+			positions.push(
+				...at((1.05 * ring) / rings, (j * Math.PI * 2) / sectors).toArray(),
+			);
+	for (let j = 0; j < sectors; j++) {
+		indices.push(0, 1 + j, 1 + ((j + 1) % sectors));
+		for (let r = 1; r < rings; r++) {
+			const a = 1 + (r - 1) * sectors + j,
+				b = 1 + (r - 1) * sectors + ((j + 1) % sectors);
+			indices.push(a, a + sectors, b, a + sectors, b + sectors, b);
 		}
 	}
 	const geometry = new THREE.BufferGeometry();
@@ -719,10 +794,10 @@ function createOpticDisc() {
 	geometry.computeBoundingSphere();
 	const material = new THREE.MeshPhysicalMaterial({
 		color: 0xffffff,
-		roughness: 0.58,
+		roughness: 0.48,
 		metalness: 0,
-		clearcoat: 0.48,
-		clearcoatRoughness: 0.22,
+		clearcoat: 0.62,
+		clearcoatRoughness: 0.18,
 		side: THREE.DoubleSide,
 	});
 	material.onBeforeCompile = (shader) => {
@@ -740,6 +815,11 @@ function createOpticDisc() {
 				p3 += dot(p3, p3.yzx + 33.33);
 				return fract((p3.x + p3.y) * p3.z);
 			}
+			vec2 discHash2(vec2 p) {
+				vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+				p3 += dot(p3, p3.yzx + 33.33);
+				return fract((p3.xx + p3.yz) * p3.zy);
+			}
 			float discNoise(vec2 p) {
 				vec2 i = floor(p), f = fract(p);
 				f = f * f * (3.0 - 2.0 * f);
@@ -749,33 +829,84 @@ function createOpticDisc() {
 					f.y
 				);
 			}
-			${shader.fragmentShader}`.replace(
-			"#include <color_fragment>",
-			`#include <color_fragment>
-			float discR = length(discLocal);
-			float discAngle = discR > 1e-4 ? atan(discLocal.y, discLocal.x) : 0.0;
-			// Zone 1: pale yellow-ivory central physiological cup (#eed6b5) + lamina cribrosa pores.
-			vec3 cupColor = vec3(0.8550, 0.6724, 0.4621);
-			vec2 poreUv = discLocal * vec2(14.0, 11.5)
-				+ 0.35 * vec2(discNoise(discLocal * 6.0), discNoise(discLocal * 6.0 + 7.3));
-			vec2 poreCell = fract(poreUv) - 0.5;
-			float pore = 1.0 - smoothstep(0.14, 0.34, length(poreCell));
-			float aaDisc = 1.0 - smoothstep(0.06, 0.22, length(fwidth(discLocal)));
-			float cupFloor = 1.0 - smoothstep(0.16, 0.42, discR);
-			cupColor = mix(cupColor, vec3(0.4793, 0.3325, 0.2159), 0.38 * pore * cupFloor * aaDisc);
+			vec2 discVoronoi(vec2 p) {
+				vec2 n = floor(p), f = fract(p);
+				float d1 = 8.0;
+				float cellId = 0.0;
+				for (int j = -1; j <= 1; j++) {
+					for (int i = -1; i <= 1; i++) {
+						vec2 g = vec2(float(i), float(j));
+						vec2 o = 0.15 + 0.70 * discHash2(n + g);
+						vec2 r = g + o - f;
+						float d = dot(r, r);
+						if (d < d1) {
+							d1 = d;
+							cellId = discHash(n + g);
+						}
+					}
+				}
+				return vec2(sqrt(d1), cellId);
+			}
+			${shader.fragmentShader}`
+			.replace(
+				"#include <color_fragment>",
+				`#include <color_fragment>
+				float discBumpHeight = 0.0;
+				float discR = length(discLocal);
+				float discAngle = discR > 1e-4 ? atan(discLocal.y, discLocal.x) : 0.0;
+				float aaDisc = 1.0 - smoothstep(0.06, 0.22, length(fwidth(discLocal)));
 
-			// Zone 2: warm salmon neuroretinal rim (#dfa486) with subtle radial nerve-fibre blush.
-			vec3 rimColor = vec3(0.7379, 0.3712, 0.2384)
-				* (0.96 + 0.04 * discNoise(vec2(discAngle * 6.0, discR * 8.0)));
-			vec3 discCol = mix(cupColor, rimColor, smoothstep(0.28, 0.56, discR));
+				// Vertically elliptical, slightly offset physiological cup leaving a wider nasal rim.
+				vec2 cupVec = vec2((discLocal.x + 0.06) * 1.15, discLocal.y * 0.90);
+				float cupR = length(cupVec);
 
-			// Zone 3: peripapillary Elschnig rim blending smoothly into the fundus (#9f431b).
-			float elschnig = exp(-pow((discR - 0.91) / 0.055, 2.0));
-			discCol = mix(discCol, vec3(0.8070, 0.6038, 0.4564), 0.45 * elschnig);
-			diffuseColor.rgb = mix(discCol, vec3(0.3467, 0.0561, 0.0110), smoothstep(0.91, 1.05, discR));`,
-		);
+				// Zone 1: pale yellow-ivory central physiological cup + jittered Voronoi lamina cribrosa pores.
+				vec3 cupColor = vec3(0.8550, 0.6724, 0.4621) * mix(0.90, 1.0, smoothstep(0.0, 0.36, cupR));
+				vec2 poreUv = discLocal * vec2(12.5, 10.5)
+					+ 0.32 * vec2(discNoise(discLocal * 5.5), discNoise(discLocal * 5.5 + 7.3));
+				vec2 poreVor = discVoronoi(poreUv);
+				float pore = 1.0 - smoothstep(0.14, 0.34, poreVor.x);
+				float cupFloor = (1.0 - smoothstep(0.18, 0.44, cupR)) * (1.0 - smoothstep(0.32, 0.44, discR));
+				float poreDepth = pore * cupFloor * aaDisc;
+				vec3 poreTint = vec3(0.4100, 0.2800, 0.1850) * (0.85 + 0.30 * poreVor.y);
+				cupColor = mix(cupColor, poreTint, 0.46 * poreDepth);
+
+				// Zone 2: warm salmon-ochre neuroretinal rim (richer pink-salmon nasally, paler temporally).
+				float nasalWeight = smoothstep(-0.65, 0.65, discLocal.x);
+				vec3 temporalRim = vec3(0.7900, 0.4850, 0.3250);
+				vec3 nasalRim = vec3(0.7100, 0.3100, 0.2050);
+				vec3 rimBase = mix(temporalRim, nasalRim, nasalWeight);
+				float fiberAngle = discAngle + 0.08 * sin(discR * 4.5 + discAngle * 2.0);
+				float rnflLow = sin(fiberAngle * 34.0 + 1.4 * discNoise(vec2(discAngle * 4.0, discR * 6.0)));
+				float rnflHigh = mix(0.0, sin(fiberAngle * 68.0 + 0.9), aaDisc);
+				float discStriation = (0.72 * rnflLow + 0.28 * rnflHigh)
+					* smoothstep(0.24, 0.52, cupR)
+					* (1.0 - smoothstep(0.88, 1.04, discR));
+				vec3 rimColor = rimBase * (1.0 + 0.055 * discStriation);
+				vec3 discCol = mix(cupColor, rimColor, smoothstep(0.28, 0.56, cupR));
+
+				// Zone 3: narrow temporal Elschnig scleral crescent blending organically into the fundus (#9f431b).
+				float temporalSide = smoothstep(0.35, -0.75, discLocal.x);
+				float elschnig = exp(-pow((discR - 0.92) / 0.042, 2.0)) * (0.14 + 0.56 * temporalSide);
+				discCol = mix(discCol, vec3(0.8400, 0.6500, 0.4950), 0.62 * elschnig);
+				diffuseColor.rgb = mix(discCol, vec3(0.3467, 0.0561, 0.0110), smoothstep(0.92, 1.05, discR));
+				discBumpHeight = 0.0018 * discStriation - 0.0040 * poreDepth;`,
+			)
+			.replace(
+				"#include <normal_fragment_maps>",
+				`#include <normal_fragment_maps>
+				vec3 dSx = dFdx(-vViewPosition);
+				vec3 dSy = dFdy(-vViewPosition);
+				vec3 dTx = cross(dSy, normal);
+				vec3 dTy = cross(normal, dSx);
+				float dDet = dot(dSx, dTx);
+				if (abs(dDet) > 1e-6) {
+					vec3 dGrad = sign(dDet) * (dFdx(discBumpHeight) * dTx + dFdy(discBumpHeight) * dTy);
+					normal = normalize(abs(dDet) * normal - dGrad);
+				}`,
+			);
 	};
-	material.customProgramCacheKey = () => "optic-disc-v1";
+	material.customProgramCacheKey = () => "optic-disc-v2";
 	const disc = new THREE.Mesh(geometry, material);
 	disc.name = "optic-disc";
 	return disc;

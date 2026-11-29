@@ -485,7 +485,21 @@ test("fundus, optic disc, and asymmetric vasculature use PBR materials and 12-se
 		THREE.MeshPhysicalMaterial
 	>;
 	expect(retina.material).toBeInstanceOf(THREE.MeshPhysicalMaterial);
-	expect(retina.material.customProgramCacheKey()).toBe("retina-pigment-v3");
+	expect(retina.material.customProgramCacheKey()).toBe("retina-pigment-v4");
+
+	for (const [name, key] of [
+		["choroid", "choroid-coat-v1"],
+		["sclera", "scleral-collagen-v2"],
+		["optic-nerve", "optic-nerve-v1"],
+		["nerve-sheath", "nerve-sheath-v1"],
+	] as const) {
+		const mesh = eye.group.getObjectByName(name)!.children[0] as THREE.Mesh<
+			THREE.BufferGeometry,
+			THREE.MeshPhysicalMaterial
+		>;
+		expect(mesh.material).toBeInstanceOf(THREE.MeshPhysicalMaterial);
+		expect(mesh.material.customProgramCacheKey()).toBe(key);
+	}
 
 	const disc = eye.group.getObjectByName("optic-disc") as THREE.Mesh<
 		THREE.BufferGeometry,
@@ -493,26 +507,35 @@ test("fundus, optic disc, and asymmetric vasculature use PBR materials and 12-se
 	>;
 	expect(disc.geometry.boundingSphere).not.toBeNull();
 	expect(disc.material).toBeInstanceOf(THREE.MeshPhysicalMaterial);
-	expect(disc.material.customProgramCacheKey()).toBe("optic-disc-v1");
+	expect(disc.material.customProgramCacheKey()).toBe("optic-disc-v2");
 
 	const vessels = eye.group.getObjectByName("retinal-vessels")!;
 	let tubeCount = 0;
+	let centralTrunkCount = 0;
 	let strokeCount = 0;
 	vessels.traverse((o) => {
 		if (!(o instanceof THREE.Mesh)) return;
 		if (o.geometry instanceof THREE.TubeGeometry) {
-			tubeCount++;
 			expect(o.material).toBeInstanceOf(THREE.MeshPhysicalMaterial);
-			expect(o.userData.radialSegments).toBe(12);
+			const mat = o.material as THREE.MeshPhysicalMaterial;
+			expect(mat.customProgramCacheKey()).toMatch(/^retinal-vessel-/);
 			expect(typeof o.userData.parentFraction).toBe("number");
+			if (o.userData?.isCentralTrunk) {
+				centralTrunkCount++;
+				expect(o.name).toBe("central-retinal-trunk");
+				expect(o.userData.radialSegments).toBe(8);
+			} else {
+				tubeCount++;
+				expect(o.userData.radialSegments).toBe(12);
+			}
 		} else if (o.name === "vessel-stroke") {
 			strokeCount++;
-			expect(typeof o.userData.parentFraction).toBe("number");
 		}
 	});
 	const paths = vesselPaths();
 	expect(tubeCount).toBe(paths.length);
-	expect(strokeCount).toBe(paths.length);
+	expect(centralTrunkCount).toBe(2);
+	expect(strokeCount).toBe(0);
 
 	// Superior and inferior arcades are not mirror images.
 	const supArt = paths[0]!;

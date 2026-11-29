@@ -59,11 +59,14 @@ export default function RetinaSurface({ lang = "en" }: { lang?: "en" | "es" }) {
 		viewRef.current = view;
 		view.scene.traverse((o) => {
 			if (o instanceof THREE.HemisphereLight) {
-				o.color.set("#fff9ef");
-				o.groundColor.set("#554d46");
-				o.intensity = 1.6;
+				o.color.set("#fff8ee");
+				o.groundColor.set("#443c38");
+				o.intensity = 1.15;
 			}
 		});
+		const posteriorFill = new THREE.DirectionalLight("#dce8f6", 0.75);
+		posteriorFill.position.set(12, -5, -24);
+		view.scene.add(posteriorFill);
 		view.camera.position.set(8, 5, 38);
 		view.controls.target.set(0, 0, -12);
 		const eye = createPosteriorEye();
@@ -176,6 +179,7 @@ export default function RetinaSurface({ lang = "en" }: { lang?: "en" | "es" }) {
 				prevVesselProgress = globalProgress;
 				vessels?.traverse((o) => {
 					if (!(o instanceof THREE.Mesh)) return;
+					if (o.userData?.isCentralTrunk) return;
 					const startFrac =
 						(o.userData?.parentFraction as number | undefined) ?? 0;
 					const localFrac = THREE.MathUtils.clamp(
