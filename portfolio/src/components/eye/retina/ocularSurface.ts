@@ -148,16 +148,20 @@ function traceMeanderingVessel(
 	return nodes;
 }
 
-// Deterministic 2048x1024 anatomical scleral vascular & vortex-shadow texture
-// mapped by azimuth phi across U (0..2pi) and meridian u across V (0 optic canal -> 1 limbus).
+// Deterministic 1024x512 opaque porcelain-white scleral albedo + multi-depth
+// vascular texture mapped by azimuth phi across U (0..2pi) and meridian u across V
+// (0 optic canal -> 1 limbus). Painting over an opaque scleral base eliminates
+// premultiplied-alpha dark halos during mipmapping.
 export function createScleralVascularMap(): THREE.Texture {
 	if (typeof document === "undefined") {
-		const fallback = new THREE.DataTexture(
-			new Uint8Array(4 * 4 * 4),
-			4,
-			4,
-			THREE.RGBAFormat,
-		);
+		const data = new Uint8Array(4 * 4 * 4);
+		for (let i = 0; i < 16; i++) {
+			data[i * 4] = 245;
+			data[i * 4 + 1] = 240;
+			data[i * 4 + 2] = 234;
+			data[i * 4 + 3] = 255;
+		}
+		const fallback = new THREE.DataTexture(data, 4, 4, THREE.RGBAFormat);
 		fallback.colorSpace = THREE.SRGBColorSpace;
 		fallback.wrapS = THREE.RepeatWrapping;
 		fallback.wrapT = THREE.ClampToEdgeWrapping;
@@ -170,10 +174,39 @@ export function createScleralVascularMap(): THREE.Texture {
 	canvas.height = VASCULAR_MAP_HEIGHT;
 	const ctx = canvas.getContext("2d");
 	if (ctx) {
-		ctx.clearRect(0, 0, VASCULAR_MAP_WIDTH, VASCULAR_MAP_HEIGHT);
+		// Opaque luminous porcelain-white scleral base gradient:
+		// top (y=0, u=1) = anterior limbus; bottom (y=H, u=0) = posterior optic canal.
+		const baseGrad = ctx.createLinearGradient(0, 0, 0, VASCULAR_MAP_HEIGHT);
+		baseGrad.addColorStop(0.0, "#e2e8ee"); // delicate translucent blue-pearl limbal edge
+		baseGrad.addColorStop(0.045, "#f4f2ef"); // crisp anterior limbal transition
+		baseGrad.addColorStop(0.18, "#faf7f3"); // luminous exposed bulbar sclera
+		baseGrad.addColorStop(0.45, "#f5f1eb"); // subtle mid-equatorial transition
+		baseGrad.addColorStop(0.72, "#f2ece3"); // warmer retro-equatorial sclera
+		baseGrad.addColorStop(1.0, "#ebe3d6"); // warm fibrous posterior pole
+		ctx.fillStyle = baseGrad;
+		ctx.fillRect(0, 0, VASCULAR_MAP_WIDTH, VASCULAR_MAP_HEIGHT);
+
+		// Very subtle faint equatorial bluish uveal translucency band (u ~ 0.45..0.68)
+		const uvealGrad = ctx.createLinearGradient(
+			0,
+			VASCULAR_MAP_HEIGHT * 0.25,
+			0,
+			VASCULAR_MAP_HEIGHT * 0.65,
+		);
+		uvealGrad.addColorStop(0.0, "rgba(128, 146, 176, 0.0)");
+		uvealGrad.addColorStop(0.45, "rgba(128, 146, 176, 0.065)");
+		uvealGrad.addColorStop(1.0, "rgba(128, 146, 176, 0.0)");
+		ctx.fillStyle = uvealGrad;
+		ctx.fillRect(
+			0,
+			VASCULAR_MAP_HEIGHT * 0.25,
+			VASCULAR_MAP_WIDTH,
+			VASCULAR_MAP_HEIGHT * 0.4,
+		);
+
 		const rng = createRng(0x5c1e4a02);
 
-		// 1. Deep equatorial vortex vein shadows (dusky bluish-violet ampullae & trunks)
+		// 1. Faint deep equatorial vortex vein shadows (soft bluish-violet, scaled for 1024x512)
 		const vortexAngles = [0.76, 2.34, 3.89, 5.44, 1.56, 4.78];
 		for (let i = 0; i < vortexAngles.length; i++) {
 			const basePhi = vortexAngles[i]! + (rng() - 0.5) * 0.12;
@@ -186,69 +219,69 @@ export function createScleralVascularMap(): THREE.Texture {
 				ampU,
 				basePhi,
 				exitU,
-				14,
-				isMajor ? 10 : 7,
-				isMajor ? 13 : 8.5,
-				isMajor ? 0.22 : 0.14,
-				isMajor ? 0.16 : 0.1,
+				12,
+				isMajor ? 4.2 : 2.8,
+				isMajor ? 5.2 : 3.4,
+				isMajor ? 0.095 : 0.06,
+				isMajor ? 0.07 : 0.045,
 				0.025,
 			);
-			strokeWrappedVessel(ctx, trunk, [72, 66, 114], 2.5);
+			strokeWrappedVessel(ctx, trunk, [96, 104, 142], 1.6);
 
-			const tribCount = isMajor ? 5 : 3;
+			const tribCount = isMajor ? 4 : 3;
 			for (let j = 0; j < tribCount; j++) {
-				const spread = (j / (tribCount - 1) - 0.5) * (isMajor ? 0.54 : 0.34);
+				const spread = (j / (tribCount - 1) - 0.5) * (isMajor ? 0.52 : 0.32);
 				const trib = traceMeanderingVessel(
 					rng,
 					basePhi + spread + (rng() - 0.5) * 0.06,
 					ampU + 0.11 + rng() * 0.08,
 					basePhi + spread * 0.12,
 					ampU - 0.01,
-					16,
-					1.6 + rng() * 1.4,
-					isMajor ? 4.8 : 3.4,
-					0.06,
-					isMajor ? 0.19 : 0.12,
-					0.035,
+					12,
+					0.9 + rng() * 0.6,
+					isMajor ? 2.2 : 1.6,
+					0.03,
+					isMajor ? 0.08 : 0.055,
+					0.032,
 				);
-				strokeWrappedVessel(ctx, trib, [78, 71, 118], 1.8);
+				strokeWrappedVessel(ctx, trib, [104, 110, 148], 1.1);
 			}
 		}
 
 		// 2. Short & long posterior ciliary arteries around the optic nerve exit (u near 0)
-		for (let i = 0; i < 18; i++) {
-			const phi = (i * TWO_PI) / 18 + (rng() - 0.5) * 0.22;
+		for (let i = 0; i < 16; i++) {
+			const phi = (i * TWO_PI) / 16 + (rng() - 0.5) * 0.22;
 			const horiz = Math.abs(Math.cos(phi));
-			const endU = 0.12 + 0.12 * horiz + rng() * 0.08;
+			const endU = 0.12 + 0.11 * horiz + rng() * 0.07;
 			const spca = traceMeanderingVessel(
 				rng,
 				phi,
 				0.014,
 				phi + (rng() - 0.5) * 0.18,
 				endU,
-				16,
-				2.4 + rng() * 0.8,
-				0.8,
-				0.48,
-				0.08,
-				0.04,
+				14,
+				1.2 + rng() * 0.4,
+				0.42,
+				0.34,
+				0.06,
+				0.038,
 			);
-			strokeWrappedVessel(ctx, spca, [162, 50, 48]);
+			strokeWrappedVessel(ctx, spca, [176, 66, 62]);
 			const branchNode = spca[Math.floor(spca.length * 0.45)]!;
 			const twig = traceMeanderingVessel(
 				rng,
 				branchNode.phi,
 				branchNode.u,
-				branchNode.phi + (i % 2 ? 0.16 : -0.16) + (rng() - 0.5) * 0.08,
-				Math.min(0.32, endU + 0.05),
-				10,
-				1.3,
-				0.55,
-				0.34,
-				0.05,
+				branchNode.phi + (i % 2 ? 0.15 : -0.15) + (rng() - 0.5) * 0.08,
+				Math.min(0.3, endU + 0.05),
+				8,
+				0.7,
+				0.32,
+				0.24,
 				0.04,
+				0.038,
 			);
-			strokeWrappedVessel(ctx, twig, [172, 60, 56]);
+			strokeWrappedVessel(ctx, twig, [184, 74, 70]);
 		}
 		for (const lpcaPhi of [0.05, Math.PI - 0.05]) {
 			const lpca = traceMeanderingVessel(
@@ -257,48 +290,49 @@ export function createScleralVascularMap(): THREE.Texture {
 				0.02,
 				lpcaPhi + (rng() - 0.5) * 0.06,
 				0.64,
-				28,
-				2.8,
-				1.4,
-				0.26,
-				0.18,
-				0.02,
+				24,
+				1.3,
+				0.7,
+				0.14,
+				0.1,
+				0.018,
 			);
-			strokeWrappedVessel(ctx, lpca, [120, 62, 86], 1.2);
+			strokeWrappedVessel(ctx, lpca, [132, 82, 102], 0.8);
 		}
 
-		// 3. Anterior episcleral & conjunctival vascular plexuses (richer horizontally)
-		const trunkCount = 46;
+		// 3. Delicate two-depth anterior episcleral & conjunctival micro-vessels
+		// (richer along nasal & temporal horizontal palpebral zones, sparser above/below)
+		const trunkCount = 44;
 		for (let i = 0; i < trunkCount; i++) {
 			let phi = (i * TWO_PI) / trunkCount + (rng() - 0.5) * 0.11;
-			// Slightly pull candidate angles toward horizontal palpebral zones
 			const horizBias = Math.cos(phi);
 			phi -= 0.16 * Math.sin(2 * phi);
-			const horizWeight = 0.2 + 0.8 * Math.abs(horizBias) ** 1.2;
-			if (rng() > horizWeight + 0.18) continue;
+			const horizWeight = 0.18 + 0.82 * Math.abs(horizBias) ** 1.3;
+			if (rng() > horizWeight + 0.16) continue;
 
-			const startU = 0.58 + rng() * 0.18;
-			const endU = 0.9 + rng() * 0.075;
-			const isSuperficial = rng() > 0.36;
-			const wStart = (isSuperficial ? 2.1 : 3.2) * (0.75 + 0.5 * horizWeight);
-			const wEnd = isSuperficial ? 0.75 : 1.1;
+			const startU = 0.56 + rng() * 0.18;
+			const endU = 0.9 + rng() * 0.072;
+			const isSuperficial = rng() > 0.38;
+			const wStart =
+				(isSuperficial ? 1.05 : 1.55) * (0.72 + 0.48 * horizWeight);
+			const wEnd = isSuperficial ? 0.36 : 0.52;
 			const trunkColor: [number, number, number] = isSuperficial
-				? [186, 50, 44]
-				: [142, 42, 46];
+				? [196, 52, 48]
+				: [158, 72, 82];
 			const mainNodes = traceMeanderingVessel(
 				rng,
 				phi,
 				startU,
 				phi + (rng() - 0.5) * 0.24,
 				endU,
-				26,
+				22,
 				wStart,
 				wEnd,
-				isSuperficial ? 0.62 : 0.42,
-				0.22,
-				isSuperficial ? 0.048 : 0.028,
+				isSuperficial ? 0.48 : 0.24,
+				isSuperficial ? 0.16 : 0.09,
+				isSuperficial ? 0.052 : 0.028,
 			);
-			strokeWrappedVessel(ctx, mainNodes, trunkColor);
+			strokeWrappedVessel(ctx, mainNodes, trunkColor, isSuperficial ? 0 : 0.6);
 
 			const branches = 2 + (rng() < horizWeight ? 1 : 0);
 			for (let b = 0; b < branches; b++) {
@@ -310,7 +344,7 @@ export function createScleralVascularMap(): THREE.Texture {
 				const bEndU = THREE.MathUtils.clamp(
 					root.u + 0.08 + rng() * 0.14,
 					0.72,
-					0.985,
+					0.982,
 				);
 				const branchNodes = traceMeanderingVessel(
 					rng,
@@ -318,20 +352,20 @@ export function createScleralVascularMap(): THREE.Texture {
 					root.u,
 					root.phi + sign * (0.09 + rng() * 0.16),
 					bEndU,
-					16,
-					root.w * 0.72,
-					0.55,
-					root.a * 0.85,
-					0.12,
-					0.056,
+					14,
+					Math.max(0.45, root.w * 0.72),
+					0.3,
+					root.a * 0.82,
+					0.08,
+					0.058,
 				);
 				strokeWrappedVessel(
 					ctx,
 					branchNodes,
-					isSuperficial ? [196, 62, 54] : [168, 48, 48],
+					isSuperficial ? [204, 66, 60] : [174, 78, 84],
 				);
 
-				if (rng() < 0.65) {
+				if (rng() < 0.6) {
 					const twigRoot =
 						branchNodes[Math.floor(branchNodes.length * (0.4 + rng() * 0.3))]!;
 					const twigNodes = traceMeanderingVessel(
@@ -342,29 +376,29 @@ export function createScleralVascularMap(): THREE.Texture {
 						THREE.MathUtils.clamp(
 							twigRoot.u + 0.04 + rng() * 0.07,
 							0.78,
-							0.988,
+							0.985,
 						),
-						10,
-						Math.max(0.55, twigRoot.w * 0.68),
-						0.4,
-						twigRoot.a * 0.78,
-						0.08,
-						0.062,
+						8,
+						Math.max(0.32, twigRoot.w * 0.68),
+						0.24,
+						twigRoot.a * 0.75,
+						0.05,
+						0.064,
 					);
-					strokeWrappedVessel(ctx, twigNodes, [202, 72, 62]);
+					strokeWrappedVessel(ctx, twigNodes, [208, 78, 70]);
 				}
 			}
 		}
 
-		// 4. Delicate perilimbal capillary arcades (u ~ 0.94..0.986)
+		// 4. Ultra-fine perilimbal capillary arcades (u ~ 0.94..0.984)
 		for (let i = 0; i < 64; i++) {
 			const phi0 = (i * TWO_PI) / 64 + (rng() - 0.5) * 0.06;
-			const horiz = 0.25 + 0.75 * Math.abs(Math.cos(phi0)) ** 1.2;
-			if (rng() > horiz + 0.22) continue;
-			const uBase = 0.945 + rng() * 0.025;
+			const horiz = 0.22 + 0.78 * Math.abs(Math.cos(phi0)) ** 1.2;
+			if (rng() > horiz + 0.2) continue;
+			const uBase = 0.942 + rng() * 0.024;
 			const span = (0.04 + rng() * 0.06) * (i % 2 === 0 ? 1 : -1);
 			const arcNodes: VesselNode[] = [];
-			const segs = 8;
+			const segs = 7;
 			for (let s = 0; s <= segs; s++) {
 				const t = s / segs;
 				const arch = Math.sin(t * Math.PI);
@@ -373,13 +407,13 @@ export function createScleralVascularMap(): THREE.Texture {
 					u: THREE.MathUtils.clamp(
 						uBase + arch * (0.014 + rng() * 0.008),
 						0.93,
-						0.987,
+						0.984,
 					),
-					w: 0.55 + 0.45 * arch,
-					a: (0.18 + 0.32 * horiz) * (0.4 + 0.6 * arch),
+					w: 0.32 + 0.24 * arch,
+					a: (0.14 + 0.22 * horiz) * (0.4 + 0.6 * arch),
 				});
 			}
-			strokeWrappedVessel(ctx, arcNodes, [192, 64, 58]);
+			strokeWrappedVessel(ctx, arcNodes, [198, 66, 62]);
 		}
 	}
 
@@ -411,7 +445,7 @@ export function surfacePoint(
 	// Offset along the outward surface normal (cos a, sin a, -dr/dz) / ||n||
 	// so vessels remain parallel to the curved anterior scleral ellipsoid.
 	const invLen = 1 / Math.hypot(1, drdz);
-	const offset = 0.016;
+	const offset = 0.006;
 	const rr = r + offset * invLen;
 	return target.set(
 		rr * Math.cos(sa),
@@ -490,13 +524,13 @@ export function createOcularSurface() {
 	const group = new THREE.Group();
 	group.name = "superficial-ocular-vessels";
 	const material = new THREE.MeshPhysicalMaterial({
-		color: "#a83834",
-		roughness: 0.28,
+		color: "#b83a36",
+		roughness: 0.24,
 		metalness: 0,
-		clearcoat: 0.85,
-		clearcoatRoughness: 0.14,
+		clearcoat: 0.9,
+		clearcoatRoughness: 0.1,
 		transparent: true,
-		opacity: 0.72,
+		opacity: 0.36,
 		depthWrite: false,
 	});
 	const trunks: {
@@ -694,14 +728,15 @@ export function createOcularSurface() {
 			trunk.tortuosity,
 		);
 		geometries.push(
-			createTaperedVesselGeometry(trunkCurve, 36, trunk.radius, 8),
+			createTaperedVesselGeometry(trunkCurve, 36, trunk.radius * 0.44, 8),
 		);
 
 		for (let bIdx = 0; bIdx < trunk.branches.length; bIdx++) {
 			const branch = trunk.branches[bIdx]!;
 			const joint = trunkCurve.getPoint(branch.t);
 			const jAngle = Math.atan2(joint.y, joint.x);
-			const localParentRadius = trunk.radius * (1 - 0.72 * branch.t ** 0.85);
+			const localParentRadius =
+				trunk.radius * 0.44 * (1 - 0.72 * branch.t ** 0.85);
 			const branchCurve = new OrganicSurfaceVessel(
 				[
 					[joint.z, jAngle],
@@ -740,14 +775,15 @@ export function scleralMaterial() {
 	const vascularTexture = createScleralVascularMap();
 	const m = new THREE.MeshPhysicalMaterial({
 		color: 0xffffff,
-		roughness: 0.44,
+		roughness: 0.34,
 		metalness: 0,
-		clearcoat: 0.86,
-		clearcoatRoughness: 0.14,
-		envMapIntensity: 0.65,
-		sheen: 0.25,
-		sheenRoughness: 0.65,
-		sheenColor: new THREE.Color("#f5e3d8"),
+		clearcoat: 0.94,
+		clearcoatRoughness: 0.08,
+		specularIntensity: 0.75,
+		envMapIntensity: 0.72,
+		sheen: 0.18,
+		sheenRoughness: 0.55,
+		sheenColor: new THREE.Color("#fff0e8"),
 	});
 	m.userData.scleraTexture = vascularTexture;
 	m.addEventListener("dispose", () => vascularTexture.dispose());
@@ -805,14 +841,8 @@ float uWall = clamp(vWallCoord.y, 0.0, 1.0);
 float fwCoat = length(fwidth(vCoatPos));
 float aaFiber = 1.0 - smoothstep(0.03, 0.16, fwCoat);
 float coarseNoise = scleraNoise(vCoatPos * 0.75);
-float fineNoise = mix(0.5, scleraNoise(vCoatPos * 2.4), aaFiber);
-vec3 fp = vCoatPos * 5.8 + 0.65 * (coarseNoise - 0.5);
-float f1 = sin(fp.x * 3.1 + fp.y * 2.1 + fp.z * 1.4);
-float f2 = sin(fp.y * 2.9 - fp.z * 2.3 + fp.x * 1.2);
-float f3 = sin(fp.z * 3.0 + fp.x * 1.8 - fp.y * 2.2);
-float collagenFine = (f1 + f2 + f3) * 0.3333;
-float collagenCoarse = fineNoise * 2.0 - 1.0;
-float collagenRelief = 0.65 * collagenFine * aaFiber + 0.35 * collagenCoarse;
+float fineNoise = mix(0.5, scleraNoise(vCoatPos * 2.8), aaFiber);
+float microGrain = (fineNoise - 0.5) * 2.0;
 
 float phiSafe = atan(vPhiDir.y, vPhiDir.x);
 float phiU = fract(phiSafe / 6.28318530718);
@@ -821,51 +851,39 @@ vec2 dDirDx = dFdx(vPhiDir);
 vec2 dDirDy = dFdy(vPhiDir);
 vec2 vesselUvDx = vec2((vPhiDir.x * dDirDx.y - vPhiDir.y * dDirDx.x) * invTwoPiLen2, dFdx(uWall));
 vec2 vesselUvDy = vec2((vPhiDir.x * dDirDy.y - vPhiDir.y * dDirDy.x) * invTwoPiLen2, dFdy(uWall));
-vec4 vesselsSample = textureGrad(uScleraVessels, vec2(phiU, uWall), vesselUvDx, vesselUvDy);
+vec4 scleraTex = textureGrad(uScleraVessels, vec2(phiU, uWall), vesselUvDx, vesselUvDy);
 
 float scleraHeight = 0.0;
 if (isCutFace) {
 	float lamella = sin(vWallCoord.x * 34.0 + 1.5 * fineNoise);
-	float cutGrain = fineNoise * 2.0 - 1.0;
-	vec3 cutIvory = vec3(0.7913, 0.7379, 0.6445);
-	diffuseColor.rgb = cutIvory * (0.955 + 0.035 * lamella + 0.015 * cutGrain);
-	scleraHeight = 0.0014 * lamella * aaFiber;
+	vec3 cutIvory = vec3(0.8469, 0.7991, 0.7231);
+	diffuseColor.rgb = cutIvory * (0.96 + 0.03 * lamella + 0.015 * microGrain);
+	scleraHeight = 0.0012 * lamella * aaFiber;
 } else if (isOuterSclera) {
-	vec3 postIvory = vec3(0.7835, 0.7157, 0.5972);
-	vec3 antIvory = vec3(0.8469, 0.7835, 0.6867);
-	vec3 baseSclera = mix(postIvory, antIvory, smoothstep(0.2, 0.85, uWall));
-	baseSclera *= 0.965 + 0.07 * coarseNoise;
-
-	float uvealBand = smoothstep(0.38, 0.52, uWall) * (1.0 - smoothstep(0.66, 0.80, uWall));
-	float uvealMottle = 0.65 + 0.35 * coarseNoise;
-	vec3 uvealTint = vec3(0.3968, 0.4342, 0.5210);
-	baseSclera = mix(baseSclera, baseSclera * 0.72 + uvealTint * 0.24, 0.28 * uvealBand * uvealMottle);
-
-	float limbusBevel = smoothstep(0.88, 0.995, uWall);
-	vec3 limbusSlate = vec3(0.3231, 0.3916, 0.4793);
-	baseSclera = mix(baseSclera, limbusSlate, 0.32 * limbusBevel);
-
-	baseSclera *= 1.0 + 0.022 * collagenRelief;
-	baseSclera = mix(baseSclera, vesselsSample.rgb, clamp(vesselsSample.a * 0.9, 0.0, 1.0));
+	// Luminous porcelain-white sclera directly from opaque halo-free albedo map
+	vec3 baseSclera = scleraTex.rgb * (0.975 + 0.045 * coarseNoise);
+	// Subtle organic fibrous micro-variation posteriorly; optically smooth anteriorly
+	float postFibrous = 1.0 - smoothstep(0.35, 0.65, uWall);
+	baseSclera *= 1.0 + 0.014 * microGrain * postFibrous;
 	diffuseColor.rgb = baseSclera;
-	scleraHeight = 0.0024 * collagenRelief + 0.0011 * vesselsSample.a * aaFiber;
+	scleraHeight = mix(0.0003, 0.0012, postFibrous) * microGrain * aaFiber;
 } else {
 	float melMottle = 0.65 * coarseNoise + 0.35 * fineNoise;
 	vec3 laminaBase = vec3(0.1022, 0.0685, 0.0545);
 	vec3 laminaDark = vec3(0.0513, 0.0369, 0.0331);
 	diffuseColor.rgb = mix(laminaDark, laminaBase * 1.15, melMottle);
-	scleraHeight = 0.0016 * (melMottle - 0.5);
+	scleraHeight = 0.0014 * (melMottle - 0.5);
 }`,
 			)
 			.replace(
 				"#include <roughnessmap_fragment>",
 				`#include <roughnessmap_fragment>
-float wetFront = smoothstep(0.45, 0.72, uWall);
+float wetFront = smoothstep(0.42, 0.70, uWall);
 if (isCutFace) {
 	roughnessFactor = 0.72;
 } else if (isOuterSclera) {
-	roughnessFactor = mix(0.58, 0.22, wetFront) - 0.03 * vesselsSample.a;
-	roughnessFactor = clamp(roughnessFactor + 0.025 * collagenRelief, 0.14, 0.75);
+	roughnessFactor = mix(0.48, 0.22, wetFront);
+	roughnessFactor = clamp(roughnessFactor + 0.015 * microGrain, 0.16, 0.62);
 } else {
 	roughnessFactor = 0.65;
 }`,
@@ -888,14 +906,14 @@ if (abs(sDet) > 1e-6) {
 				`#include <lights_physical_fragment>
 #ifdef USE_CLEARCOAT
 	if (isCutFace) {
-		material.clearcoat = 0.1;
-		material.clearcoatRoughness = 0.42;
+		material.clearcoat = 0.08;
+		material.clearcoatRoughness = 0.45;
 	} else if (isOuterSclera) {
-		material.clearcoat = mix(0.25, 0.88, wetFront);
-		material.clearcoatRoughness = mix(0.30, 0.12, wetFront);
+		material.clearcoat = mix(0.28, 0.94, wetFront);
+		material.clearcoatRoughness = mix(0.26, 0.07, wetFront);
 	} else {
-		material.clearcoat = 0.22;
-		material.clearcoatRoughness = 0.34;
+		material.clearcoat = 0.20;
+		material.clearcoatRoughness = 0.36;
 	}
 #endif`,
 			)
@@ -904,10 +922,10 @@ if (abs(sDet) > 1e-6) {
 				`#include <lights_fragment_end>
 if (isOuterSclera) {
 	float sssDotNV = saturate(dot(geometryNormal, geometryViewDir));
-	float sssRim = pow(1.0 - sssDotNV, 2.2);
-	vec3 sssTint = vec3(0.76, 0.28, 0.16);
-	float shadowFactor = 1.0 - saturate(dot(reflectedLight.directDiffuse, vec3(0.299, 0.587, 0.114)) * 1.4);
-	reflectedLight.directDiffuse += material.diffuseColor * sssTint * (0.08 * shadowFactor + 0.09 * sssRim);
+	float sssRim = pow(1.0 - sssDotNV, 2.0);
+	vec3 sssTint = vec3(0.88, 0.42, 0.30);
+	float shadowFactor = 1.0 - saturate(dot(reflectedLight.directDiffuse, vec3(0.299, 0.587, 0.114)) * 1.25);
+	reflectedLight.directDiffuse += material.diffuseColor * sssTint * (0.11 * shadowFactor + 0.08 * sssRim);
 }`,
 			);
 	};
