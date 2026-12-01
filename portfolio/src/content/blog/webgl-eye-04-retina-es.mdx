@@ -29,9 +29,9 @@ Seguiremos el mismo camino de las entregas anteriores: empezaremos con una super
 
 ## Primera aproximación: Una cúpula
 
-Para empezar, muestreamos ángulos sobre una esfera y conservamos su porción posterior, formando una copa. Es el otro extremo de la construcción que usamos para la córnea, aunque esta vez miramos la superficie desde su lado cóncavo.
+Para construir nuestra primera retina tomamos la mitad posterior de una esfera y miramos su cara cóncava interior, justo al revés de como modelamos la córnea.
 
-Partimos de una copa esférica de $10,8\ \text{mm}$ de radio, un compromiso esquemático algo más curvo elegido para ajustar nuestro diámetro ecuatorial externo de $24,4\ \text{mm}$. Las medidas por resonancia magnética de la forma global del ojo muestran que los ojos emétropes normales están ligeramente achatados (oblatos) en su parte posterior, mientras que los ojos miopes se alargan y se vuelven menos oblatos (Atchison et al., 2004), con radios en el vértice retiniano posterior de unos $12\text{--}13\ \text{mm}$ (Atchison et al., 2005).
+Usamos una copa esquemática de $10,8\ \text{mm}$ de radio para que encaje en un ojo de $24,4\ \text{mm}$ de diámetro. En la realidad, el fondo del ojo es algo más achatado (oblato), con radios cercanos a $12\text{--}13\ \text{mm}$, y tiende a alargarse en los ojos miopes (Atchison et al., 2004; Atchison et al., 2005).
 
 ```ts
 const theta = u * Math.PI * 0.49;
@@ -41,24 +41,22 @@ const y = r * Math.sin(angle);
 const z = centreZ - radius * Math.cos(theta);
 ```
 
-En este código, `u` recorre desde 0 en el polo posterior hasta 1 en el borde, mientras `angle` gira de 0 a 2π alrededor del eje. Las coordenadas están en milímetros, con z positiva hacia la córnea, y el ángulo se detiene poco antes de un hemisferio como aproximación esférica inicial.
-
-El primer paso interactivo siguiente muestra la pared de trabajo ya formada: una pared retiniana con espesor que se extiende más allá del hemisferio hacia el borde anterior de la retina y reserva una pequeña abertura en el lado nasal (hacia la nariz) para el disco óptico, por donde sale el nervio óptico. Es la misma malla que reutilizaremos al completar el ojo.
+Al barrer anillos concéntricos desde el fondo del ojo hacia delante obtenemos la malla base en milímetros, dejando un pequeño hueco en el lado nasal (hacia la nariz) por donde saldrá el nervio óptico. Conservaremos esta misma malla a medida que añadamos el resto del ojo.
 
 <InteractiveViewer lang="es">
   <div slot="preview"><RetinaSurface stage="mesh" lang="es" client:visible /></div>
   <div slot="code"><SourceFiles files={retinaSources.surface} lang="es" /></div>
 </InteractiveViewer>
 
-Ya tenemos posición y curvatura; ahora necesitamos darle referencias anatómicas antes de añadir las células sensibles a la luz.
-
 ## Material y puntos de referencia
 
-Desde dentro del ojo situamos la **fóvea**, la pequeña depresión en el centro de la **mácula**, con el **epitelio pigmentario de la retina (EPR)** detrás de los fotorreceptores. Por sencillez, nuestro esquema coloca la fóvea sobre el eje de simetría óptica, omitiendo el **ángulo $\alpha$**: el ángulo de unos $5^\circ$ entre el eje óptico y el eje visual que sitúa la fóvea real ligeramente hacia el lado temporal respecto al eje óptico. Hacia el lado nasal, el nervio sale por el **disco óptico** y atraviesa la pared externa del ojo, la **esclerótica**.
+Con la malla lista, vamos añadiendo una a una las características que hacen reconocible un fondo de ojo: primero el color, luego la pequeña depresión central y por último los vasos sanguíneos y el nervio óptico.
 
-Añadimos esas referencias en secuencia: material, relieve foveal, vasos principales y salida del nervio óptico. La retina neural viva es casi transparente; el característico fondo de ojo anaranjado o rojizo visto con un oftalmoscopio surge de la absorción selectiva por longitud de onda (por la melanina del EPR, la sangre coroidea y el pigmento macular) combinada con la retrodispersión de la luz restante de mayor longitud de onda desde la coroides y la esclerótica. Este juego óptico produce una mácula más oscura y un disco óptico más pálido cuyo tono exacto varía con la pigmentación y la iluminación (Clinical Methods, 1990, *The Funduscopic Examination*). Mientras se forma la depresión, los vasos rodean su centro.
+### Color y mácula
 
-Para llevar esa paleta a la malla usamos un material rugoso y no metálico: los colores por vértice sombrean la mácula más oscura sobre el fondo de ojo (junto con una sutil pigmentación procedural y una malla aparte para el disco óptico), mientras las normales determinan la respuesta a la iluminación.
+La retina neural viva es casi transparente. El tono anaranjado o rojizo que se ve con un oftalmoscopio nace de la luz que atraviesa la sangre de las capas profundas y el pigmento del **epitelio pigmentario de la retina (EPR)**, y rebota después desde la pared externa. Esa combinación deja una zona central más oscura, la **mácula**, cuyo matiz exacto cambia según la pigmentación y la iluminación (Clinical Methods, 1990, *The Funduscopic Examination*).
+
+Para trasladar ese aspecto a la malla, cambiamos el alambre por una superficie mate y oscurecemos suavemente la mácula en el polo posterior:
 
 ```ts
 // Un triplete RGB lineal por vértice para sombrear la mácula sobre el fondo.
@@ -74,21 +72,27 @@ const material = new THREE.MeshStandardMaterial({
   <div slot="code"><SourceFiles files={retinaSources.surface} lang="es" /></div>
 </InteractiveViewer>
 
-El relieve requiere cambiar la geometría: desplazamos la superficie interna hacia fuera, hacia el EPR, y dejamos fijo el límite externo. Una gaussiana concentra ese desplazamiento cerca del centro, tras lo cual recalculamos las normales.
+### La depresión foveal
+
+Justo en el centro de la mácula está la **fóvea**, un diminuto hoyuelo responsable de nuestra visión más nítida. En un ojo real queda ligeramente desplazada unos $5^\circ$ hacia el lado temporal (el llamado **ángulo $\alpha$**), pero por simetría nuestro modelo la centra sobre el eje óptico.
+
+Esculpimos esa hendidura empujando hacia fuera únicamente la cara interna de la retina con una curva suave en forma de campana, mientras el límite externo del EPR se mantiene fijo. Como una depresión de $0,10\ \text{mm}$ es muy sutil a escala del ojo completo, el recuadro amplía su perfil con la misma escala en ambos ejes:
 
 ```ts
 const innerRadius = CUP_RADIUS
   + PIT_DEPTH * Math.exp(-((distance / PIT_WIDTH) ** 2));
 ```
 
-Aquí, `distance` mide el arco desde el eje foveal. Para apreciar esta sutil depresión de $0,10\ \text{mm}$ sin deformar la geometría del ojo, añadimos un perfil ampliado que mantiene la misma escala en ambos ejes.
-
 <InteractiveViewer lang="es">
   <div slot="preview"><RetinaSurface stage="fovea" lang="es" client:visible /></div>
   <div slot="code"><SourceFiles files={retinaSources.surface} lang="es" /></div>
 </InteractiveViewer>
 
-Sobre esa misma superficie trazamos los vasos, empezando con una curva en el plano x–y. Proyectamos sus puntos sobre la retina y usamos el recorrido resultante para construir un tubo:
+### Vasos sanguíneos y disco óptico
+
+Hacia el lado nasal, todas las fibras nerviosas convergen y abandonan el ojo por el **disco óptico**, más pálido, dando paso al **nervio óptico** por detrás del globo. Desde esa misma abertura nacen las arterias y venas retinianas principales, que se arquean rodeando la mácula para dejar la fóvea libre de vasos.
+
+Para dibujarlas proyectamos curvas suaves sobre la pared cóncava, barremos tubos que se estrechan hacia las puntas y fundimos una red capilar procedural más fina sobre la textura del fondo:
 
 ```ts
 // RetinalVesselCurve proyecta cada muestra sobre retinalPoint(x, y).
@@ -99,8 +103,6 @@ const vessel = new THREE.Mesh(
 );
 ```
 
-Una pasada posterior en `retinaAnatomy.ts` estrecha cada `TubeGeometry` hacia su extremo distal y la incrusta en la superficie interna, mientras un mapa capilar procedural prolonga las ramas finas por el fondo de ojo. Después el nervio óptico sigue la abertura nasal y se curva fuera de la esclerótica.
-
 <InteractiveViewer lang="es">
   <div slot="preview"><RetinaSurface stage="vessels" lang="es" client:visible /></div>
   <div slot="code"><SourceFiles files={retinaSources.surface} lang="es" /></div>
@@ -108,9 +110,9 @@ Una pasada posterior en `retinaAnatomy.ts` estrecha cada `TubeGeometry` hacia su
 
 ## Dar a la cúpula sus cubiertas de soporte
 
-La retina no queda suspendida como una lámina libre: por fuera del EPR está la **coroides**, vascularizada y pigmentada, y más afuera la **esclerótica**, rica en colágeno. La coroides nutre la retina externa y continúa anteriormente hacia el cuerpo ciliar. En vivo, su espesor es además dinámico: se engrosa en respuesta al desenfoque miópico y se adelgaza ante el desenfoque hipermetrópico, además de variar a lo largo del día y durante la acomodación (Nickla y Wallman, 2010; Ostrin et al., 2023). Aquí la dibujamos como una sola banda estática, sin separar la membrana de Bruch, la coriocapilar ni los vasos de mayor calibre.
+La retina no flota sola. Envolviendo la parte trasera del EPR está la **coroides**, una capa oscura y muy vascularizada que nutre la retina externa e incluso cambia de grosor de forma dinámica con el enfoque y el crecimiento ocular (Nickla y Wallman, 2010; Ostrin et al., 2023). Por fuera de la coroides se sitúa la **esclerótica**, resistente y rica en colágeno: el blanco del ojo.
 
-Partimos de la cúpula existente, le damos una superficie externa y unimos ambas en sus bordes. Para añadir la coroides reutilizamos ese límite externo como su cara interna; la esclerótica empieza, a su vez, donde termina la coroides. En la región posterior, fuera de la fosita, los espesores elegidos son 0,30 mm para la retina, 0,40 mm para la coroides y 0,70 mm para la esclerótica. En la fóvea cambia la cara interna de la retina, mientras el límite que representa el EPR permanece fijo.
+Construimos las tres cubiertas como capas concéntricas que comparten sus fronteras internas y externas para que encajen sin huecos: $0,30\ \text{mm}$ para la retina, $0,40\ \text{mm}$ para la coroides y $0,70\ \text{mm}$ para la esclerótica. Las tres mantienen abierto el mismo canal nasal para el nervio óptico y se adelgazan hacia delante: la retina termina en la **ora serrata**, la coroides se une al cuerpo ciliar y la esclerótica llega hasta el limbo corneal.
 
 ```ts
 // Límites compartidos, en mm: dimensiones de construcción elegidas.
@@ -124,11 +126,7 @@ const innerPoint = direction.clone().multiplyScalar(choroidInner).add(centre);
 const outerPoint = direction.clone().multiplyScalar(choroidOuter).add(centre);
 ```
 
-Las normales de la cara interna apuntan hacia el interior de la copa y las de la externa, hacia fuera del tejido. Cerramos también las caras que deja la sección para que las cubiertas tengan espesor visible. Todas conservan una abertura nasal ampliada por la que pasa el nervio: dejamos el canal abierto al construir las paredes para mantener una geometría limpiamente hueca.
-
-Por delante del centro de la cúpula, en $z = -7,6\ \text{mm}$, las cubiertas dejan de seguir radios concéntricos simples: las adelgazamos suavemente para que la retina termine en una **ora serrata** esquemática (el borde anterior festoneado de la retina fotosensible), la coroides se una a la parte posterior del cuerpo ciliar y la esclerótica alcance el limbo.
-
-El corte sagital siguiente muestra las tres cubiertas y el nervio óptico divididos por la mitad alrededor del canal óptico nasal.
+Al cortar el modelo por la mitad se aprecia cómo encajan las tres cubiertas y la salida del nervio óptico:
 
 <InteractiveViewer lang="es">
   <div slot="preview"><RetinaSurface stage="coats" lang="es" client:visible /></div>

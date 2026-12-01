@@ -29,9 +29,9 @@ As before, we will start with one surface, then add layers and repeated cells un
 
 ## First approximation: A dome
 
-We can make our first retina by sampling angles around a sphere and keeping its posterior portion as a cup. This uses the opposite end of the construction from the cornea, with the view now looking into the concave surface.
+We can make our first retina by taking the back half of a sphere and looking into its concave inner surface, the mirror image of how we built the cornea.
 
-We start with a spherical cup of $10.8\ \text{mm}$ radius, a steeper schematic compromise chosen to fit our $24.4\ \text{mm}$ equatorial outer diameter. MRI measurements of overall globe shape show that normal emmetropic eyes are slightly flattened (oblate) at the back, whereas nearsighted eyes stretch longer and become less oblate (Atchison et al., 2004), with posterior retinal vertex radii typically around $12\text{--}13\ \text{mm}$ (Atchison et al., 2005).
+Our schematic cup uses a $10.8\ \text{mm}$ radius so it fits neatly inside a $24.4\ \text{mm}$ eye. Real eyes are slightly flattened (oblate) at the back, with posterior retinal radii closer to $12\text{--}13\ \text{mm}$, and tend to stretch longer in nearsighted eyes (Atchison et al., 2004; Atchison et al., 2005).
 
 ```ts
 const theta = u * Math.PI * 0.49;
@@ -41,24 +41,22 @@ const y = r * Math.sin(angle);
 const z = centreZ - radius * Math.cos(theta);
 ```
 
-Here, `u` runs from 0 at the posterior pole to 1 at the rim, while `angle` runs from 0 to 2π around the axis. Coordinates are in millimetres, with positive z towards the cornea, stopping just short of a hemisphere as an initial spherical approximation.
-
-The first interactive step below shows the working assembly wall already formed: a thickened retinal shell that extends past the hemisphere towards the front edge of the retina and leaves a small opening on the nasal (nose-facing) side for the optic disc, where the optic nerve exits. This is the same mesh we will reuse when completing the eye.
+Sweeping concentric rings from the back pole forwards builds the curved shell in millimetres, leaving a small opening on the nose-facing (nasal) side where the optic nerve will exit. We will keep this same mesh as we layer on the rest of the eye.
 
 <InteractiveViewer>
   <div slot="preview"><RetinaSurface stage="mesh" client:visible /></div>
   <div slot="code"><SourceFiles files={retinaSources.surface} /></div>
 </InteractiveViewer>
 
-We now have position and curvature, but the shell still needs the landmarks and cells that make it a retina.
-
 ## Material and landmarks
 
-From inside the eye, we would see the **fovea**, a small depression at the centre of the **macula**, with the **retinal pigment epithelium (RPE)** behind the photoreceptors. For simplicity, our schematic places the fovea on the optical symmetry axis, omitting **angle $\alpha$** (the roughly $5^\circ$ angle between the optical and visual axes that places the real fovea slightly temporal to the optical axis). Towards the nose, the nerve leaves through the **optic disc** and passes through the eye's outer wall, the **sclera**.
+With the bare mesh in place, we can build up the recognisable features of the back of the eye one step at a time: first its colour, then the central foveal pit, and finally the blood vessels and optic nerve.
 
-We add these landmarks in sequence: material, foveal relief, major vessels and the optic nerve exit. The living neural retina is nearly transparent; the familiar orange-red fundus seen through an ophthalmoscope arises from wavelength-selective absorption (by RPE melanin, choroidal blood and macular pigment) combined with backscattering of the remaining longer-wavelength light from the choroid and sclera. This optical interplay produces a darker macula and paler disc whose exact tint varies with pigmentation and illumination (Clinical Methods, 1990, *The Funduscopic Examination*). As the pit deforms the mesh, the vessels take routes around its centre.
+### Colour and macula
 
-A rough, nonmetallic material gives the surface its finish, using vertex colours to shade the darker macula against the fundus background (alongside subtle procedural pigmentation and a separate disc mesh) while normals control the lighting response.
+The living neural retina is nearly transparent. The familiar orange-red glow seen through an ophthalmoscope comes from light filtering through blood in the deeper layers and pigment in the **retinal pigment epithelium (RPE)** behind the photoreceptors, then scattering back from the outer wall. This produces a darker central patch, the **macula**, whose exact shade varies with pigmentation and lighting (Clinical Methods, 1990, *The Funduscopic Examination*).
+
+To bring that finish to our cup, we replace the wireframe with a matte surface and shade the darker macula across the back pole:
 
 ```ts
 // One linear-RGB triplet per vertex to shade the macula against the fundus.
@@ -74,21 +72,27 @@ const material = new THREE.MeshStandardMaterial({
   <div slot="code"><SourceFiles files={retinaSources.surface} /></div>
 </InteractiveViewer>
 
-To form the pit, we move the inner surface outwards towards the RPE while keeping the outer boundary fixed. A Gaussian confines the displacement near the centre, after which we recompute the normals.
+### The foveal pit
+
+At the very centre of the macula sits the **fovea**, a tiny dip where our sharpest vision happens. In a real eye it lies slightly off-centre by about $5^\circ$ (known as **angle $\alpha$**), but for symmetry our model places it directly on the optical axis.
+
+We sculpt the dip by nudging only the inner retinal surface outwards with a smooth bell curve while keeping the outer RPE boundary fixed. Because a $0.10\ \text{mm}$ depression is subtle at whole-eye scale, the inset magnifies its profile with equal scales on both axes:
 
 ```ts
 const innerRadius = CUP_RADIUS
   + PIT_DEPTH * Math.exp(-((distance / PIT_WIDTH) ** 2));
 ```
 
-Here, `distance` measures surface distance from the foveal axis. A magnified profile with equal scales on both axes reveals the subtle $0.10\ \text{mm}$ depression without distorting the eye geometry.
-
 <InteractiveViewer>
   <div slot="preview"><RetinaSurface stage="fovea" client:visible /></div>
   <div slot="code"><SourceFiles files={retinaSources.surface} /></div>
 </InteractiveViewer>
 
-For each vessel, we start with a curve in the x–y plane, project it onto the retinal surface and sweep a tube along the result:
+### Blood vessels and the optic disc
+
+Towards the nasal side, nerve fibres gather and leave the eye through the pale **optic disc**, carrying the **optic nerve** out behind the globe. The main retinal arteries and veins emerge from this same opening and arch around the central macula, leaving the fovea itself clear of vessels.
+
+To draw them, we project smooth curves onto the curved inner wall, sweep tapered tubes along each path, and blend finer procedural capillaries into the background texture:
 
 ```ts
 // RetinalVesselCurve projects each curve sample onto retinalPoint(x, y).
@@ -99,8 +103,6 @@ const vessel = new THREE.Mesh(
 );
 ```
 
-A post-pass in `retinaAnatomy.ts` tapers each `TubeGeometry` towards its distal tip and embeds it into the inner surface, while a procedural capillary map carries the finer branches across the fundus. The optic nerve then follows the nasal opening and bends outside the sclera.
-
 <InteractiveViewer>
   <div slot="preview"><RetinaSurface stage="vessels" client:visible /></div>
   <div slot="code"><SourceFiles files={retinaSources.surface} /></div>
@@ -108,9 +110,9 @@ A post-pass in `retinaAnatomy.ts` tapers each `TubeGeometry` towards its distal 
 
 ## Give the cup its supporting coats
 
-The retina is not a free-standing sheet. Outside the RPE lies the vascular, pigmented **choroid**, followed by the collagen-rich **sclera**. The choroid supplies the outer retina and continues anteriorly into the ciliary body. In life, its thickness is also dynamic, thickening in response to myopic defocus and thinning to hyperopic defocus, as well as varying diurnally and during accommodation (Nickla & Wallman, 2010; Ostrin et al., 2023). Here we draw it as one static band, without resolving Bruch's membrane, the choriocapillaris or the larger-vessel layers.
+The retina does not float on its own. Wrapping the back of the RPE is the **choroid**, a dark, blood-rich layer that nourishes the outer retina and even changes thickness dynamically during focus and eye growth (Nickla & Wallman, 2010; Ostrin et al., 2023). Outside the choroid sits the tough, collagen-rich **sclera**, the white of the eye.
 
-Start with the existing cup, give it an outer surface, and join the two surfaces around their edges. To add the choroid, reuse the outer retinal boundary as its inner face; the sclera then starts where the choroid ends. Away from the pit, the chosen posterior widths are 0.30 mm for the retina, 0.40 mm for the choroid and 0.70 mm for the sclera. At the fovea, the inner retinal surface changes while the boundary representing the RPE stays fixed.
+We build all three coats as nested shells that share their inner and outer boundaries so there are no gaps between them: $0.30\ \text{mm}$ for the retina, $0.40\ \text{mm}$ for the choroid and $0.70\ \text{mm}$ for the sclera. Each shell keeps the same nasal canal open for the optic nerve and tapers forwards as the retina ends at the **ora serrata**, the choroid meets the ciliary body, and the sclera reaches the corneal limbus.
 
 ```ts
 // Shared boundaries, in mm: chosen construction dimensions.
@@ -124,11 +126,7 @@ const innerPoint = direction.clone().multiplyScalar(choroidInner).add(centre);
 const outerPoint = direction.clone().multiplyScalar(choroidOuter).add(centre);
 ```
 
-The inner-face normals point into the interior of the cup, while the outer-face normals point away from the tissue. Close the cut faces too, so each coat has visible thickness in section. All three retain an enlarged nasal opening for the nerve: we leave that canal open as we build the walls so the geometry stays cleanly hollow.
-
-Anterior to the cup centre at $z = -7.6\ \text{mm}$, the coats stop following simple concentric radii: we taper them smoothly so the retina ends at a schematic **ora serrata** (the scalloped anterior rim of the light-sensitive retina), the choroid joins the posterior ciliary-body attachment, and the sclera reaches the limbus.
-
-The cutaway below shows all three coats and the optic nerve sliced in half around the nasal optic canal.
+Slicing the model in half reveals how the three nested shells and the optic nerve fit together:
 
 <InteractiveViewer>
   <div slot="preview"><RetinaSurface stage="coats" client:visible /></div>
