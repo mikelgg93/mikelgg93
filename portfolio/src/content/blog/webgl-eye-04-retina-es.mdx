@@ -13,9 +13,12 @@ import PublishedPost from "@/components/blog/PublishedPost.astro";
 import SourceFiles from '../../components/ui/SourceFiles.astro';
 import { retinaSources } from '../../components/eye/retina/retinaSources';
 import InteractiveViewer from '../../components/ui/InteractiveViewer.astro';
-import RetinaTissue from '../../components/eye/retina/RetinaTissue';
-import RetinaSignals from '../../components/eye/retina/RetinaSignals';
 import RetinaSurface from '../../components/eye/retina/RetinaSurface';
+import RetinaLayers from '../../components/eye/retina/RetinaLayers';
+import RetinaChoroid from '../../components/eye/retina/RetinaChoroid';
+import RetinaMosaic from '../../components/eye/retina/RetinaMosaic';
+import RetinaSampling from '../../components/eye/retina/RetinaSampling';
+import RetinaReceptiveField from '../../components/eye/retina/RetinaReceptiveField';
 import RetinaAssembly from '../../components/eye/retina/RetinaAssembly';
 
 En las partes anteriores dimos forma a la [córnea](/es/blog/webgl-eye-01-cornea/), abrimos la [pupila](/es/blog/webgl-eye-02-pupil/) y permitimos que el <PublishedPost id="webgl-eye-03-lens-es" fallback="cristalino"><a href="/es/blog/webgl-eye-03-lens/">cristalino</a></PublishedPost> cambiara el enfoque. La luz ya puede recorrer nuestro modelo, pero todavía falta una estructura que la reciba.
@@ -40,7 +43,12 @@ const z = centreZ - radius * Math.cos(theta);
 
 En este código, `u` recorre desde 0 en el polo posterior hasta 1 en el borde, mientras `angle` gira de 0 a 2π alrededor del eje. Las coordenadas están en milímetros, con z positiva hacia la córnea, y el ángulo se detiene poco antes de un hemisferio como aproximación esférica inicial.
 
-La construcción interactiva al final de las dos secciones siguientes arranca en `t = 0` con la pared de trabajo ya formada: una pared retiniana con espesor que se extiende más allá del hemisferio hacia el borde anterior de la retina y reserva una pequeña abertura en el lado nasal (hacia la nariz) para el disco óptico, por donde sale el nervio óptico. Es la misma malla que reutilizaremos al completar el ojo.
+El primer paso interactivo siguiente muestra la pared de trabajo ya formada: una pared retiniana con espesor que se extiende más allá del hemisferio hacia el borde anterior de la retina y reserva una pequeña abertura en el lado nasal (hacia la nariz) para el disco óptico, por donde sale el nervio óptico. Es la misma malla que reutilizaremos al completar el ojo.
+
+<InteractiveViewer lang="es">
+  <div slot="preview"><RetinaSurface stage="dome" lang="es" client:visible /></div>
+  <div slot="code"><SourceFiles files={retinaSources.surface} lang="es" /></div>
+</InteractiveViewer>
 
 Ya tenemos posición y curvatura; ahora necesitamos darle referencias anatómicas antes de añadir las células sensibles a la luz.
 
@@ -81,7 +89,12 @@ const vessel = new THREE.Mesh(
 );
 ```
 
-Una pasada posterior en `retinaAnatomy.ts` estrecha cada `TubeGeometry` hacia su extremo distal, y donde un vaso baja de un píxel de ancho, un trazo fino en pantalla mantiene legible su recorrido. Después el nervio óptico sigue la abertura nasal y se curva fuera de la esclerótica.
+Una pasada posterior en `retinaAnatomy.ts` estrecha cada `TubeGeometry` hacia su extremo distal y la incrusta en la superficie interna, mientras un mapa capilar procedural prolonga las ramas finas por el fondo de ojo. Después el nervio óptico sigue la abertura nasal y se curva fuera de la esclerótica. Usa los botones siguientes para inspeccionar por separado la depresión foveal, los vasos y el nervio óptico.
+
+<InteractiveViewer lang="es">
+  <div slot="preview"><RetinaSurface stage="landmarks" lang="es" client:visible /></div>
+  <div slot="code"><SourceFiles files={retinaSources.surface} lang="es" /></div>
+</InteractiveViewer>
 
 ## Dar a la cúpula sus cubiertas de soporte
 
@@ -105,10 +118,10 @@ Las normales de la cara interna apuntan hacia el interior de la copa y las de la
 
 Por delante del centro de la cúpula, en $z = -7,6\ \text{mm}$, las cubiertas dejan de seguir radios concéntricos simples: las adelgazamos suavemente para que la retina termine en una **ora serrata** esquemática (el borde anterior festoneado de la retina fotosensible), la coroides se una a la parte posterior del cuerpo ciliar y la esclerótica alcance el limbo.
 
-El visor interactivo siguiente recorre las mallas reales del montaje final, desde la pared alámbrica hasta las cubiertas completas, manteniendo visible el **Perfil foveal ampliado** durante las etapas de relieve foveal, vasos y nervio antes de que las cubiertas externas cierren la pared. Usa la barra **Construcción** para volver a cualquier etapa (también con movimiento reducido), **Pausar** / **Continuar** durante la reproducción o **Repetir** cuando termine la secuencia.
+El tercer paso interactivo siguiente añade las cubiertas externas alrededor de la misma malla retiniana en vista seccionada. Activa o desactiva **Sección**, **Coroides**, **Esclerótica** y **Nervio óptico** para comprobar cómo las tres capas comparten el canal óptico nasal.
 
 <InteractiveViewer lang="es">
-  <div slot="preview"><RetinaSurface lang="es" client:visible /></div>
+  <div slot="preview"><RetinaSurface stage="coats" lang="es" client:visible /></div>
   <div slot="code"><SourceFiles files={retinaSources.surface} lang="es" /></div>
 </InteractiveViewer>
 
@@ -118,22 +131,27 @@ Con la superficie situada, podemos preguntarnos cómo la atraviesa la luz. Llega
 
 El EPR ayuda a mantener esos fotorreceptores absorbiendo luz parásita, participando en el ciclo visual y eliminando y reciclando el material que desprenden sus segmentos externos. Detrás se encuentra la coroides, vascularizada. Aunque trabajan estrechamente asociados, la retina neural y el epitelio pigmentario siguen siendo estructuras distintas (Kolb, *Simple Anatomy of the Retina*).
 
-En el visor **Dentro de la pared** que sigue, la sección reúne el tejido en siete bandas legibles: los cuerpos celulares de fotorreceptores e interneuronas se sitúan en las **capas nucleares**, los cuerpos celulares de salida en la **capa de células ganglionares** y muchas conexiones sinápticas en las **capas plexiformes**. Agrupa las fibras nerviosas con las células ganglionares y omite ambas membranas limitantes como bandas separadas, aunque los iconos de la glía de Müller se extienden desde la superficie vítrea (**membrana limitante interna, ILM**) hasta el límite de uniones con los fotorreceptores (**membrana limitante externa, ELM**).
+En la sección retiniana siguiente, la pared se organiza en siete bandas legibles: los cuerpos celulares de fotorreceptores e interneuronas se sitúan en las **capas nucleares**, los cuerpos celulares de salida en la **capa de células ganglionares** y muchas conexiones sinápticas en las **capas plexiformes**. Agrupa las fibras nerviosas con las células ganglionares y omite ambas membranas limitantes como bandas separadas, aunque los iconos de la glía de Müller se extienden desde la superficie vítrea (**membrana limitante interna, ILM**) hasta el límite de uniones con los fotorreceptores (**membrana limitante externa, ELM**).
 
 <InteractiveViewer lang="es">
-  <div slot="preview"><RetinaTissue lang="es" client:visible /></div>
-  <div slot="code"><SourceFiles files={retinaSources.tissue} lang="es" /></div>
+  <div slot="preview"><RetinaLayers lang="es" client:visible /></div>
+  <div slot="code"><SourceFiles files={retinaSources.layers} lang="es" /></div>
 </InteractiveViewer>
 
 Dentro de las bandas situamos conos y bastones, bipolares, ganglionares, conexiones horizontales y amacrinas, y glía de Müller. La ruta resaltada sigue conos seleccionados hasta una vía bipolar–ganglionar: en la vista plana convergen varias entradas mientras las conexiones laterales se extienden a su alrededor (la convergencia y las conexiones varían con la región y el tipo celular; Kolb, *Simple Anatomy of the Retina*). Las flechas distinguen la dirección de la luz de la dirección general de la señal.
 
-El mismo visor **Dentro de la pared** permite inspeccionar la capa vascular situada detrás del EPR. Elige **Vasos de la coroides** para ver un parche ampliado desde el lado retiniano: la lámina coriocapilar queda junto al EPR y la membrana de Bruch, respaldada por vasos menores y mayores que corresponden de forma esquemática a las capas de Sattler y Haller (Nickla y Wallman, 2010). La escena los construye con tubos vasculares sobre una superficie curva y una malla reticular repetida para la lámina capilar.
+Para inspeccionar la capa vascular situada detrás del EPR, el parche ampliado siguiente mira desde el lado retiniano: la lámina coriocapilar queda junto al EPR y la membrana de Bruch, respaldada por vasos menores y mayores que corresponden de forma esquemática a las capas de Sattler y Haller (Nickla y Wallman, 2010). La escena los construye con tubos vasculares sobre una superficie curva y una malla reticular repetida para la lámina capilar.
 
 Al cambiar a **Patrón coroideo visible** se entrevén esos vasos más profundos bajo una cubierta coloreada. El aspecto teselado describe cuándo se transparenta el patrón coroideo a través de los tejidos que lo recubren (una variación anatómica normal, no el aspecto por defecto de toda retina); aquí la transparencia actúa simplemente como recurso gráfico (Yan et al., 2015).
 
+<InteractiveViewer lang="es">
+  <div slot="preview"><RetinaChoroid lang="es" client:visible /></div>
+  <div slot="code"><SourceFiles files={retinaSources.choroid} lang="es" /></div>
+</InteractiveViewer>
+
 ## Una depresión con propósito: La fóvea
 
-En **Sección y fóvea**, al activar **Mostrar fóvea**, las capas internas se adelgazan hacia el centro mientras permanecen las externas. Esto representa cómo, en una fóvea típica, el tejido interno se desplaza lateralmente y los conos centrales, densamente empaquetados, se estrechan y alargan. La región central carece de vasos retinianos, pero su retina externa recibe aporte de la coroides: «avascular» no significa sin suministro de sangre. La depresión, la especialización de los conos y la distribución vascular forman una región óptica especializada, no un agujero en la retina (Provis et al., 2013).
+En la sección retiniana anterior, al activar **Mostrar fóvea**, las capas internas se adelgazan hacia el centro mientras permanecen las externas. Esto representa cómo, en una fóvea típica, el tejido interno se desplaza lateralmente y los conos centrales, densamente empaquetados, se estrechan y alargan. La región central carece de vasos retinianos, pero su retina externa recibe aporte de la coroides: «avascular» no significa sin suministro de sangre. La depresión, la especialización de los conos y la distribución vascular forman una región óptica especializada, no un agujero en la retina (Provis et al., 2013).
 
 Exageramos las dimensiones verticales para mostrar esa organización y resaltamos un cono central cuyo largo axón (parte de la **capa de fibras de Henle**) se extiende lateralmente hasta una vía bipolar–ganglionar desplazada. A diferencia del ejemplo convergente de la vista plana, aquí seleccionamos una sola entrada central. Tampoco conviene interpretar la profundidad de la fosita como una medida de agudeza visual, porque los conos centrales pueden especializarse incluso sin una depresión convencional.
 
@@ -157,7 +175,12 @@ cells.setMatrixAt(index, transform.matrix);
 cells.instanceMatrix.needsUpdate = true;
 ```
 
-De vuelta en el visor **Dentro de la pared**, elige **Bastones y conos**. Los dos parches tienen la misma área para facilitar la comparación: el **Centro foveal** muestra una disposición más densa solo de conos, mientras **Parche mixto ilustrativo** combina conos y bastones. Al activar **Ver formas celulares**, ambos se inclinan para mostrar los conos centrales más estrechos y largos. Estas ampliaciones locales usan separaciones ilustrativas; el parche mixto no corresponde a una excentricidad concreta, pues composición y separación varían de forma continua por la retina.
+En el visor de mosaico siguiente, los dos parches tienen la misma área para facilitar la comparación: el **Centro foveal** muestra una disposición más densa solo de conos, mientras **Parche mixto ilustrativo** combina conos y bastones. Al activar **Ver formas celulares**, ambos se inclinan para mostrar los conos centrales más estrechos y largos. Estas ampliaciones locales usan separaciones ilustrativas; el parche mixto no corresponde a una excentricidad concreta, pues composición y separación varían de forma continua por la retina.
+
+<InteractiveViewer lang="es">
+  <div slot="preview"><RetinaMosaic lang="es" client:visible /></div>
+  <div slot="code"><SourceFiles files={retinaSources.mosaic} lang="es" /></div>
+</InteractiveViewer>
 
 Esa distribución reúne funciones distintas: los bastones permiten una visión muy sensible con poca luz, mientras los conos sostienen la visión diurna y la discriminación cromática. Los **conos S, M y L** (sensibles a longitudes de onda cortas, medias y largas) tienen sensibilidades espectrales amplias y solapadas, muy distintas de los píxeles rojos, verdes y azules en tripletes repetidos (Stockman y Sharpe, 2000). Por defecto, el dorado identifica a *los conos como grupo*, y al activar **Clases espectrales (L/M/S)** se colorean los tres tipos por separado, revelando el mosaico disperso de conos S y la **foveola central libre de conos S**.
 
@@ -165,18 +188,18 @@ Esa distribución reúne funciones distintas: los bastones permiten una visión 
 
 Una vez separados los receptores, surge otra pregunta: ¿qué detalle pueden recoger? Imagina proyectar franjas cada vez más finas sobre una fila de ellos. Al superar lo que la fila puede distinguir, dos patrones diferentes pueden producir las mismas muestras. Esa ambigüedad es el **aliasing**, donde el detalle fino se convierte en un patrón falso en vez de desvanecerse en desenfoque.
 
-En **De la luz a la señal**, más abajo, dejamos un momento la anatomía y usamos **muestras puntuales igualmente espaciadas en una dimensión**. Expresamos la frecuencia en ciclos a lo ancho del panel, no por grado de ángulo visual, de modo que con $N$ muestras el límite de Nyquist es $N/2$ ciclos por intervalo. En el propio límite, la fase puede hacer desaparecer la señal de las muestras, así que reconstruirla sin ambigüedad exige limitar estrictamente su ancho de banda por debajo del límite de Nyquist ($f < N/2$).
+En el visor de muestreo siguiente dejamos un momento la anatomía y usamos **muestras puntuales igualmente espaciadas en una dimensión**. Expresamos la frecuencia en ciclos a lo ancho del panel, no por grado de ángulo visual, de modo que con $N$ muestras el límite de Nyquist es $N/2$ ciclos por intervalo. En el propio límite, la fase puede hacer desaparecer la señal de las muestras, así que reconstruirla sin ambigüedad exige limitar estrictamente su ancho de banda por debajo del límite de Nyquist ($f < N/2$).
 
 <InteractiveViewer lang="es">
-  <div slot="preview"><RetinaSignals lang="es" client:visible /></div>
-  <div slot="code"><SourceFiles files={retinaSources.signals} lang="es" /></div>
+  <div slot="preview"><RetinaSampling lang="es" client:visible /></div>
+  <div slot="code"><SourceFiles files={retinaSources.sampling} lang="es" /></div>
 </InteractiveViewer>
 
 Prueba con 16 muestras y aumenta las franjas por encima de 8 ciclos: en la fila inferior aparece un patrón de menor frecuencia que coincide en las posiciones muestreadas. Al añadir muestras cambia el límite, mientras **Desplazar ¼ de ciclo** mueve las franjas respecto a los receptores. Con ciertos ajustes, todas las muestras llegan a caer sobre el mismo gris.
 
 Esto nos devuelve a la [Parte II](/es/blog/webgl-eye-02-pupil/): la pupila y la óptica del ojo filtran la imagen que llega a la retina antes del muestreo. En la fóvea, la **función de transferencia de modulación (MTF)** del ojo decae cerca del límite de Nyquist **acromático (L+M)** de los conos foveales (55–60 ciclos/grado, con límites inferiores en los submosaicos cromáticos más dispersos), lo que protege la visión central frente al aliasing en condiciones normales. En la visión periférica, en cambio, la **resolución** está limitada por el muestreo (principalmente por el espaciado de las **células ganglionares retinianas**), mientras que la simple detección sigue limitada por la óptica. Para observar directamente el aliasing foveal humano, Williams (1985) recurrió a la **interferometría láser**, proyectando franjas finas sobre la retina para sortear la óptica ocular.
 
-Nuestra fila unidimensional regular aísla esa ambigüedad de muestreo, pero una retina real añade capas adicionales. Como los conos apuntan hacia la pupila de salida del ojo y actúan como guías de onda ópticas direccionales, producen una apodización direccional en el plano pupilar (el **efecto Stiles-Crawford de primera clase (SCE-I)** de la Parte II), mientras que en el plano retiniano su apertura finita de modo guiado filtra suavemente en paso bajo el contraste de alta frecuencia. Además, el desorden cuasihexagonal del mosaico bidimensional de conos convierte el aliasing por encima de Nyquist en un moiré moteado e irregular en vez de franjas paralelas limpias: activa **Mosaico 2D** en **De la luz a la señal** para comparar directamente una rejilla cuadrada regular con un mosaico de conos cuasihexagonal con dispersión aleatoria, antes de que los circuitos neurales, la adaptación y los movimientos oculares moldeen la percepción.
+Nuestra fila unidimensional regular aísla esa ambigüedad de muestreo, pero una retina real añade capas adicionales. Como los conos apuntan hacia la pupila de salida del ojo y actúan como guías de onda ópticas direccionales, producen una apodización direccional en el plano pupilar (el **efecto Stiles-Crawford de primera clase (SCE-I)** de la Parte II), mientras que en el plano retiniano su apertura finita de modo guiado filtra suavemente en paso bajo el contraste de alta frecuencia. Además, el desorden cuasihexagonal del mosaico bidimensional de conos convierte el aliasing por encima de Nyquist en un moiré moteado e irregular en vez de franjas paralelas limpias: activa **Mosaico 2D** arriba para comparar directamente una rejilla cuadrada regular con un mosaico de conos cuasihexagonal con dispersión aleatoria, antes de que los circuitos neurales, la adaptación y los movimientos oculares moldeen la percepción.
 
 ## La retina ya está calculando
 
@@ -186,7 +209,12 @@ En las vías de los conos, la retina divide de inmediato cada cambio de luz en d
 
 Podemos explorar una consecuencia con un **campo receptivo de centro y periferia**: el efecto de la luz depende de dónde incide dentro del campo. En una organización clásica de centro ON, un punto claro central tiende a aumentar la respuesta, mientras la iluminación periférica se opone a ella. Un campo de centro OFF tiene la polaridad contraria. Los registros de Kuffler (1953) establecieron este antagonismo espacial en células ganglionares de gato; es un punto de partida útil, aunque no describe todos los tipos de células ganglionares.
 
-Selecciona **Combinar las entradas** en **De la luz a la señal**. Deja la posición en cero y compara el punto claro con el anillo (corona): las barras ON y OFF cambian de signo. Después desplaza el punto lateralmente sobre el mapa suave de sensibilidad de Diferencia de Gaussianas (DoG) y su perfil transversal en forma de sombrero mexicano. El mismo estímulo puede provocar otra respuesta al iluminar distintas partes del campo. Un punto oscuro invierte el contraste, mientras la luz uniforme se cancela en este modelo deliberadamente equilibrado.
+En el visor de campo receptivo siguiente, deja la posición en cero y compara **Punto claro** con **Anillo** (corona): las barras ON y OFF cambian de signo. Después desplaza el punto lateralmente sobre el mapa suave de sensibilidad de Diferencia de Gaussianas (DoG) y su perfil transversal en forma de sombrero mexicano. El mismo estímulo puede provocar otra respuesta al iluminar distintas partes del campo. Un **Punto oscuro** invierte el contraste, mientras la **Luz uniforme** se cancela en este modelo deliberadamente equilibrado.
+
+<InteractiveViewer lang="es">
+  <div slot="preview"><RetinaReceptiveField lang="es" client:visible /></div>
+  <div slot="code"><SourceFiles files={retinaSources.receptive} lang="es" /></div>
+</InteractiveViewer>
 
 El cálculo resta un promedio amplio del contraste de la imagen, ponderado por una gaussiana, de otro más estrecho: compara el pequeño centro con el promedio del anillo circundante para crear un filtro paso banda espacial antagónico de centro y periferia. Normalizamos cada conjunto de pesos para que sume uno, de modo que una entrada uniforme dé una diferencia nula. Las barras muestran **cambios de señal relativa** idealizados de polaridad opuesta respecto al fondo (un valor negativo indica menos señal). Las vías ON y OFF reales difieren en más cosas que el signo, la periferia no tiene por qué compensar exactamente el centro y este filtro puramente espacial no incluye adaptación ni respuesta temporal.
 

@@ -5,6 +5,7 @@ import profile from "./globeProfile.ts?raw";
 import ocularSurface from "./ocularSurface.ts?raw";
 import posterior from "./posteriorEye.ts?raw";
 import assembly from "./RetinaAssembly.tsx?raw";
+import choroidView from "./RetinaChoroid.tsx?raw";
 import layers from "./RetinaLayers.tsx?raw";
 import cells from "./RetinalCells.tsx?raw";
 import focusInset from "./RetinalFocusInset.tsx?raw";
@@ -82,6 +83,16 @@ const baseSources = {
 		file("RetinaLayers.tsx", layers),
 		...shared,
 		...styles,
+	],
+	choroid: [
+		file("RetinaChoroid.tsx", choroidView),
+		file("choroidPatch.ts", choroid),
+		file("retinaAnatomy.ts", anatomy),
+		...lensSources.assembly.filter(
+			(f) => f.path === "eye/lens/lensConstruction.ts",
+		),
+		...shared,
+		...common3D,
 	],
 	mosaic: [file("RetinaMosaic.tsx", mosaic), ...shared, ...common3D],
 	sampling: [file("RetinaSampling.tsx", sampling), ...shared, ...styles],

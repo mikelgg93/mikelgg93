@@ -408,20 +408,29 @@ export default function RetinaReceptiveField({
 				</div>
 			</div>
 			<div className="lens-controls">
-				<label>
-					{es ? "Luz" : "Light"}
-					<select
-						value={pattern}
-						onChange={(e) => setPattern(e.target.value as LightPattern)}
-					>
-						<option value="spot">{es ? "Punto claro" : "Bright spot"}</option>
-						<option value="dark">{es ? "Punto oscuro" : "Dark spot"}</option>
-						<option value="annulus">{es ? "Anillo" : "Ring"}</option>
-						<option value="uniform">
-							{es ? "Luz uniforme" : "Uniform light"}
-						</option>
-					</select>
-				</label>
+				<div
+					className="lens-buttons"
+					role="group"
+					aria-label={es ? "Estímulo luminoso" : "Light stimulus"}
+				>
+					{(
+						[
+							["spot", es ? "Punto claro" : "Bright spot"],
+							["dark", es ? "Punto oscuro" : "Dark spot"],
+							["annulus", es ? "Anillo" : "Ring"],
+							["uniform", es ? "Luz uniforme" : "Uniform light"],
+						] as const
+					).map(([value, label]) => (
+						<button
+							key={value}
+							type="button"
+							aria-pressed={pattern === value}
+							onClick={() => setPattern(value)}
+						>
+							{label}
+						</button>
+					))}
+				</div>
 				<label>
 					<span className="lens-value">
 						{es ? "Posición horizontal" : "Horizontal position"}

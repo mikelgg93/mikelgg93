@@ -551,32 +551,42 @@ export default function RetinaAssembly({
 			</details>
 			<div className="lens-controls">
 				<div className="lens-buttons">
-					<label>
-						{es ? "Vista" : "View"}{" "}
-						<select
-							value={anterior ? (section ? "section" : "whole") : "retina"}
-							onChange={(e) => {
-								const mode = e.target.value,
-									retinal = mode === "retina";
-								setSection(mode === "section");
-								setAnterior(!retinal);
-								setChoroid(!retinal);
-								setSclera(!retinal);
-								const view = viewRef.current;
-								if (view) {
-									view.setPose(retinal ? [6, 2, 38] : [34, 20, 18], [
-										0,
-										0,
-										retinal ? -12 : -8,
-									]);
-								}
-							}}
-						>
-							<option value="section">{es ? "Sección" : "Cutaway"}</option>
-							<option value="retina">{es ? "Retina" : "Retina"}</option>
-							<option value="whole">{es ? "Ojo completo" : "Whole eye"}</option>
-						</select>
-					</label>
+					{(
+						[
+							["section", es ? "Sección" : "Cutaway"],
+							["retina", es ? "Retina" : "Retina"],
+							["whole", es ? "Ojo completo" : "Whole eye"],
+						] as const
+					).map(([mode, label]) => {
+						const active =
+							(mode === "retina" && !anterior) ||
+							(mode === "section" && anterior && section) ||
+							(mode === "whole" && anterior && !section);
+						return (
+							<button
+								key={mode}
+								type="button"
+								aria-pressed={active}
+								onClick={() => {
+									const retinal = mode === "retina";
+									setSection(mode === "section");
+									setAnterior(!retinal);
+									setChoroid(!retinal);
+									setSclera(!retinal);
+									const view = viewRef.current;
+									if (view) {
+										view.setPose(retinal ? [6, 2, 38] : [34, 20, 18], [
+											0,
+											0,
+											retinal ? -12 : -8,
+										]);
+									}
+								}}
+							>
+								{label}
+							</button>
+						);
+					})}
 					<button
 						type="button"
 						aria-pressed={focus}
