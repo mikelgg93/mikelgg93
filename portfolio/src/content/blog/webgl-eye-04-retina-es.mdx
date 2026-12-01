@@ -46,7 +46,7 @@ En este código, `u` recorre desde 0 en el polo posterior hasta 1 en el borde, m
 El primer paso interactivo siguiente muestra la pared de trabajo ya formada: una pared retiniana con espesor que se extiende más allá del hemisferio hacia el borde anterior de la retina y reserva una pequeña abertura en el lado nasal (hacia la nariz) para el disco óptico, por donde sale el nervio óptico. Es la misma malla que reutilizaremos al completar el ojo.
 
 <InteractiveViewer lang="es">
-  <div slot="preview"><RetinaSurface stage="dome" lang="es" client:visible /></div>
+  <div slot="preview"><RetinaSurface stage="mesh" lang="es" client:visible /></div>
   <div slot="code"><SourceFiles files={retinaSources.surface} lang="es" /></div>
 </InteractiveViewer>
 
@@ -69,6 +69,11 @@ const material = new THREE.MeshStandardMaterial({
 });
 ```
 
+<InteractiveViewer lang="es">
+  <div slot="preview"><RetinaSurface stage="material" lang="es" client:visible /></div>
+  <div slot="code"><SourceFiles files={retinaSources.surface} lang="es" /></div>
+</InteractiveViewer>
+
 El relieve requiere cambiar la geometría: desplazamos la superficie interna hacia fuera, hacia el EPR, y dejamos fijo el límite externo. Una gaussiana concentra ese desplazamiento cerca del centro, tras lo cual recalculamos las normales.
 
 ```ts
@@ -76,7 +81,12 @@ const innerRadius = CUP_RADIUS
   + PIT_DEPTH * Math.exp(-((distance / PIT_WIDTH) ** 2));
 ```
 
-Aquí, `distance` mide el arco desde el eje foveal. Para apreciar una depresión tan pequeña sin deformar el ojo, añadimos un perfil ampliado que mantiene la misma escala en ambos ejes. La animación interpola en la GPU entre las posiciones y normales iniciales y finales, que hemos calculado de antemano.
+Aquí, `distance` mide el arco desde el eje foveal. Para apreciar esta sutil depresión de $0,10\ \text{mm}$ sin deformar la geometría del ojo, añadimos un perfil ampliado que mantiene la misma escala en ambos ejes.
+
+<InteractiveViewer lang="es">
+  <div slot="preview"><RetinaSurface stage="fovea" lang="es" client:visible /></div>
+  <div slot="code"><SourceFiles files={retinaSources.surface} lang="es" /></div>
+</InteractiveViewer>
 
 Sobre esa misma superficie trazamos los vasos, empezando con una curva en el plano x–y. Proyectamos sus puntos sobre la retina y usamos el recorrido resultante para construir un tubo:
 
@@ -89,10 +99,10 @@ const vessel = new THREE.Mesh(
 );
 ```
 
-Una pasada posterior en `retinaAnatomy.ts` estrecha cada `TubeGeometry` hacia su extremo distal y la incrusta en la superficie interna, mientras un mapa capilar procedural prolonga las ramas finas por el fondo de ojo. Después el nervio óptico sigue la abertura nasal y se curva fuera de la esclerótica. Usa los botones siguientes para inspeccionar por separado la depresión foveal, los vasos y el nervio óptico.
+Una pasada posterior en `retinaAnatomy.ts` estrecha cada `TubeGeometry` hacia su extremo distal y la incrusta en la superficie interna, mientras un mapa capilar procedural prolonga las ramas finas por el fondo de ojo. Después el nervio óptico sigue la abertura nasal y se curva fuera de la esclerótica.
 
 <InteractiveViewer lang="es">
-  <div slot="preview"><RetinaSurface stage="landmarks" lang="es" client:visible /></div>
+  <div slot="preview"><RetinaSurface stage="vessels" lang="es" client:visible /></div>
   <div slot="code"><SourceFiles files={retinaSources.surface} lang="es" /></div>
 </InteractiveViewer>
 
@@ -118,7 +128,7 @@ Las normales de la cara interna apuntan hacia el interior de la copa y las de la
 
 Por delante del centro de la cúpula, en $z = -7,6\ \text{mm}$, las cubiertas dejan de seguir radios concéntricos simples: las adelgazamos suavemente para que la retina termine en una **ora serrata** esquemática (el borde anterior festoneado de la retina fotosensible), la coroides se una a la parte posterior del cuerpo ciliar y la esclerótica alcance el limbo.
 
-El tercer paso interactivo siguiente añade las cubiertas externas alrededor de la misma malla retiniana en vista seccionada. Activa o desactiva **Sección**, **Coroides**, **Esclerótica** y **Nervio óptico** para comprobar cómo las tres capas comparten el canal óptico nasal.
+El corte sagital siguiente muestra las tres cubiertas y el nervio óptico divididos por la mitad alrededor del canal óptico nasal.
 
 <InteractiveViewer lang="es">
   <div slot="preview"><RetinaSurface stage="coats" lang="es" client:visible /></div>
@@ -182,7 +192,7 @@ En el visor de mosaico siguiente, los dos parches tienen la misma área para fac
   <div slot="code"><SourceFiles files={retinaSources.mosaic} lang="es" /></div>
 </InteractiveViewer>
 
-Esa distribución reúne funciones distintas: los bastones permiten una visión muy sensible con poca luz, mientras los conos sostienen la visión diurna y la discriminación cromática. Los **conos S, M y L** (sensibles a longitudes de onda cortas, medias y largas) tienen sensibilidades espectrales amplias y solapadas, muy distintas de los píxeles rojos, verdes y azules en tripletes repetidos (Stockman y Sharpe, 2000). Por defecto, el dorado identifica a *los conos como grupo*, y al activar **Clases espectrales (L/M/S)** se colorean los tres tipos por separado, revelando el mosaico disperso de conos S y la **foveola central libre de conos S**.
+Esa distribución reúne funciones distintas: los bastones permiten una visión muy sensible con poca luz, mientras los conos sostienen la visión diurna y la discriminación cromática. Los **conos S, M y L** (sensibles a longitudes de onda cortas, medias y largas) tienen sensibilidades espectrales amplias y solapadas, muy distintas de los píxeles rojos, verdes y azules en tripletes repetidos (Stockman y Sharpe, 2000). El mosaico superior colorea las tres clases de conos por defecto, revelando el mosaico disperso de conos S y la **foveola central libre de conos S**; al desactivar **Clases espectrales (L/M/S)**, el dorado agrupa todos los conos.
 
 ## Muestreo: Más detalle no siempre es más información
 

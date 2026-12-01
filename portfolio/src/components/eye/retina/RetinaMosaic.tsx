@@ -136,7 +136,7 @@ export default function RetinaMosaic({ lang = "en" }: { lang?: "en" | "es" }) {
 		elapsed: number;
 	} | null>(null);
 	const [shape, setShape] = useState(false),
-		[spectral, setSpectral] = useState(false),
+		[spectral, setSpectral] = useState(true),
 		[error, setError] = useState(false);
 	const shapeRef = useRef(shape),
 		spectralRef = useRef(spectral),
@@ -305,7 +305,7 @@ export default function RetinaMosaic({ lang = "en" }: { lang?: "en" | "es" }) {
 			if (shapeRef.current) skipTransition.current = true;
 			view.setPose([0, 0, -40], [0, 0, 0.6]);
 			setShape(false);
-			setSpectral(false);
+			setSpectral(true);
 		});
 		const position = new THREE.Vector3(),
 			labelPos = new THREE.Vector3();

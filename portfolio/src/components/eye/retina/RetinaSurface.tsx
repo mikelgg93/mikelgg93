@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { createLensScene } from "../lens/lensScene";
-import { createPosteriorEye } from "./posteriorEye";
+import { createPosteriorEye, eyeCoats } from "./posteriorEye";
 import { innerRetinalRadius, RETINAL_WALL } from "./retinaAnatomy";
 import { CUP_CENTRE_Z, CUP_RADIUS } from "./retinaModel";
 import "../lens/lens.css";
 import "./retina.css";
 
-export type SurfaceStage = "dome" | "landmarks" | "coats";
+export type SurfaceStage = "mesh" | "material" | "fovea" | "vessels" | "coats";
 
 const PIT_PROFILE_D = Array.from({ length: 81 }, (_, i) => {
 	const x = -1 + i / 40;
@@ -23,39 +23,7 @@ export default function RetinaSurface({
 }) {
 	const es = lang === "es";
 	const mount = useRef<HTMLDivElement>(null);
-	const viewRef = useRef<ReturnType<typeof createLensScene> | null>(null);
-
-	const [wireframe, setWireframe] = useState(stage === "dome");
-	const [pit, setPit] = useState(stage !== "dome");
-	const [vessels, setVessels] = useState(stage !== "dome");
-	const [nerve, setNerve] = useState(stage !== "dome");
-	const [section, setSection] = useState(stage === "coats");
-	const [choroid, setChoroid] = useState(stage === "coats");
-	const [sclera, setSclera] = useState(stage === "coats");
 	const [error, setError] = useState(false);
-
-	const params = useRef({
-		wireframe,
-		pit,
-		vessels,
-		nerve,
-		section,
-		choroid,
-		sclera,
-	});
-
-	useEffect(() => {
-		params.current = {
-			wireframe,
-			pit,
-			vessels,
-			nerve,
-			section,
-			choroid,
-			sclera,
-		};
-		viewRef.current?.invalidate();
-	}, [wireframe, pit, vessels, nerve, section, choroid, sclera]);
 
 	useEffect(() => {
 		if (!mount.current) return;
@@ -66,7 +34,6 @@ export default function RetinaSurface({
 			setError(true);
 			return;
 		}
-		viewRef.current = view;
 		view.scene.traverse((o) => {
 			if (o instanceof THREE.HemisphereLight) {
 				o.color.set("#fff8ee");
@@ -79,7 +46,11 @@ export default function RetinaSurface({
 		view.scene.add(posteriorRim);
 
 		const defaultEye: [number, number, number] =
-			stage === "coats" ? [30, 22, 22] : [8, 5, 38];
+			stage === "coats"
+				? [30, 22, 22]
+				: stage === "vessels"
+					? [12, 6, 36]
+					: [8, 5, 38];
 		const defaultTarget: [number, number, number] =
 			stage === "coats" ? [0, 0, -10] : [0, 0, -12];
 		view.camera.position.set(...defaultEye);
@@ -92,93 +63,109 @@ export default function RetinaSurface({
 			THREE.BufferGeometry,
 			THREE.MeshPhysicalMaterial
 		>;
-		const geometry = mesh.geometry;
-		const full = geometry.getAttribute("position").clone();
-		const fullNormals = geometry.getAttribute("normal").clone();
-		const position = geometry.getAttribute("position");
-		const v = new THREE.Vector3();
-		const direction = new THREE.Vector3();
-		for (let i = 0; i < position.count; i++) {
-			v.fromBufferAttribute(full, i);
-			v.z -= CUP_CENTRE_Z;
-			const r = v.length();
-			const inner = innerRetinalRadius(direction.copy(v).normalize());
-			const weight = THREE.MathUtils.clamp(
-				(CUP_RADIUS + RETINAL_WALL - r) / (CUP_RADIUS + RETINAL_WALL - inner),
-				0,
-				1,
-			);
-			v.multiplyScalar((r - (inner - CUP_RADIUS) * weight) / r);
-			position.setXYZ(i, v.x, v.y, v.z + CUP_CENTRE_Z);
+		const hasPit =
+			stage === "fovea" || stage === "vessels" || stage === "coats";
+		if (!hasPit) {
+			const geometry = mesh.geometry;
+			const position = geometry.getAttribute("position");
+			const v = new THREE.Vector3();
+			const direction = new THREE.Vector3();
+			for (let i = 0; i < position.count; i++) {
+				v.fromBufferAttribute(position, i);
+				v.z -= CUP_CENTRE_Z;
+				const r = v.length();
+				const inner = innerRetinalRadius(direction.copy(v).normalize());
+				const weight = THREE.MathUtils.clamp(
+					(CUP_RADIUS + RETINAL_WALL - r) / (CUP_RADIUS + RETINAL_WALL - inner),
+					0,
+					1,
+				);
+				v.multiplyScalar((r - (inner - CUP_RADIUS) * weight) / r);
+				position.setXYZ(i, v.x, v.y, v.z + CUP_CENTRE_Z);
+			}
+			position.needsUpdate = true;
+			geometry.computeVertexNormals();
+			geometry.computeBoundingSphere();
 		}
-		position.needsUpdate = true;
-		geometry.computeVertexNormals();
-		geometry.morphAttributes.position = [full];
-		geometry.morphAttributes.normal = [fullNormals];
-		mesh.updateMorphTargets();
-		geometry.computeBoundingSphere();
 
-		const reset = () => {
-			setWireframe(stage === "dome");
-			setPit(stage !== "dome");
-			setVessels(stage !== "dome");
-			setNerve(stage !== "dome");
-			setSection(stage === "coats");
-			setChoroid(stage === "coats");
-			setSclera(stage === "coats");
+		const isWireframe = stage === "mesh";
+		mesh.material.wireframe = isWireframe;
+		mesh.material.vertexColors = !isWireframe;
+		mesh.material.color.set(isWireframe ? "#b9c6c2" : "#ffffff");
+		mesh.material.needsUpdate = true;
+
+		const isCoats = stage === "coats";
+		const hasVessels = stage === "vessels" || stage === "coats";
+		const hasNerve = stage === "vessels" || stage === "coats";
+		eye.update(
+			isCoats,
+			{
+				choroid: isCoats,
+				sclera: isCoats,
+				nerve: hasNerve,
+			},
+			hasVessels,
+		);
+
+		view.onReset(() => {
 			view.setPose(defaultEye, defaultTarget);
 			view.invalidate();
-		};
-		view.onReset(reset);
-
-		let previousWireframe: boolean | undefined;
-		view.start(() => {
-			const state = params.current;
-			eye.update(
-				stage === "coats" && state.section,
-				{
-					choroid: stage === "coats" && state.choroid,
-					sclera: stage === "coats" && state.sclera,
-					nerve: state.nerve,
-				},
-				state.vessels,
-			);
-			mesh.morphTargetInfluences![0] = state.pit ? 1 : 0;
-			const shaded = !state.wireframe;
-			mesh.material.wireframe = state.wireframe;
-			mesh.material.vertexColors = shaded;
-			mesh.material.color.set(shaded ? "#ffffff" : "#b9c6c2");
-			if (previousWireframe !== state.wireframe) {
-				mesh.material.needsUpdate = true;
-				previousWireframe = state.wireframe;
-			}
-			return {
-				state: {
-					model: `Retinal surface step: ${stage}`,
-					...state,
-				},
-				animating: false,
-			};
 		});
 
+		view.start(() => ({
+			state: {
+				model: `Retinal surface step: ${stage}`,
+				stage,
+			},
+			animating: false,
+		}));
+
 		return () => {
-			viewRef.current = null;
 			view.dispose();
 		};
 	}, [lang, stage]);
 
 	const title =
-		stage === "dome"
+		stage === "mesh"
 			? es
-				? "Paso 1: Cúpula retiniana"
-				: "Step 1: Retinal dome"
-			: stage === "landmarks"
+				? "Malla de la cúpula retiniana"
+				: "Retinal dome mesh"
+			: stage === "material"
 				? es
-					? "Paso 2: Material, fóvea, vasos y disco óptico"
-					: "Step 2: Material, fovea, vessels and optic disc"
-				: es
-					? "Paso 3: Cubiertas de soporte (retina, coroides y esclerótica)"
-					: "Step 3: Supporting coats (retina, choroid and sclera)";
+					? "Material y pigmentación macular"
+					: "Material and macular pigmentation"
+				: stage === "fovea"
+					? es
+						? "Relieve foveal"
+						: "Foveal relief"
+					: stage === "vessels"
+						? es
+							? "Vasos retinianos, disco y nervio óptico"
+							: "Retinal vessels, optic disc and nerve"
+						: es
+							? "Cubiertas de soporte en sección"
+							: "Supporting coats in cutaway";
+
+	const note =
+		stage === "mesh"
+			? es
+				? "Pared retiniana alámbrica con la abertura nasal para el disco óptico. Arrastra para rotar."
+				: "Wireframe retinal wall with the nasal opening for the optic disc. Drag to orbit."
+			: stage === "material"
+				? es
+					? "Pigmentación ilustrativa del fondo de ojo con mácula oscurecida y textura coroidea."
+					: "Illustrative fundus pigmentation with macular darkening and choroidal mottling."
+				: stage === "fovea"
+					? es
+						? "Depresión geométrica de 0,10 mm en la cara interna mientras el EPR permanece fijo."
+						: "0.10 mm geometric depression on the inner surface while the RPE boundary stays fixed."
+					: stage === "vessels"
+						? es
+							? "Arcadas vasculares rodeando la zona avascular foveal y emergiendo de la copa del disco óptico."
+							: "Vascular arcades curving around the foveal avascular zone and emerging from the optic cup."
+						: es
+							? "Corte sagital con retina (0,30 mm), coroides (0,40 mm) y esclerótica (0,70 mm) compartiendo el canal óptico."
+							: "Sagittal cutaway showing retina (0.30 mm), choroid (0.40 mm) and sclera (0.70 mm) sharing the optic canal.";
 
 	return (
 		<div className="lens-demo retina-demo">
@@ -191,7 +178,7 @@ export default function RetinaSurface({
 						{es ? "WebGL no está disponible." : "WebGL is unavailable."}
 					</p>
 				)}
-				{stage === "landmarks" && (
+				{stage === "fovea" && (
 					<div className="retina-pit-inset">
 						<span>
 							{es ? "Perfil foveal ampliado" : "Magnified foveal profile"}
@@ -208,7 +195,7 @@ export default function RetinaSurface({
 							<path d="M10 25H210" stroke="#b1c5c3" strokeDasharray="3 4" />
 							<path
 								data-pit-profile
-								d={pit ? PIT_PROFILE_D : "M10 25H210"}
+								d={PIT_PROFILE_D}
 								stroke="#e8b197"
 								strokeWidth="2"
 								fill="none"
@@ -230,96 +217,32 @@ export default function RetinaSurface({
 				)}
 			</div>
 			<div className="lens-controls">
-				<div className="lens-buttons">
-					{stage === "dome" && (
-						<>
-							<button
-								type="button"
-								aria-pressed={wireframe}
-								onClick={() => setWireframe(true)}
-							>
-								{es ? "Malla" : "Wireframe"}
-							</button>
-							<button
-								type="button"
-								aria-pressed={!wireframe}
-								onClick={() => setWireframe(false)}
-							>
-								{es ? "Sombreado" : "Shaded"}
-							</button>
-						</>
-					)}
-					{stage === "landmarks" && (
-						<>
-							<button
-								type="button"
-								aria-pressed={pit}
-								onClick={() => setPit((v) => !v)}
-							>
-								{es ? "Depresión foveal" : "Foveal pit"}
-							</button>
-							<button
-								type="button"
-								aria-pressed={vessels}
-								onClick={() => setVessels((v) => !v)}
-							>
-								{es ? "Vasos y disco" : "Vessels & disc"}
-							</button>
-							<button
-								type="button"
-								aria-pressed={nerve}
-								onClick={() => setNerve((v) => !v)}
-							>
-								{es ? "Nervio óptico" : "Optic nerve"}
-							</button>
-						</>
-					)}
-					{stage === "coats" && (
-						<>
-							<button
-								type="button"
-								aria-pressed={section}
-								onClick={() => setSection((v) => !v)}
-							>
-								{es ? "Sección" : "Cutaway"}
-							</button>
-							<button
-								type="button"
-								aria-pressed={choroid}
-								onClick={() => setChoroid((v) => !v)}
-							>
-								{es ? "Coroides" : "Choroid"}
-							</button>
-							<button
-								type="button"
-								aria-pressed={sclera}
-								onClick={() => setSclera((v) => !v)}
-							>
-								{es ? "Esclerótica" : "Sclera"}
-							</button>
-							<button
-								type="button"
-								aria-pressed={nerve}
-								onClick={() => setNerve((v) => !v)}
-							>
-								{es ? "Nervio óptico" : "Optic nerve"}
-							</button>
-						</>
-					)}
-				</div>
-				<p className="lens-note">
-					{stage === "dome"
-						? es
-							? "Malla de la pared retiniana con la abertura nasal para el disco óptico. Arrastra para rotar."
-							: "Retinal wall mesh with the nasal opening for the optic disc. Drag to orbit."
-						: stage === "landmarks"
-							? es
-								? "El relieve foveal es geométrico (0,10 mm); la pigmentación macular y vascular son ilustrativas."
-								: "The foveal pit is real geometry (0.10 mm); macular pigmentation and vasculature are illustrative."
-							: es
-								? "Retina (0,30 mm), coroides (0,40 mm) y esclerótica (0,70 mm) compartiendo el canal óptico nasal."
-								: "Retina (0.30 mm), choroid (0.40 mm) and sclera (0.70 mm) sharing the nasal optic canal."}
-				</p>
+				{stage === "coats" && (
+					<ul
+						className="retina-bands retina-coat-key"
+						aria-label={es ? "Clave de cubiertas" : "Coat key"}
+					>
+						{eyeCoats.map((coat) => (
+							<li key={coat.key}>
+								<span
+									className="retina-dot"
+									style={{ background: coat.color }}
+									aria-hidden="true"
+								/>
+								{es ? coat.es : coat.en}
+							</li>
+						))}
+						<li>
+							<span
+								className="retina-dot"
+								style={{ background: "#e4bc79" }}
+								aria-hidden="true"
+							/>
+							{es ? "Nervio óptico" : "Optic nerve"}
+						</li>
+					</ul>
+				)}
+				<p className="lens-note">{note}</p>
 			</div>
 		</div>
 	);

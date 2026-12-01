@@ -46,7 +46,7 @@ Here, `u` runs from 0 at the posterior pole to 1 at the rim, while `angle` runs 
 The first interactive step below shows the working assembly wall already formed: a thickened retinal shell that extends past the hemisphere towards the front edge of the retina and leaves a small opening on the nasal (nose-facing) side for the optic disc, where the optic nerve exits. This is the same mesh we will reuse when completing the eye.
 
 <InteractiveViewer>
-  <div slot="preview"><RetinaSurface stage="dome" client:visible /></div>
+  <div slot="preview"><RetinaSurface stage="mesh" client:visible /></div>
   <div slot="code"><SourceFiles files={retinaSources.surface} /></div>
 </InteractiveViewer>
 
@@ -69,6 +69,11 @@ const material = new THREE.MeshStandardMaterial({
 });
 ```
 
+<InteractiveViewer>
+  <div slot="preview"><RetinaSurface stage="material" client:visible /></div>
+  <div slot="code"><SourceFiles files={retinaSources.surface} /></div>
+</InteractiveViewer>
+
 To form the pit, we move the inner surface outwards towards the RPE while keeping the outer boundary fixed. A Gaussian confines the displacement near the centre, after which we recompute the normals.
 
 ```ts
@@ -76,7 +81,12 @@ const innerRadius = CUP_RADIUS
   + PIT_DEPTH * Math.exp(-((distance / PIT_WIDTH) ** 2));
 ```
 
-Here, `distance` measures surface distance from the foveal axis. A magnified profile with equal scales on both axes reveals the pit without changing the eye geometry, while the GPU animates its formation by interpolating between precomputed starting and final positions and normals.
+Here, `distance` measures surface distance from the foveal axis. A magnified profile with equal scales on both axes reveals the subtle $0.10\ \text{mm}$ depression without distorting the eye geometry.
+
+<InteractiveViewer>
+  <div slot="preview"><RetinaSurface stage="fovea" client:visible /></div>
+  <div slot="code"><SourceFiles files={retinaSources.surface} /></div>
+</InteractiveViewer>
 
 For each vessel, we start with a curve in the x–y plane, project it onto the retinal surface and sweep a tube along the result:
 
@@ -89,10 +99,10 @@ const vessel = new THREE.Mesh(
 );
 ```
 
-A post-pass in `retinaAnatomy.ts` tapers each `TubeGeometry` towards its distal tip and embeds it into the inner surface, while a procedural capillary map carries the finer branches across the fundus. The optic nerve then follows the nasal opening and bends outside the sclera. Use the toggles below to inspect the foveal pit, vessels and optic nerve independently.
+A post-pass in `retinaAnatomy.ts` tapers each `TubeGeometry` towards its distal tip and embeds it into the inner surface, while a procedural capillary map carries the finer branches across the fundus. The optic nerve then follows the nasal opening and bends outside the sclera.
 
 <InteractiveViewer>
-  <div slot="preview"><RetinaSurface stage="landmarks" client:visible /></div>
+  <div slot="preview"><RetinaSurface stage="vessels" client:visible /></div>
   <div slot="code"><SourceFiles files={retinaSources.surface} /></div>
 </InteractiveViewer>
 
@@ -118,7 +128,7 @@ The inner-face normals point into the interior of the cup, while the outer-face 
 
 Anterior to the cup centre at $z = -7.6\ \text{mm}$, the coats stop following simple concentric radii: we taper them smoothly so the retina ends at a schematic **ora serrata** (the scalloped anterior rim of the light-sensitive retina), the choroid joins the posterior ciliary-body attachment, and the sclera reaches the limbus.
 
-The third construction step below adds the outer coats around the same retinal mesh in cutaway view. Toggle **Cutaway**, **Choroid**, **Sclera** and **Optic nerve** to inspect how the three shells share the nasal optic canal.
+The cutaway below shows all three coats and the optic nerve sliced in half around the nasal optic canal.
 
 <InteractiveViewer>
   <div slot="preview"><RetinaSurface stage="coats" client:visible /></div>
@@ -182,7 +192,7 @@ In the mosaic viewer below, the two equal-area patches show a denser, cone-only 
   <div slot="code"><SourceFiles files={retinaSources.mosaic} /></div>
 </InteractiveViewer>
 
-The cell types also differ in function: rods support very sensitive vision in dim conditions, while cones support daylight vision and colour discrimination. **S-, M- and L-cones** (short-, medium- and long-wavelength-sensitive) have broad, overlapping spectral sensitivities, quite unlike red, green and blue screen pixels in repeating triplets (Stockman & Sharpe, 2000). By default, gold identifies *cones as a group*, and toggling **Spectral classes (L/M/S)** colours the three cone types individually, revealing the sparse S-cone mosaic and the **S-cone-free central foveola**.
+The cell types also differ in function: rods support very sensitive vision in dim conditions, while cones support daylight vision and colour discrimination. **S-, M- and L-cones** (short-, medium- and long-wavelength-sensitive) have broad, overlapping spectral sensitivities, quite unlike red, green and blue screen pixels in repeating triplets (Stockman & Sharpe, 2000). The mosaic above colours the three cone classes individually by default, revealing the sparse S-cone distribution and the **S-cone-free central foveola**; toggling **Spectral classes (L/M/S)** off groups all cones in gold.
 
 ## Sampling: More detail is not always more information
 
