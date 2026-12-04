@@ -165,6 +165,7 @@ export function createLensScene(
 	// Focus the canvas to orbit without a pointer. Outside the canvas,
 	// arrow keys retain normal page scrolling.
 	renderer.domElement.tabIndex = 0;
+	renderer.domElement.setAttribute("role", "img");
 	renderer.domElement.setAttribute(
 		"aria-label",
 		lang === "es"
@@ -226,12 +227,16 @@ export function createLensScene(
 		invalidate();
 	}
 	reducedMotion.addEventListener("change", motionChanged);
+	function handleContextLost(event: Event) {
+		event.preventDefault();
+	}
 	function restoreEnvironment() {
 		environment.dispose();
 		environment = createEnvironment();
 		scene.environment = environment.texture;
 		invalidate();
 	}
+	renderer.domElement.addEventListener("webglcontextlost", handleContextLost);
 	renderer.domElement.addEventListener(
 		"webglcontextrestored",
 		restoreEnvironment,
@@ -332,6 +337,10 @@ export function createLensScene(
 			controls.removeEventListener("change", invalidate);
 			controls.removeEventListener("start", userInteraction);
 			reducedMotion.removeEventListener("change", motionChanged);
+			renderer.domElement.removeEventListener(
+				"webglcontextlost",
+				handleContextLost,
+			);
 			renderer.domElement.removeEventListener(
 				"webglcontextrestored",
 				restoreEnvironment,

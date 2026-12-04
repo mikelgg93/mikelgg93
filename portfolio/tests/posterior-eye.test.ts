@@ -1,10 +1,23 @@
 import { expect, test } from "bun:test";
 import * as THREE from "three";
 import { disposeThree } from "../src/components/eye/disposeThree";
-import { createAssemblyCornea } from "../src/components/eye/lens/anteriorEyeGeometry";
-import { ciliaryWallRadius } from "../src/components/eye/lens/anteriorSegmentProfile";
+import {
+	createAssemblyCornea,
+	createAssemblySclera,
+	createWallSection,
+} from "../src/components/eye/lens/anteriorEyeGeometry";
+import {
+	ciliaryInnerRadius,
+	ciliaryWallRadius,
+	scleralWallRadius,
+} from "../src/components/eye/lens/anteriorSegmentProfile";
 import { createRoundedLensGeometry } from "../src/components/eye/lens/lensConstruction";
 import { lensShape } from "../src/components/eye/lens/lensModel";
+import {
+	anteriorCoatRadius,
+	innerScleralRadius,
+	ORA_Z,
+} from "../src/components/eye/retina/globeProfile";
 import {
 	createPosteriorEye,
 	eyeCoats,
@@ -13,6 +26,8 @@ import {
 	biometry,
 	CANAL_ANGLE,
 	DISC_ANGLE,
+	innerRetinalRadius,
+	opticDiscDepth,
 	PIT_DEPTH,
 	RetinalVesselCurve,
 	retinalPoint,
@@ -115,9 +130,9 @@ test("inner and outer walls have opposite outward normals and the cut faces face
 		for (const [half, mesh] of (node.children as THREE.Mesh[]).entries()) {
 			const p = mesh.geometry.getAttribute("position"),
 				n = mesh.geometry.getAttribute("normal");
-			const rows = coat.key === "retina" ? 96 : 64,
+			const rows = 96,
 				sectors = half ? 64 : 128;
-			const count = (rows + 1) * (sectors + 1);
+			const count = (rows + 1) * (half ? sectors + 1 : sectors);
 			for (let side = 0; side < 2; side++) {
 				let total = 0,
 					countNormals = 0;
@@ -203,13 +218,18 @@ test("displayed biometry matches mesh endpoints, and the real pit leaves a posit
 });
 
 test("major vessel curves follow the pit-bearing surface and avoid the central avascular region", () => {
+	const cupCentre = new THREE.Vector3(0, 0, CUP_CENTRE_Z);
 	for (const path of vesselPaths()) {
 		const curve = new RetinalVesselCurve(path.points, path.radius + 0.008);
+		const surfaceCurve = new RetinalVesselCurve(path.points, 0);
 		for (let i = 0; i <= 100; i++) {
 			const p = curve.getPoint(i / 100),
-				surface = retinalPoint(p.x, p.y);
+				surface = surfaceCurve.getPoint(i / 100);
 			expect(p.toArray().every(Number.isFinite)).toBe(true);
-			expect(p.z - surface.z).toBeCloseTo(path.radius + 0.008, 10);
+			expect(p.distanceTo(surface)).toBeCloseTo(path.radius + 0.008, 10);
+			expect(p.distanceTo(cupCentre)).toBeLessThan(
+				surface.distanceTo(cupCentre),
+			);
 			expect(Math.hypot(p.x, p.y) - path.radius).toBeGreaterThan(0.65);
 		}
 	}
@@ -395,5 +415,139 @@ test("the anterior choroidal rim matches both edges of the schematic ciliary att
 	const outer = ciliaryWallRadius(-3.8);
 	expect(Math.min(...rim)).toBeCloseTo(outer - 0.15, 4);
 	expect(Math.max(...rim)).toBeCloseTo(outer, 4);
+	disposeThree(eye.group);
+});
+
+test("anterior inner retina decreases monotonically toward the ora serrata and retinalPoint guards out-of-disc inputs", () => {
+	let prev = anteriorCoatRadius("retina", 0, CUP_CENTRE_Z);
+	for (let i = 1; i <= 40; i++) {
+		const z = CUP_CENTRE_Z + ((ORA_Z - CUP_CENTRE_Z) * i) / 40;
+		const rRetinaInner = anteriorCoatRadius("retina", 0, z);
+		const rRetinaOuter = anteriorCoatRadius("retina", 1, z);
+		const rChoroidInner = anteriorCoatRadius("choroid", 0, z);
+		const rChoroidOuter = anteriorCoatRadius("choroid", 1, z);
+		const rScleraInner = anteriorCoatRadius("sclera", 0, z);
+		expect(rRetinaInner).toBeLessThan(prev);
+		expect(rRetinaInner).toBeLessThan(rRetinaOuter);
+		expect(rRetinaOuter).toBeCloseTo(rChoroidInner, 10);
+		expect(rChoroidOuter).toBeCloseTo(rScleraInner, 10);
+		prev = rRetinaInner;
+	}
+	for (const p of [retinalPoint(50, 50, 0.1), retinalPoint(NaN, Infinity, 0)])
+		expect(p.toArray().every(Number.isFinite)).toBe(true);
+});
+
+test("profile and anatomy helpers guard non-finite inputs and sclera interpolates smoothly by side", () => {
+	for (const bad of [NaN, Infinity, -Infinity]) {
+		expect(
+			Number.isFinite(innerRetinalRadius(new THREE.Vector3(0, 0, bad))),
+		).toBe(true);
+		expect(Number.isFinite(vesselTaper(bad))).toBe(true);
+		expect(Number.isFinite(opticDiscDepth(bad))).toBe(true);
+		expect(Number.isFinite(scleralWallRadius(bad))).toBe(true);
+		expect(Number.isFinite(scleralWallRadius(bad, true))).toBe(true);
+		expect(Number.isFinite(ciliaryInnerRadius(bad))).toBe(true);
+		expect(Number.isFinite(innerScleralRadius(bad))).toBe(true);
+		expect(Number.isFinite(anteriorCoatRadius("retina", bad, bad))).toBe(true);
+		expect(Number.isFinite(anteriorCoatRadius("sclera", bad, -5))).toBe(true);
+	}
+	for (const z of [-10, -7.6, -5, 0]) {
+		const inner = anteriorCoatRadius("sclera", 0, z);
+		const mid = anteriorCoatRadius("sclera", 0.5, z);
+		const outer = anteriorCoatRadius("sclera", 1, z);
+		expect(mid).toBeCloseTo((inner + outer) / 2, 10);
+		expect(outer).toBeGreaterThan(inner);
+	}
+});
+
+test("cutaway wall section caps share consistent outward +y normals", () => {
+	for (const lathe of [createAssemblySclera(), createAssemblyCornea()]) {
+		const section = createWallSection(lathe, new THREE.MeshBasicMaterial());
+		expect(section.children).toHaveLength(2);
+		for (const child of section.children as THREE.Mesh[]) {
+			const n = child.geometry.getAttribute("normal");
+			let positive = 0;
+			for (let i = 0; i < n.count; i++) {
+				if (n.getY(i) > 0.99) positive++;
+				expect(n.getY(i)).toBeGreaterThanOrEqual(-1e-6);
+			}
+			expect(positive).toBeGreaterThan(n.count - 3);
+		}
+		disposeThree(section);
+		lathe.dispose();
+	}
+});
+
+test("fundus, optic disc, and asymmetric vasculature use PBR materials and 12-segment tubes", () => {
+	const eye = createPosteriorEye();
+	const retina = eye.group.getObjectByName("retina")!.children[0] as THREE.Mesh<
+		THREE.BufferGeometry,
+		THREE.MeshPhysicalMaterial
+	>;
+	expect(retina.material).toBeInstanceOf(THREE.MeshPhysicalMaterial);
+	expect(retina.material.customProgramCacheKey()).toBe("retina-pigment-v4");
+
+	for (const [name, key] of [
+		["choroid", "choroid-coat-v1"],
+		["sclera", "scleral-collagen-v2"],
+		["optic-nerve", "optic-nerve-v1"],
+		["nerve-sheath", "nerve-sheath-v1"],
+	] as const) {
+		const mesh = eye.group.getObjectByName(name)!.children[0] as THREE.Mesh<
+			THREE.BufferGeometry,
+			THREE.MeshPhysicalMaterial
+		>;
+		expect(mesh.material).toBeInstanceOf(THREE.MeshPhysicalMaterial);
+		expect(mesh.material.customProgramCacheKey()).toBe(key);
+	}
+
+	const disc = eye.group.getObjectByName("optic-disc") as THREE.Mesh<
+		THREE.BufferGeometry,
+		THREE.MeshPhysicalMaterial
+	>;
+	expect(disc.geometry.boundingSphere).not.toBeNull();
+	expect(disc.material).toBeInstanceOf(THREE.MeshPhysicalMaterial);
+	expect(disc.material.customProgramCacheKey()).toBe("optic-disc-v2");
+
+	const vessels = eye.group.getObjectByName("retinal-vessels")!;
+	let tubeCount = 0;
+	let centralTrunkCount = 0;
+	let strokeCount = 0;
+	vessels.traverse((o) => {
+		if (!(o instanceof THREE.Mesh)) return;
+		if (o.geometry instanceof THREE.TubeGeometry) {
+			expect(o.material).toBeInstanceOf(THREE.MeshPhysicalMaterial);
+			const mat = o.material as THREE.MeshPhysicalMaterial;
+			expect(mat.customProgramCacheKey()).toMatch(/^retinal-vessel-/);
+			expect(typeof o.userData.parentFraction).toBe("number");
+			if (o.userData?.isCentralTrunk) {
+				centralTrunkCount++;
+				expect(o.name).toBe("central-retinal-trunk");
+				expect(o.userData.radialSegments).toBe(8);
+			} else {
+				tubeCount++;
+				expect(o.userData.radialSegments).toBe(12);
+			}
+		} else if (o.name === "vessel-stroke") {
+			strokeCount++;
+		}
+	});
+	const paths = vesselPaths();
+	expect(tubeCount).toBe(paths.length);
+	expect(centralTrunkCount).toBe(2);
+	expect(strokeCount).toBe(0);
+
+	// Superior and inferior arcades are not mirror images.
+	const supArt = paths[0]!;
+	const infArt = paths[2]!;
+	const mirrorDiff = supArt.points.reduce(
+		(max, p, idx) =>
+			Math.max(
+				max,
+				Math.hypot(p.x - infArt.points[idx]!.x, p.y + infArt.points[idx]!.y),
+			),
+		0,
+	);
+	expect(mirrorDiff).toBeGreaterThan(0.1);
 	disposeThree(eye.group);
 });

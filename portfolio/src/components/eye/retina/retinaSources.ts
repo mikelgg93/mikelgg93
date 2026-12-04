@@ -5,6 +5,7 @@ import profile from "./globeProfile.ts?raw";
 import ocularSurface from "./ocularSurface.ts?raw";
 import posterior from "./posteriorEye.ts?raw";
 import assembly from "./RetinaAssembly.tsx?raw";
+import choroidView from "./RetinaChoroid.tsx?raw";
 import layers from "./RetinaLayers.tsx?raw";
 import cells from "./RetinalCells.tsx?raw";
 import focusInset from "./RetinalFocusInset.tsx?raw";
@@ -44,6 +45,28 @@ const common3D = lensSources.assembly.filter((f) =>
 	].includes(f.path),
 );
 const styles = common3D.filter((f) => f.lang === "css");
+const surfaceLensDeps = lensSources.assembly.filter((f) =>
+	[
+		"eye/cornea/conic.ts",
+		"eye/lens/anteriorSegmentProfile.ts",
+		"eye/lens/lensConstruction.ts",
+	].includes(f.path),
+);
+const assemblyLensDeps = lensSources.assembly.filter((f) =>
+	[
+		"eye/lens/accommodationCycle.ts",
+		"eye/lens/FocusCue.tsx",
+		"eye/lens/anteriorEyeGeometry.ts",
+		"eye/lens/ciliaryApparatus.ts",
+		"eye/lens/ciliaryGeometry.ts",
+		"eye/lens/lensModel.ts",
+		"eye/lens/lensOptics.ts",
+		"eye/cornea/conic.ts",
+		"eye/lens/lensConstruction.ts",
+		"eye/lens/anteriorSegmentProfile.ts",
+		"eye/lens/lensMaterial.ts",
+	].includes(f.path),
+);
 const baseSources = {
 	surface: [
 		file("RetinaSurface.tsx", surface),
@@ -52,17 +75,24 @@ const baseSources = {
 		file("globeProfile.ts", profile),
 		file("retinaAnatomy.ts", anatomy),
 		...shared,
-		...lensSources.assembly.filter(
-			(f) =>
-				!f.path.endsWith("LensAssembly.tsx") &&
-				!simulationSources.some((s) => s.path === f.path),
-		),
+		...common3D,
+		...surfaceLensDeps,
 	],
 	layers: [
 		file("RetinalCells.tsx", cells),
 		file("RetinaLayers.tsx", layers),
 		...shared,
 		...styles,
+	],
+	choroid: [
+		file("RetinaChoroid.tsx", choroidView),
+		file("choroidPatch.ts", choroid),
+		file("retinaAnatomy.ts", anatomy),
+		...lensSources.assembly.filter(
+			(f) => f.path === "eye/lens/lensConstruction.ts",
+		),
+		...shared,
+		...common3D,
 	],
 	mosaic: [file("RetinaMosaic.tsx", mosaic), ...shared, ...common3D],
 	sampling: [file("RetinaSampling.tsx", sampling), ...shared, ...styles],
@@ -81,15 +111,8 @@ const baseSources = {
 		file("globeProfile.ts", profile),
 		file("retinaAnatomy.ts", anatomy),
 		...shared,
-		...lensSources.assembly.filter(
-			(f) =>
-				![
-					...simulationSources.map((file) => file.path),
-					"eye/lens/LensAssembly.tsx",
-					"eye/lens/intraocularLens.ts",
-					"eye/lens/LensViews.tsx",
-				].includes(f.path),
-		),
+		...common3D,
+		...assemblyLensDeps,
 	],
 };
 

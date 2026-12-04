@@ -30,4 +30,10 @@ test("rays continue through focus to the receiving reference with the expected f
 		expect(rayHeight(2, model.focusZ, model)).toBe(0);
 	expect(rayHeight(2, far.retinalZ, far)).toBeCloseTo(0.2, 10);
 	expect(rayHeight(2, near.retinalZ, near)).toBeCloseTo(-0.2, 10);
+	for (const bad of [NaN, Infinity, -Infinity]) {
+		expect(rayHeight(bad, far.retinalZ, far)).toBe(0);
+		expect(rayHeight(2, bad, far)).toBe(0);
+	}
+	const degenerate = { ...far, focusZ: far.principalZ };
+	expect(rayHeight(2, far.retinalZ, degenerate)).toBe(0);
 });

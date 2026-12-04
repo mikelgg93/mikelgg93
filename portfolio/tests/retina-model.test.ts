@@ -29,9 +29,15 @@ test("retinal cup stays spherical at completion and reuses finite mesh buffers t
 			expect(Math.hypot(x, y, z - CUP_CENTRE_Z)).toBeCloseTo(CUP_RADIUS, 10);
 		}
 	expect(cupPoint(0, 0, 1)[2]).toBeCloseTo(-18.4, 10);
+	for (const badAngle of [NaN, Infinity, -Infinity]) {
+		const pt = cupPoint(0.5, badAngle, 1);
+		expect(pt.every(Number.isFinite)).toBe(true);
+		expect(pt[0]).toBeCloseTo(cupPoint(0.5, 0, 1)[0], 10);
+		expect(pt[1]).toBeCloseTo(cupPoint(0.5, 0, 1)[1], 10);
+	}
 	geometry.dispose();
 });
-test("layer profiles never cross, and foveal centre retains the outer bands", () => {
+test("layer profiles never cross, foveal centre retains outer bands, and parafoveal rim thickens", () => {
 	for (const pit of [false, true])
 		for (const separated of [false, true])
 			for (let i = 0; i <= 100; i++) {
@@ -48,6 +54,18 @@ test("layer profiles never cross, and foveal centre retains the outer bands", ()
 	for (let i = 0; i < 4; i++)
 		expect(centre[i]!.top).toBeCloseTo(centre[i]!.bottom, 10);
 	expect(centre[5]!.bottom - centre[5]!.top).toBeGreaterThan(0);
+	const rim = layerBounds(0.55, true, false);
+	const periphery = layerBounds(1, true, false);
+	for (let i = 0; i < 4; i++)
+		expect(rim[i]!.bottom - rim[i]!.top).toBeGreaterThan(
+			periphery[i]!.bottom - periphery[i]!.top,
+		);
+	for (const bad of [NaN, Infinity, -Infinity]) {
+		const bands = layerBounds(bad, true, false);
+		expect(
+			bands.every((b) => Number.isFinite(b.top) && Number.isFinite(b.bottom)),
+		).toBe(true);
+	}
 });
 test("alias alternative agrees at every receptor location including half-sample phase correction", () => {
 	for (const count of [8, 16, 24, 32])
@@ -117,12 +135,35 @@ test("cup has no collapsed pole triangles and normals face its receiving surface
 	geometry.dispose();
 });
 
-test("Nyquist samples depend on phase and all exposed half-cycle steps match their aliases", () => {
+test("Nyquist samples depend on phase, DC fold is distinguished, and all exposed half-cycle steps match their aliases", () => {
 	const boundary = samplingModel(8, 16, 0);
+	expect(boundary.phaseNull).toBe(true);
+	expect(boundary.dcFold).toBe(false);
+	expect(Math.abs(boundary.alias)).toBe(boundary.nyquist);
+	expect(boundary.foldedFrequency).toBe(8);
 	expect(boundary.samples.every((s) => Math.abs(s.value - 0.5) < 1e-12)).toBe(
 		true,
 	);
+	for (const x of [0, 0.13, 0.25, 0.5, 0.87, 1])
+		expect(boundary.alternative(x)).toBe(0.5);
+
+	const dc = samplingModel(16, 16, 0);
+	expect(dc.dcFold).toBe(true);
+	expect(dc.phaseNull).toBe(false);
+	expect(dc.foldedFrequency).toBe(0);
+
+	const aliasedNull = samplingModel(24, 16, 0);
+	expect(aliasedNull.phaseNull).toBe(true);
+	expect(aliasedNull.dcFold).toBe(false);
+	expect(Math.abs(aliasedNull.alias)).toBe(8);
+	expect(aliasedNull.foldedFrequency).toBe(8);
+	for (const x of [0, 0.25, 0.5, 0.75, 1])
+		expect(aliasedNull.alternative(x)).toBe(0.5);
+
 	const shifted = samplingModel(8, 16, Math.PI / 2);
+	expect(shifted.phaseNull).toBe(false);
+	expect(shifted.dcFold).toBe(false);
+	expect(Math.abs(shifted.alias)).toBe(shifted.nyquist);
 	expect(
 		Math.max(...shifted.samples.map((s) => s.value)) -
 			Math.min(...shifted.samples.map((s) => s.value)),

@@ -43,7 +43,8 @@ test("outer vessels follow scleral visibility and section clipping without reall
 		overlay.traverse((o) => {
 			if (o instanceof THREE.Mesh) {
 				expect(buffers.has(o.geometry)).toBe(true);
-				expect(o.material.clippingPlanes?.length ?? 0).toBe(section ? 1 : 0);
+				expect(o.material.clippingPlanes).toHaveLength(1);
+				expect(o.material.clippingPlanes![0]!.constant).toBe(section ? 0 : 1e4);
 			}
 		});
 	}
