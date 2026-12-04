@@ -25,7 +25,7 @@ En las partes anteriores dimos forma a la [córnea](/es/blog/webgl-eye-01-cornea
 
 Ahí entra la **retina**, una lámina curva de tejido neural que recubre la parte posterior del ojo. Pensarla como el sensor de una cámara es un buen punto de partida, siempre que recordemos que sus células hacen más que registrar una imagen: empiezan a procesar la información visual antes de que las señales abandonen el ojo.
 
-Seguiremos el mismo camino de las entregas anteriores: empezaremos con una superficie sencilla, le daremos capas y añadiremos células repetidas hasta poder explorar qué ocurre cuando una imagen continua llega a un conjunto finito de fotorreceptores. A lo largo de este artículo construimos un **modelo visual esquemático**: las dimensiones, los colores y las animaciones buscan claridad anatómica, no biometría clínica ni una simulación biofísica.
+Seguiremos el mismo camino de las entregas anteriores: empezaremos con una superficie sencilla, le daremos capas y añadiremos células repetidas hasta poder explorar qué ocurre cuando una imagen continua llega a un conjunto finito de fotorreceptores.
 
 ## Primera aproximación: Una cúpula
 
@@ -133,39 +133,29 @@ Al cortar el modelo por la mitad se aprecia cómo encajan las tres cubiertas y l
   <div slot="code"><SourceFiles files={retinaSources.surface} lang="es" /></div>
 </InteractiveViewer>
 
-## Convertir la superficie en tejido
-
-Con la superficie situada, podemos preguntarnos cómo la atraviesa la luz. Llega desde el **vítreo**, el espacio gelatinoso detrás del cristalino, pero los conos y bastones de la retina vertebrada se encuentran hacia el lado externo, cerca del epitelio pigmentario de la retina (EPR). Por eso, la luz suele cruzar las capas neurales internas y acoplarse en los segmentos internos de los fotorreceptores antes de alcanzar sus segmentos externos fotosensibles.
-
-El EPR ayuda a mantener esos fotorreceptores absorbiendo luz parásita, participando en el ciclo visual y eliminando y reciclando el material que desprenden sus segmentos externos. Detrás se encuentra la coroides, vascularizada. Aunque trabajan estrechamente asociados, la retina neural y el epitelio pigmentario siguen siendo estructuras distintas (Kolb, *Simple Anatomy of the Retina*).
-
-En la sección retiniana siguiente, la pared se organiza en siete bandas legibles: los cuerpos celulares de fotorreceptores e interneuronas se sitúan en las **capas nucleares**, los cuerpos celulares de salida en la **capa de células ganglionares** y muchas conexiones sinápticas en las **capas plexiformes**. Agrupa las fibras nerviosas con las células ganglionares y omite ambas membranas limitantes como bandas separadas, aunque los iconos de la glía de Müller se extienden desde la superficie vítrea (**membrana limitante interna, ILM**) hasta el límite de uniones con los fotorreceptores (**membrana limitante externa, ELM**).
-
-<InteractiveViewer lang="es">
-  <div slot="preview"><RetinaLayers lang="es" client:visible /></div>
-  <div slot="code"><SourceFiles files={retinaSources.layers} lang="es" /></div>
-</InteractiveViewer>
-
-Dentro de las bandas situamos conos y bastones, bipolares, ganglionares, conexiones horizontales y amacrinas, y glía de Müller. La ruta resaltada sigue conos seleccionados hasta una vía bipolar–ganglionar: en la vista plana convergen varias entradas mientras las conexiones laterales se extienden a su alrededor (la convergencia y las conexiones varían con la región y el tipo celular; Kolb, *Simple Anatomy of the Retina*). Las flechas distinguen la dirección de la luz de la dirección general de la señal.
-
-Para inspeccionar la capa vascular situada detrás del EPR, el parche ampliado siguiente mira desde el lado retiniano: la lámina coriocapilar queda junto al EPR y la membrana de Bruch, respaldada por vasos menores y mayores que corresponden de forma esquemática a las capas de Sattler y Haller (Nickla y Wallman, 2010). La escena los construye con tubos vasculares sobre una superficie curva y una malla reticular repetida para la lámina capilar.
-
-Al cambiar a **Patrón coroideo visible** se entrevén esos vasos más profundos bajo una cubierta coloreada. El aspecto teselado describe cuándo se transparenta el patrón coroideo a través de los tejidos que lo recubren (una variación anatómica normal, no el aspecto por defecto de toda retina); aquí la transparencia actúa simplemente como recurso gráfico (Yan et al., 2015).
+Si ampliamos la capa vascular situada detrás del EPR, vemos la arquitectura de la coroides: la fina **coriocapilar** queda junto a la membrana de Bruch, respaldada por los vasos medianos y grandes de las capas de Sattler y Haller (Nickla y Wallman, 2010). Al cambiar a **Patrón coroideo visible** aparece el aspecto teselado, una variación anatómica normal en la que los vasos coroideos profundos se transparentan a través de un EPR poco pigmentado (Yan et al., 2015).
 
 <InteractiveViewer lang="es">
   <div slot="preview"><RetinaChoroid lang="es" client:visible /></div>
   <div slot="code"><SourceFiles files={retinaSources.choroid} lang="es" /></div>
 </InteractiveViewer>
 
-## Una depresión con propósito: La fóvea
+## Convertir la superficie en tejido
 
-En la sección retiniana anterior, al activar **Mostrar fóvea**, las capas internas se adelgazan hacia el centro mientras permanecen las externas. Esto representa cómo, en una fóvea típica, el tejido interno se desplaza lateralmente y los conos centrales, densamente empaquetados, se estrechan y alargan. La región central carece de vasos retinianos, pero su retina externa recibe aporte de la coroides: «avascular» no significa sin suministro de sangre. La depresión, la especialización de los conos y la distribución vascular forman una región óptica especializada, no un agujero en la retina (Provis et al., 2013).
+Con la superficie situada, podemos preguntarnos cómo la atraviesa la luz. Llega desde el **vítreo**, el espacio gelatinoso detrás del cristalino, pero los conos y bastones de la retina vertebrada se encuentran hacia el lado externo, cerca del epitelio pigmentario de la retina (EPR). Por eso, la luz suele cruzar las capas neurales internas y acoplarse en los segmentos internos de los fotorreceptores antes de alcanzar sus segmentos externos fotosensibles.
 
-Exageramos las dimensiones verticales para mostrar esa organización y resaltamos un cono central cuyo largo axón (parte de la **capa de fibras de Henle**) se extiende lateralmente hasta una vía bipolar–ganglionar desplazada. A diferencia del ejemplo convergente de la vista plana, aquí seleccionamos una sola entrada central. Tampoco conviene interpretar la profundidad de la fosita como una medida de agudeza visual, porque los conos centrales pueden especializarse incluso sin una depresión convencional.
+El EPR ayuda a mantener esos fotorreceptores absorbiendo luz parásita, participando en el ciclo visual y eliminando y reciclando el material que desprenden sus segmentos externos. Detrás se encuentra la coroides, vascularizada. Aunque trabajan estrechamente asociados, la retina neural y el epitelio pigmentario siguen siendo estructuras distintas (Kolb, *Simple Anatomy of the Retina*).
 
-Podemos observar ese contorno en un ojo vivo mediante **tomografía de coherencia óptica (OCT)**, un corte transversal obtenido con luz en lugar de ultrasonidos, que usa interferometría de baja coherencia para resolver en profundidad la luz retrodispersada (Huang et al., 1991). La fóvea suele reconocerse con claridad en un corte B-scan, aunque sus bandas claras y oscuras reflejan la dispersión del tejido y el sistema de imagen, no láminas anatómicas coloreadas. Interpretarlas exige relacionarlas con la anatomía, como hicieron Spaide y Curcio (2011) al estudiar las bandas externas y las estructuras de los fotorreceptores.
+La sección siguiente muestra la pared retiniana atravesando la fóvea en siete bandas legibles: los cuerpos celulares de fotorreceptores e interneuronas se sitúan en las **capas nucleares**, los cuerpos de salida en la **capa de células ganglionares** y las conexiones sinápticas en las **capas plexiformes**. Hacia el centro, las capas internas se adelgazan y se desplazan lateralmente mientras los conos centrales, estrechos y alargados, envían sus largos axones (la **capa de fibras de Henle**) hacia células bipolares y ganglionares desplazadas. Como la retina externa recibe aporte de la coroides, este centro sin vasos retinianos sigue perfectamente irrigado (Provis et al., 2013).
 
-Nuestro esquema, en cambio, es un dibujo anatómico, **no una OCT simulada**: los colores identifican compartimentos y el brillo no representa reflectividad en OCT.
+<InteractiveViewer lang="es">
+  <div slot="preview"><RetinaLayers lang="es" client:visible /></div>
+  <div slot="code"><SourceFiles files={retinaSources.layers} lang="es" /></div>
+</InteractiveViewer>
+
+Dentro de las bandas situamos conos y bastones, bipolares, ganglionares, conexiones horizontales y amacrinas, y glía de Müller extendiéndose entre la **membrana limitante interna (ILM)** y la **membrana limitante externa (ELM)** (Kolb, *Simple Anatomy of the Retina*). Las flechas distinguen la dirección de la luz de la dirección general de la señal.
+
+En un ojo vivo podemos observar este contorno foveal en profundidad mediante **tomografía de coherencia óptica (OCT)**, un corte transversal obtenido con luz en lugar de ultrasonidos mediante interferometría de baja coherencia (Huang et al., 1991). Aunque un corte B-scan muestra con claridad la silueta de la fóvea, sus bandas claras y oscuras reflejan la dispersión del tejido y no láminas anatómicas coloreadas (Spaide y Curcio, 2011).
 
 ## Ampliar un parche receptor: Conos y bastones
 
@@ -255,9 +245,7 @@ Las referencias siguen la construcción anterior: mácula oscura, depresión fov
   <div slot="code"><SourceFiles files={retinaSources.assembly} lang="es" /></div>
 </InteractiveViewer>
 
-Puedes recorrer el conjunto con **Retina**, que muestra las referencias numeradas, **Sección**, que descubre las capas y el segmento anterior, u **Ojo completo**, que permite ver la salida del nervio. Al enfocar un objeto cercano, el sistema visual activa la **tríada de cerca**: acomodación del cristalino, convergencia binocular (omitida en esta vista de un solo ojo) y constricción pupilar de cerca (miosis) de origen cortical, distinta del reflejo fotomotor subcortical mediado por ipRGCs, que aumenta la profundidad de foco y reduce el disco de desenfoque retiniano. Aquí la acomodación y la miosis de cerca se animan juntas con la construcción de la Parte III y una **ganancia acomodativa en estado estacionario de `0.88`** (que deja un retardo hipermetrópico de unos $0,7\ \text{D}$ de cerca, visible incluso en pausa o con movimiento reducido); en esta animación el cristalino escala alrededor de $z = 0$, desplazando su polo posterior algo más que el anterior, mientras que la acomodación fisiológica desplaza sobre todo su cara anterior.
-
-Al activar **Enfoque de ojo reducido** añadimos una aproximación independiente de una sola superficie de $60\ \text{D}$ (dioptrías), situando su diafragma de apertura en el plano principal equivalente (marcado por un aro violeta, una simplificación esquemática) y trazando rayos rectos dorados junto con un cono de enfoque volumétrico translúcido y un disco de desenfoque foveal proyectado en el vítreo, sin calcular refracción por las superficies dibujadas. El recuadro ampliado sigue esos rayos a través del foco hasta un plano de referencia situado $0,05\ \text{mm}$ por delante del EPR, que ilustra el lado de los fotorreceptores, y muestra el desplazamiento axial con signo y la **huella geométrica de desenfoque**. El mejor foco real siempre sigue siendo finito por la difracción, las aberraciones oculares y la dispersión.
+Alterna entre **Sección**, que descubre las capas internas y el segmento anterior, u **Ojo completo**, para ver la esclerótica y la salida del nervio óptico. Al enfocar un objeto cercano, el sistema visual activa la **tríada de cerca**: acomodación del cristalino, convergencia binocular (omitida en esta vista de un solo ojo) y constricción pupilar de cerca (miosis) de origen cortical, distinta del reflejo fotomotor subcortical mediado por ipRGCs. Aquí la acomodación y la miosis de cerca se animan juntas con la construcción de la Parte III y una **ganancia acomodativa en estado estacionario de `0.88`**.
 
 El montaje confirma el orden de las cubiertas, la salida nasal del nervio y la continuidad geométrica entre superficies vecinas, manteniendo el EPR como límite, la coroides como una banda agrupada y el nervio como un tramo corto sin lámina cribosa ni axones individuales. El diagrama de capas y el mosaico siguen siendo vistas ampliadas independientes, separando el detalle celular de la escala milimétrica del ojo.
 

@@ -1,17 +1,16 @@
-import ParameterControl, { useInitialParameters } from "../ParameterControl";
 import "../lens/lens.css";
 import "./retina.css";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { useViewerDebug } from "../useViewerDebug";
 import RetinalCells from "./RetinalCells";
 import { layerBounds, retinalLayers } from "./retinaModel";
 
 export default function RetinaLayers({ lang = "en" }: { lang?: "en" | "es" }) {
 	const es = lang === "es",
-		[pit, setPit] = useState(false),
+		pit = true,
 		uid = useId().replace(/:/g, "");
 	const root = useViewerDebug({
-		model: "Grouped retinal layers; illustrative drawing units",
+		model: "Grouped retinal layers with foveal pit; illustrative drawing units",
 		fovea: pit,
 		centralBands: layerBounds(0, pit, false),
 	});
@@ -28,13 +27,6 @@ export default function RetinaLayers({ lang = "en" }: { lang?: "en" | "es" }) {
 			.reverse()
 			.map((s) => `L${s.px},${s.bands[index]!.bottom + 40}`)
 			.join(" ")} Z`;
-	const defaults = useInitialParameters(
-		{ pit },
-		(initial) => {
-			setPit(initial.pit);
-		},
-		root,
-	);
 	const layerPatterns: (string | null)[] = [
 		`${uid}-nfl`,
 		`${uid}-ipl`,
@@ -49,33 +41,15 @@ export default function RetinaLayers({ lang = "en" }: { lang?: "en" | "es" }) {
 		<div ref={root} className="lens-demo retina-demo">
 			<div className="lens-heading">
 				<strong>
-					{es ? "Una sección, varias tareas" : "One section, several jobs"}
+					{es
+						? "Capas de la retina y depresión foveal"
+						: "Retinal layers and foveal pit"}
 				</strong>
 				<span className="lens-muted">
 					{es
 						? "Bandas agrupadas · sin escala"
 						: "Grouped bands · not to scale"}
 				</span>
-			</div>
-			<div className="lens-controls">
-				<div className="lens-buttons">
-					<ParameterControl
-						hideReset
-						value={pit}
-						initial={defaults.pit}
-						onReset={setPit}
-						label="foveal pit view"
-						lang={lang}
-					>
-						<button
-							type="button"
-							aria-pressed={pit}
-							onClick={() => setPit(!pit)}
-						>
-							{es ? "Mostrar fóvea" : "Show fovea"}
-						</button>
-					</ParameterControl>
-				</div>
 			</div>
 			<svg
 				className="retina-figure"

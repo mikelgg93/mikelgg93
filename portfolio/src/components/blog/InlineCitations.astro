@@ -1,0 +1,584 @@
+<script>
+  interface ParsedRef {
+    index: number;
+    id: string;
+    authors: string;
+    year: string;
+    title: string;
+    url: string;
+    hostname: string;
+    venue: string;
+    tokens: string[];
+  }
+
+  function normalizeText(value: string): string {
+    return value
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+  }
+
+  function parseReferenceList(body: Element): { heading: Element; refs: ParsedRef[] } | null {
+    const headings = Array.from(body.querySelectorAll("h2, h3"));
+    const heading = headings.find((h) => {
+      const txt = normalizeText(h.textContent || "").trim();
+      return txt.startsWith("references") || txt.startsWith("referencias");
+    });
+    if (!heading) return null;
+    let sibling = heading.nextElementSibling;
+    while (sibling && sibling.tagName !== "OL" && sibling.tagName !== "UL") {
+      sibling = sibling.nextElementSibling;
+    }
+    if (!sibling) return null;
+
+    const items = Array.from(sibling.querySelectorAll(":scope > li"));
+    if (items.length === 0) return null;
+
+    sibling.classList.add("inline-ref-list");
+    const refs: ParsedRef[] = [];
+
+    items.forEach((li, idx) => {
+      const num = idx + 1;
+      const id = `ref-${num}`;
+      li.id = id;
+      li.classList.add("inline-ref-item");
+
+      const link = li.querySelector<HTMLAnchorElement>("a[href]");
+      const strong = li.querySelector("strong");
+      const em = li.querySelector("em");
+
+      const fullText = (li.textContent || "").trim();
+      const authorsRaw = (strong?.textContent || "").replace(/\.$/, "").trim();
+      const yearMatch = authorsRaw.match(/\b(19|20)\d{2}\b/) || fullText.match(/\b(19|20)\d{2}\b/);
+      const year = yearMatch ? yearMatch[0] : "";
+      const authors = authorsRaw
+        .replace(/\(\s*(19|20)\d{2}[a-z]?\s*\)/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      const title = (link?.textContent || em?.textContent || fullText).trim();
+      const url = link?.getAttribute("href") || `#${id}`;
+      let hostname = "";
+      if (url.startsWith("http")) {
+        try {
+          hostname = new URL(url).hostname.replace(/^www\./, "");
+        } catch {
+          hostname = "";
+        }
+      }
+
+      // Extract trailing venue text after the link/title
+      let venue = "";
+      if (title && fullText.includes(title)) {
+        venue = fullText
+          .slice(fullText.indexOf(title) + title.length)
+          .replace(/^[\s.,;:)]+/, "")
+          .trim();
+      }
+
+      // Build searchable tokens (surnames + key title words)
+      const authorNorm = normalizeText(authors || fullText.slice(0, 60));
+      const rawWords = authorNorm
+        .replace(/[^a-z0-9\s-]/g, " ")
+        .split(/\s+/)
+        .filter((w) => w.length >= 3 && !["and", "the", "for", "van", "der", "del", "las", "los"].includes(w));
+      const titleWords = normalizeText(title)
+        .replace(/[^a-z0-9\s-]/g, " ")
+        .split(/\s+/)
+        .filter((w) => w.length >= 4);
+
+      refs.push({
+        index: num,
+        id,
+        authors: authors || title,
+        year,
+        title,
+        url,
+        hostname,
+        venue,
+        tokens: Array.from(new Set([...rawWords.slice(0, 6), ...titleWords.slice(0, 5)])),
+      });
+    });
+
+    return { heading, refs };
+  }
+
+  function matchSegmentToRefs(segment: string, refs: ParsedRef[]): ParsedRef[] {
+    const norm = normalizeText(segment);
+    const years = Array.from(norm.matchAll(/\b(19|20)\d{2}\b/g)).map((m) => m[0]);
+
+    // Case 1: explicit year(s) in citation segment (e.g. "Atchison et al., 2004, 2005")
+    if (years.length > 0) {
+      const matched: ParsedRef[] = [];
+      for (const yr of years) {
+        const candidates = refs.filter((r) => r.year === yr);
+        const hit = candidates.find((r) => {
+          const surname = normalizeText(r.authors).split(/[\s,]+/)[0] || "";
+          return surname.length >= 3 && norm.includes(surname);
+        });
+        if (hit && !matched.includes(hit)) matched.push(hit);
+      }
+      if (matched.length > 0) return matched;
+    }
+
+    // Case 2: book/web reference without year (e.g. "Kolb, Simple Anatomy of the Retina", "Webvision, ...")
+    for (const r of refs) {
+      const firstToken = normalizeText(r.authors).split(/[\s,]+/)[0] || "";
+      if (firstToken.length >= 4 && norm.includes(firstToken)) {
+        const titleHit = r.tokens.some((t) => t !== firstToken && t.length >= 5 && norm.includes(t));
+        if (titleHit || !r.year) return [r];
+      }
+    }
+    return [];
+  }
+
+  function buildCitationChip(rawLabel: string, matched: ParsedRef[], es: boolean): HTMLSpanElement {
+    const wrapper = document.createElement("span");
+    wrapper.className = "ic-root";
+    wrapper.dataset.icIndex = "0";
+
+    const cleanShort = (() => {
+      const first = matched[0]!;
+      const lead = first.authors.split(",")[0]?.trim() || first.hostname || `[${first.index}]`;
+      const base = first.year ? `${lead}, ${first.year}` : lead;
+      return matched.length > 1 ? `${base} +${matched.length - 1}` : base;
+    })();
+
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "ic-badge";
+    trigger.textContent = cleanShort;
+    trigger.setAttribute("aria-label", `${es ? "Fuente" : "Source"}: ${rawLabel}`);
+    trigger.setAttribute("aria-expanded", "false");
+
+    const card = document.createElement("span");
+    card.className = "ic-card";
+    card.setAttribute("role", "dialog");
+    card.setAttribute("aria-label", es ? "Referencias citadas" : "Cited references");
+
+    let current = 0;
+
+    const renderCard = () => {
+      const ref = matched[current]!;
+      card.innerHTML = "";
+
+      if (matched.length > 1) {
+        const header = document.createElement("span");
+        header.className = "ic-header";
+
+        const nav = document.createElement("span");
+        nav.className = "ic-nav";
+
+        const prev = document.createElement("button");
+        prev.type = "button";
+        prev.className = "ic-nav-btn";
+        prev.textContent = "←";
+        prev.setAttribute("aria-label", es ? "Fuente anterior" : "Previous source");
+        prev.addEventListener("click", (e) => {
+          e.stopPropagation();
+          current = (current - 1 + matched.length) % matched.length;
+          renderCard();
+        });
+
+        const next = document.createElement("button");
+        next.type = "button";
+        next.className = "ic-nav-btn";
+        next.textContent = "→";
+        next.setAttribute("aria-label", es ? "Fuente siguiente" : "Next source");
+        next.addEventListener("click", (e) => {
+          e.stopPropagation();
+          current = (current + 1) % matched.length;
+          renderCard();
+        });
+
+        const counter = document.createElement("span");
+        counter.className = "ic-counter";
+        counter.textContent = `${current + 1} / ${matched.length}`;
+
+        nav.append(prev, next);
+        header.append(nav, counter);
+        card.append(header);
+      }
+
+      const body = document.createElement("span");
+      body.className = "ic-body";
+
+      const titleEl = document.createElement("span");
+      titleEl.className = "ic-title";
+      titleEl.textContent = ref.title;
+
+      const metaEl = document.createElement("span");
+      metaEl.className = "ic-meta";
+      metaEl.textContent = [ref.authors, ref.year].filter(Boolean).join(" · ");
+
+      body.append(titleEl, metaEl);
+
+      if (ref.venue) {
+        const venueEl = document.createElement("span");
+        venueEl.className = "ic-venue";
+        venueEl.textContent = ref.venue;
+        body.append(venueEl);
+      }
+
+      const footer = document.createElement("span");
+      footer.className = "ic-footer";
+
+      if (ref.url.startsWith("http")) {
+        const ext = document.createElement("a");
+        ext.className = "ic-link";
+        ext.href = ref.url;
+        ext.target = "_blank";
+        ext.rel = "noopener noreferrer";
+        ext.textContent = `${ref.hostname || (es ? "Abrir fuente" : "Open source")} ↗`;
+        footer.append(ext);
+      }
+
+      const jump = document.createElement("a");
+      jump.className = "ic-jump";
+      jump.href = `#${ref.id}`;
+      jump.textContent = `[${ref.index}]`;
+      jump.title = es ? "Ir a la referencia" : "Jump to reference";
+      footer.append(jump);
+
+      body.append(footer);
+      card.append(body);
+    };
+
+    renderCard();
+
+    const setOpen = (open: boolean) => {
+      wrapper.classList.toggle("is-open", open);
+      trigger.setAttribute("aria-expanded", String(open));
+    };
+
+    let closeTimer: ReturnType<typeof setTimeout> | null = null;
+    const cancelClose = () => {
+      if (closeTimer) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+    };
+    const scheduleClose = () => {
+      cancelClose();
+      closeTimer = setTimeout(() => setOpen(false), 140);
+    };
+
+    wrapper.addEventListener("mouseenter", () => {
+      cancelClose();
+      setOpen(true);
+    });
+    wrapper.addEventListener("mouseleave", scheduleClose);
+    wrapper.addEventListener("focusin", () => {
+      cancelClose();
+      setOpen(true);
+    });
+    wrapper.addEventListener("focusout", (e) => {
+      if (!wrapper.contains(e.relatedTarget as Node | null)) {
+        setOpen(false);
+      }
+    });
+    trigger.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const next = !wrapper.classList.contains("is-open");
+      document.querySelectorAll(".ic-root.is-open").forEach((el) => {
+        if (el !== wrapper) el.classList.remove("is-open");
+      });
+      setOpen(next);
+    });
+
+    wrapper.append(trigger, card);
+    return wrapper;
+  }
+
+  function enhanceInlineCitations() {
+    const body = document.querySelector("[data-article-body]");
+    if (!body || body.getAttribute("data-citations-enhanced") === "true") return;
+
+    const parsed = parseReferenceList(body);
+    if (!parsed) return;
+    const { heading, refs } = parsed;
+    const es = document.documentElement.lang === "es";
+    body.setAttribute("data-citations-enhanced", "true");
+
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const parent = node.parentElement;
+        if (!parent) return NodeFilter.FILTER_REJECT;
+        if (
+          parent.closest(
+            "code, pre, a, script, style, .katex, .interactive-viewer, .ic-root, .inline-ref-list, h1, h2, h3, h4",
+          )
+        ) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        // Only process text nodes that appear BEFORE the References heading
+        if (heading.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        const text = node.nodeValue || "";
+        return text.includes("(") && text.includes(")")
+          ? NodeFilter.FILTER_ACCEPT
+          : NodeFilter.FILTER_SKIP;
+      },
+    });
+
+    const textNodes: Text[] = [];
+    let current = walker.nextNode();
+    while (current) {
+      textNodes.push(current as Text);
+      current = walker.nextNode();
+    }
+
+    const parenRe = /\(([^()]{4,180})\)/g;
+    for (const node of textNodes) {
+      const text = node.nodeValue || "";
+      parenRe.lastIndex = 0;
+      const frag = document.createDocumentFragment();
+      let lastIdx = 0;
+      let replaced = false;
+
+      let match = parenRe.exec(text);
+      while (match) {
+        const inner = match[1]!;
+        const segments = inner.split(";").map((s) => s.trim());
+        const matchedRefs: ParsedRef[] = [];
+        for (const seg of segments) {
+          for (const ref of matchSegmentToRefs(seg, refs)) {
+            if (!matchedRefs.includes(ref)) matchedRefs.push(ref);
+          }
+        }
+        // Only transform if this parenthetical is genuinely a citation (not prose with a random year)
+        const looksLikeCitation =
+          matchedRefs.length > 0 &&
+          segments.every(
+            (s) =>
+              matchSegmentToRefs(s, refs).length > 0 ||
+              s.length < 36,
+          );
+
+        if (looksLikeCitation) {
+          if (match.index > lastIdx) {
+            frag.append(document.createTextNode(text.slice(lastIdx, match.index)));
+          }
+          frag.append(buildCitationChip(inner, matchedRefs, es));
+          lastIdx = match.index + match[0].length;
+          replaced = true;
+        }
+        match = parenRe.exec(text);
+      }
+
+      if (replaced) {
+        if (lastIdx < text.length) {
+          frag.append(document.createTextNode(text.slice(lastIdx)));
+        }
+        node.parentNode?.replaceChild(frag, node);
+      }
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    if (!(e.target as Element)?.closest?.(".ic-root")) {
+      document.querySelectorAll(".ic-root.is-open").forEach((el) => el.classList.remove("is-open"));
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      document.querySelectorAll(".ic-root.is-open").forEach((el) => el.classList.remove("is-open"));
+    }
+  });
+  document.addEventListener("astro:page-load", enhanceInlineCitations);
+</script>
+
+<style is:global>
+  .ic-root {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    vertical-align: baseline;
+    margin-inline: 0.14em;
+  }
+
+  .ic-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.08rem 0.5rem;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in oklch, var(--border) 85%, transparent);
+    background: var(--secondary, color-mix(in oklch, var(--muted) 75%, transparent));
+    color: var(--secondary-foreground, var(--muted-foreground));
+    font-family: var(--font-sans, inherit);
+    font-size: 0.74em;
+    font-weight: 500;
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    white-space: nowrap;
+  }
+
+  .ic-badge:hover,
+  .ic-root.is-open .ic-badge {
+    background: color-mix(in oklch, var(--primary) 14%, var(--secondary, var(--muted)));
+    border-color: color-mix(in oklch, var(--primary) 42%, var(--border));
+    color: var(--foreground);
+  }
+
+  .ic-badge:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  .ic-card {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 0.45rem);
+    transform: translateX(-50%) translateY(4px);
+    width: min(21rem, 88vw);
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    border-radius: 0.65rem;
+    border: 1px solid var(--border);
+    background: var(--popover, var(--background));
+    color: var(--popover-foreground, var(--foreground));
+    box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.28), 0 4px 10px -4px rgb(0 0 0 / 0.14);
+    font-family: var(--font-sans, inherit);
+    font-style: normal;
+    font-weight: 400;
+    text-align: left;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 140ms ease, transform 140ms ease;
+    overflow: hidden;
+  }
+
+  .ic-root.is-open .ic-card {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .ic-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.65rem;
+    background: color-mix(in oklch, var(--muted) 65%, transparent);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.72rem;
+    color: var(--muted-foreground);
+  }
+
+  .ic-nav {
+    display: inline-flex;
+    gap: 0.25rem;
+  }
+
+  .ic-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 0.35rem;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    font-size: 0.78rem;
+  }
+
+  .ic-nav-btn:hover {
+    background: var(--background);
+    border-color: var(--border);
+    color: var(--foreground);
+  }
+
+  .ic-counter {
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+  }
+
+  .ic-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+    padding: 0.75rem 0.85rem;
+  }
+
+  .ic-title {
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--foreground);
+  }
+
+  .ic-meta {
+    font-size: 0.74rem;
+    color: var(--muted-foreground);
+    line-height: 1.35;
+  }
+
+  .ic-venue {
+    font-size: 0.72rem;
+    color: var(--muted-foreground);
+    opacity: 0.85;
+    line-height: 1.35;
+  }
+
+  .ic-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.35rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
+    font-size: 0.73rem;
+  }
+
+  .ic-link {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ic-link:hover {
+    text-decoration: underline;
+  }
+
+  .ic-jump {
+    color: var(--muted-foreground);
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.72rem;
+    flex-shrink: 0;
+  }
+
+  .ic-jump:hover {
+    color: var(--foreground);
+  }
+
+  .inline-ref-item {
+    scroll-margin-top: 6rem;
+    transition: background-color 300ms ease;
+    border-radius: 0.35rem;
+    padding-inline: 0.35rem;
+  }
+
+  .inline-ref-item:target {
+    background: color-mix(in oklch, var(--primary) 12%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ic-badge,
+    .ic-card,
+    .inline-ref-item {
+      transition: none;
+    }
+  }
+</style>

@@ -673,8 +673,10 @@ function createRetinaMaterial() {
 		envMapIntensity: 0.34,
 	});
 	const fundusTexture = createFundusVascularTexture();
+	const showCapillaries = { value: 1 };
 	let textureDisposed = false;
 	material.userData.fundusTexture = fundusTexture;
+	material.userData.showCapillaries = showCapillaries;
 	material.addEventListener("dispose", () => {
 		if (!textureDisposed) {
 			textureDisposed = true;
@@ -686,9 +688,11 @@ function createRetinaMaterial() {
 	const cupCentreZ = CUP_CENTRE_Z.toFixed(2);
 	material.onBeforeCompile = (shader) => {
 		shader.uniforms.uFundusMap = { value: fundusTexture };
+		shader.uniforms.uShowCapillaries = showCapillaries;
 		shader.vertexShader = injectWallVaryings(shader.vertexShader);
 		shader.fragmentShader = `
 			uniform sampler2D uFundusMap;
+			uniform float uShowCapillaries;
 			${GLSL_TISSUE_COMMON}
 			${shader.fragmentShader}`
 			.replace(
@@ -742,7 +746,7 @@ function createRetinaMaterial() {
 					vec4 vascSample = texture2D(uFundusMap, clamp(fundusUV, 0.0, 1.0));
 					float oraScallop = 0.28 * sin(tissuePhi() * 26.0 + 1.2 * mottleLow);
 					float oraBlend = smoothstep(${(ORA_Z - 2.3).toFixed(2)}, ${(ORA_Z - 0.15).toFixed(2)}, vTissuePos.z + oraScallop);
-					float capMask = posteriorCup * inBounds * smoothstep(0.48, 0.54, rho) * (1.0 - oraBlend);
+					float capMask = posteriorCup * inBounds * smoothstep(0.48, 0.54, rho) * (1.0 - oraBlend) * uShowCapillaries;
 					innerRgb = mix(innerRgb, vascSample.rgb, vascSample.a * capMask);
 					// Scalloped ora serrata transition into the dark pars plana ciliary epithelium (#6e4137).
 					vec3 parsPlanaRgb = vec3(0.1559, 0.0529, 0.0382) * (0.90 + 0.20 * mottleFbm);
@@ -1190,6 +1194,12 @@ export function createPosteriorEye({
 		});
 	for (const material of clippableMaterials)
 		material.clippingPlanes = cutPlanes;
+	const retinaMat = parts.get("retina")?.whole.material as
+		| THREE.MeshPhysicalMaterial
+		| undefined;
+	const showCapillaries = retinaMat?.userData.showCapillaries as
+		| { value: number }
+		| undefined;
 	return {
 		group,
 		update(
@@ -1198,6 +1208,7 @@ export function createPosteriorEye({
 			landmarks = true,
 		) {
 			vessels.visible = landmarks;
+			if (showCapillaries) showCapillaries.value = landmarks ? 1 : 0;
 			if (surface) surface.visible = visible.sclera;
 			cutPlane.constant = section ? 0 : 1e4;
 			for (const [key, item] of parts) {

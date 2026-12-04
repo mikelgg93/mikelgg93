@@ -25,7 +25,7 @@ We have shaped the [cornea](/blog/webgl-eye-01-cornea/), opened the [pupil](/blo
 
 That is the job of the **retina**, a curved sheet of neural tissue lining the back of the eye. Thinking of it as a camera sensor is a useful starting point, provided we remember that its cells do more than record an image: they begin processing visual information before the signals leave the eye.
 
-As before, we will start with one surface, then add layers and repeated cells until we can explore what happens when a continuous image reaches a finite collection of photoreceptors. Throughout this post, we are building a **schematic visual model**: dimensions, colours and animations are chosen for anatomical clarity, not as clinical biometry or a biophysical simulation.
+As before, we will start with one surface, then add layers and repeated cells until we can explore what happens when a continuous image reaches a finite collection of photoreceptors.
 
 ## First approximation: A dome
 
@@ -133,39 +133,29 @@ Slicing the model in half reveals how the three nested shells and the optic nerv
   <div slot="code"><SourceFiles files={retinaSources.surface} /></div>
 </InteractiveViewer>
 
-## Turn the surface into a tissue
-
-To turn this surface into tissue, we need to follow light arriving from the **vitreous**, the gel-filled space behind the lens. In the vertebrate retina, rods and cones sit towards the outer side near the retinal pigment epithelium (RPE), so light generally crosses the inner neural layers and couples into the photoreceptor inner segments before reaching their light-sensitive outer segments.
-
-The RPE supports these photoreceptors by absorbing stray light, participating in the visual cycle and clearing away and recycling shed outer-segment material, with the vascular choroid lying behind it. Although closely associated, the neural retina and pigment epithelium are distinct tissues (Kolb, *Simple Anatomy of the Retina*).
-
-In the retinal section below, the wall is mapped into seven readable bands: photoreceptor and interneuron cell bodies sit in the **nuclear layers**, output cell bodies sit in the **ganglion-cell layer**, and many synaptic connections lie in the **plexiform layers**. It groups the nerve-fibre and ganglion-cell layers together and omits both limiting membranes as separate bands, though the Müller-cell icons span from the vitreal surface (**inner limiting membrane, ILM**) to the junctional boundary with the photoreceptors (**external limiting membrane, ELM**).
-
-<InteractiveViewer>
-  <div slot="preview"><RetinaLayers client:visible /></div>
-  <div slot="code"><SourceFiles files={retinaSources.layers} /></div>
-</InteractiveViewer>
-
-Within the bands, icons locate rods and cones, bipolar and ganglion cells, lateral horizontal and amacrine connections, and supporting Müller cells. The highlighted route follows selected cones into one bipolar–ganglion pathway, with neighbouring inputs converging in the flat view and horizontal and amacrine connections spanning it laterally (convergence and connectivity vary by location and cell type; Kolb, *Simple Anatomy of the Retina*). Arrows distinguish incoming light from the overall direction of signalling.
-
-To inspect the vascular layer behind the RPE, the magnified patch below looks from the retinal side: the choriocapillaris lies beside the RPE and Bruch's membrane, backed by smaller and larger vessels corresponding schematically to Sattler's and Haller's layers (Nickla & Wallman, 2010). The scene builds them from vessel tubes on a curved surface and a repeated reticular mesh for the capillary sheet.
-
-Switching to **Visible choroidal pattern** exposes these deeper vessels beneath a coloured covering. Fundus tessellation describes when the choroidal pattern shows through overlying tissues, a normal anatomical variation rather than the default appearance of every retina; here transparency is simply a drawing device (Yan et al., 2015).
+Zooming in behind the RPE reveals the vascular architecture of the choroid itself: the fine **choriocapillaris** lies right beside Bruch's membrane, backed by the medium and large vessels of Sattler's and Haller's layers (Nickla & Wallman, 2010). Switching to **Visible choroidal pattern** shows fundus tessellation, a normal anatomical variation where deeper choroidal vessels show through a lightly pigmented RPE (Yan et al., 2015).
 
 <InteractiveViewer>
   <div slot="preview"><RetinaChoroid client:visible /></div>
   <div slot="code"><SourceFiles files={retinaSources.choroid} /></div>
 </InteractiveViewer>
 
-## A pit with a purpose: The fovea
+## Turn the surface into a tissue
 
-In the retinal section above, turning on **Show fovea** reveals how this organisation changes at the centre: the inner layers thin while the outer bands remain. In a typical fovea, inner retinal tissue is displaced sideways and tightly packed central cones become narrow and elongated. The centre is free of retinal vessels, but its outer retina receives blood from the choroid, so "avascular" does not mean without a blood supply. Together, these features form a specialised optical region, not a hole through the retina (Provis et al., 2013).
+To turn this surface into tissue, we need to follow light arriving from the **vitreous**, the gel-filled space behind the lens. In the vertebrate retina, rods and cones sit towards the outer side near the retinal pigment epithelium (RPE), so light generally crosses the inner neural layers and couples into the photoreceptor inner segments before reaching their light-sensitive outer segments.
 
-Our profile makes this arrangement visible by exaggerating vertical dimensions, highlighting a central cone whose long axon (part of the **Henle fibre layer**) sweeps laterally to a displaced bipolar–ganglion pathway. Unlike the convergent example in the flat view, it selects just one central cone input. Pit depth alone does not determine acuity: central cone specialisation can occur even without a conventional pit.
+The RPE supports these photoreceptors by absorbing stray light, participating in the visual cycle and clearing away and recycling shed outer-segment material, with the vascular choroid lying behind it. Although closely associated, the neural retina and pigment epithelium are distinct tissues (Kolb, *Simple Anatomy of the Retina*).
 
-We can inspect this depth structure in a living eye with **Optical Coherence Tomography (OCT)**, a cross-section scan taken with light instead of ultrasound, which uses low-coherence interferometry to resolve backscattered light with depth (Huang et al., 1991). A B-scan often reveals the foveal contour clearly, though its bright and dark bands reflect tissue scattering and the imaging system, not painted anatomical sheets. Interpreting those bands anatomically requires care, as Spaide and Curcio (2011) explored when relating outer-retinal OCT bands to photoreceptor structures.
+The cross-section below maps the retinal wall across the fovea into seven readable bands: photoreceptor and interneuron cell bodies sit in the **nuclear layers**, output cell bodies sit in the **ganglion-cell layer**, and synaptic connections lie in the **plexiform layers**. Towards the centre, the inner layers thin and sweep aside while tightly packed central cones elongate, sending long axons (the **Henle fibre layer**) laterally to displaced bipolar and ganglion cells. Because the outer retina is nourished by the choroid beneath it, this vessel-free centre remains fully supplied (Provis et al., 2013).
 
-Our diagram instead uses colours to label anatomical compartments, so it is **not a simulated OCT scan** and its brightness carries no information about OCT reflectivity.
+<InteractiveViewer>
+  <div slot="preview"><RetinaLayers client:visible /></div>
+  <div slot="code"><SourceFiles files={retinaSources.layers} /></div>
+</InteractiveViewer>
+
+Within the bands, icons locate rods and cones, bipolar and ganglion cells, lateral horizontal and amacrine connections, and supporting Müller cells spanning between the **inner limiting membrane (ILM)** and **external limiting membrane (ELM)** (Kolb, *Simple Anatomy of the Retina*). Arrows distinguish incoming light from the overall direction of signalling.
+
+In a living eye, we can inspect this foveal depth profile directly with **Optical Coherence Tomography (OCT)**, a cross-section scan taken with light instead of ultrasound using low-coherence interferometry (Huang et al., 1991). While an OCT B-scan reveals the foveal contour clearly, its bright and dark bands reflect tissue scattering rather than coloured anatomical sheets (Spaide & Curcio, 2011).
 
 ## Zoom into a receptor patch: Rods and cones
 
@@ -255,9 +245,7 @@ The landmarks follow the construction above: a darker macula, a shallow foveal p
   <div slot="code"><SourceFiles files={retinaSources.assembly} /></div>
 </InteractiveViewer>
 
-Choose **Retina** for numbered landmarks, **Cutaway** to inspect the coats and anterior segment, or **Whole eye** for the nerve exit. When shifting gaze to a near object, the visual system triggers the **near triad**: lens accommodation, binocular convergence (omitted in this single-eye view) and cortically driven near pupil constriction (miosis), distinct from the subcortical ipRGC light reflex, which increases depth of focus and shrinks the retinal blur disc. Here accommodation and near miosis animate together using the shared Part III construction, with a **`0.88` steady-state accommodative gain** (leaving a roughly $0.7\ \text{D}$ hyperopic lag at near that remains visible even when paused or with reduced motion); note also that the lens scales about $z = 0$, shifting its posterior pole slightly more than its anterior pole, whereas physiological accommodation shifts predominantly anteriorly.
-
-Turning on **Reduced-eye focus** adds a separate $60\ \text{D}$ (dioptre) single-surface approximation, placing its aperture stop at the equivalent principal plane (marked by a violet ring, a schematic simplification) and tracing gold straight rays alongside a translucent volumetric focus cone and projected foveal blur disc through the vitreous without calculating refraction through the rendered surfaces. The magnified inset follows those rays through focus to a reference plane $0.05\ \text{mm}$ anterior to the RPE boundary, representing the photoreceptor side, and displays the signed axial displacement and **geometric defocus footprint**. Real best focus always remains finite because of diffraction, ocular aberrations and scatter.
+Switch between **Cutaway** to inspect the internal coats and anterior segment, or **Whole eye** to examine the sclera and optic nerve exit. When shifting gaze to a near object, the visual system triggers the **near triad**: lens accommodation, binocular convergence (omitted in this single-eye view) and cortically driven near pupil constriction (miosis), distinct from the subcortical ipRGC light reflex. Here accommodation and near miosis animate together using the shared Part III construction, with a **`0.88` steady-state accommodative gain**.
 
 The assembly confirms the coat ordering, nasal nerve exit and geometric continuity between neighbouring surfaces, while leaving the RPE as a boundary, the choroid as one grouped band, and the nerve as a short segment without lamina cribrosa or individual axons. The layer diagram and receptor mosaic remain separate magnified views, keeping cellular detail out of the millimetre-scale eye.
 
