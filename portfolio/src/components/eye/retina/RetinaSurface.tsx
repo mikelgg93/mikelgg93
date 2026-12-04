@@ -2,30 +2,78 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { createLensScene } from "../lens/lensScene";
 import { createPosteriorEye, eyeCoats } from "./posteriorEye";
-import { innerRetinalRadius, RETINAL_WALL } from "./retinaAnatomy";
-import { CUP_CENTRE_Z, CUP_RADIUS, cupPoint } from "./retinaModel";
+import {
+	CANAL_ANGLE,
+	DISC_ANGLE,
+	innerRetinalRadius,
+	RETINAL_WALL,
+} from "./retinaAnatomy";
+import { CUP_CENTRE_Z, CUP_RADIUS } from "./retinaModel";
 import "../lens/lens.css";
 import "./retina.css";
 
 export type SurfaceStage = "mesh" | "material" | "fovea" | "vessels" | "coats";
 
-function createDomeWireframe(rings = 16, sectors = 32) {
+function createDomeWireframe(rings = 28, sectors = 48) {
 	const group = new THREE.Group();
-	// Crisp quad-grid lines (concentric rings + radial meridians) without diagonal clutter
+	const centre = new THREE.Vector3(0, 0, CUP_CENTRE_Z);
+	const axis = new THREE.Vector3(
+		Math.sin(DISC_ANGLE),
+		0,
+		-Math.cos(DISC_ANGLE),
+	);
+	const tangent = new THREE.Vector3(
+		Math.cos(DISC_ANGLE),
+		0,
+		Math.sin(DISC_ANGLE),
+	);
+	const maxZ = -Math.cos(Math.PI * 0.49);
+
+	// Precompute each meridian's end angle so the cup stops at the same rim
+	// while keeping the nasal optic nerve opening (CANAL_ANGLE) cleanly hollow.
+	const gridPoints: [number, number, number][][] = [];
+	const radial = new THREE.Vector3();
+	const dir = new THREE.Vector3();
+	for (let s = 0; s < sectors; s++) {
+		const phi = (s / sectors) * Math.PI * 2;
+		radial.copy(tangent).multiplyScalar(Math.cos(phi));
+		radial.y = Math.sin(phi);
+		let low = CANAL_ANGLE;
+		let high = Math.PI;
+		for (let k = 0; k < 24; k++) {
+			const mid = (low + high) / 2;
+			if (axis.z * Math.cos(mid) + radial.z * Math.sin(mid) < maxZ) low = mid;
+			else high = mid;
+		}
+		const endAngle = (low + high) / 2;
+		const meridian: [number, number, number][] = [];
+		for (let r = 0; r <= rings; r++) {
+			const angle = THREE.MathUtils.lerp(CANAL_ANGLE, endAngle, r / rings);
+			dir
+				.copy(axis)
+				.multiplyScalar(Math.cos(angle))
+				.addScaledVector(radial, Math.sin(angle));
+			meridian.push([
+				centre.x + dir.x * CUP_RADIUS,
+				centre.y + dir.y * CUP_RADIUS,
+				centre.z + dir.z * CUP_RADIUS,
+			]);
+		}
+		gridPoints.push(meridian);
+	}
+
 	const linePositions: number[] = [];
-	const pt = (r: number, s: number) =>
-		cupPoint(r / rings, (s / sectors) * Math.PI * 2, 1);
-	for (let r = 1; r <= rings; r++) {
+	for (let r = 0; r <= rings; r++) {
 		for (let s = 0; s < sectors; s++) {
-			const a = pt(r, s);
-			const b = pt(r, (s + 1) % sectors);
+			const a = gridPoints[s]![r]!;
+			const b = gridPoints[(s + 1) % sectors]![r]!;
 			linePositions.push(...a, ...b);
 		}
 	}
 	for (let s = 0; s < sectors; s++) {
 		for (let r = 0; r < rings; r++) {
-			const a = pt(r, s);
-			const b = pt(r + 1, s);
+			const a = gridPoints[s]![r]!;
+			const b = gridPoints[s]![r + 1]!;
 			linePositions.push(...a, ...b);
 		}
 	}
@@ -34,31 +82,33 @@ function createDomeWireframe(rings = 16, sectors = 32) {
 		"position",
 		new THREE.Float32BufferAttribute(linePositions, 3),
 	);
-	const grid = new THREE.LineSegments(
-		lineGeo,
-		new THREE.LineBasicMaterial({
-			color: "#a8cbc6",
-			transparent: true,
-			opacity: 0.72,
-		}),
+	group.add(
+		new THREE.LineSegments(
+			lineGeo,
+			new THREE.LineBasicMaterial({
+				color: "#a8cbc6",
+				transparent: true,
+				opacity: 0.7,
+			}),
+		),
 	);
-	group.add(grid);
 
-	// Subtle translucent backing so the concave shape reads cleanly in 3D
-	const positions: number[] = [...cupPoint(0, 0, 1)];
+	// Subtle translucent backing so the concave shape and nasal opening read cleanly in 3D
+	const positions: number[] = [];
 	const indices: number[] = [];
-	for (let r = 1; r <= rings; r++) {
+	for (let r = 0; r <= rings; r++) {
 		for (let s = 0; s < sectors; s++) {
-			positions.push(...pt(r, s));
+			positions.push(...gridPoints[s]![r]!);
 		}
 	}
-	for (let s = 0; s < sectors; s++) {
-		const sNext = (s + 1) % sectors;
-		indices.push(0, 1 + s, 1 + sNext);
-		for (let r = 1; r < rings; r++) {
-			const a = 1 + (r - 1) * sectors + s;
-			const b = 1 + (r - 1) * sectors + sNext;
-			indices.push(a, a + sectors, b, a + sectors, b + sectors, b);
+	for (let r = 0; r < rings; r++) {
+		for (let s = 0; s < sectors; s++) {
+			const sNext = (s + 1) % sectors;
+			const a = r * sectors + s;
+			const b = r * sectors + sNext;
+			const c = (r + 1) * sectors + s;
+			const d = (r + 1) * sectors + sNext;
+			indices.push(a, c, b, b, c, d);
 		}
 	}
 	const shellGeo = new THREE.BufferGeometry();
@@ -68,19 +118,20 @@ function createDomeWireframe(rings = 16, sectors = 32) {
 	);
 	shellGeo.setIndex(indices);
 	shellGeo.computeVertexNormals();
-	const shell = new THREE.Mesh(
-		shellGeo,
-		new THREE.MeshStandardMaterial({
-			color: "#163536",
-			roughness: 0.9,
-			metalness: 0,
-			transparent: true,
-			opacity: 0.42,
-			side: THREE.DoubleSide,
-			depthWrite: false,
-		}),
+	group.add(
+		new THREE.Mesh(
+			shellGeo,
+			new THREE.MeshStandardMaterial({
+				color: "#163536",
+				roughness: 0.9,
+				metalness: 0,
+				transparent: true,
+				opacity: 0.42,
+				side: THREE.DoubleSide,
+				depthWrite: false,
+			}),
+		),
 	);
-	group.add(shell);
 	return group;
 }
 
@@ -132,7 +183,7 @@ export default function RetinaSurface({
 		view.controls.target.set(...defaultTarget);
 
 		if (stage === "mesh") {
-			view.scene.add(createDomeWireframe(16, 32));
+			view.scene.add(createDomeWireframe(28, 48));
 		} else {
 			const eye = createPosteriorEye({ lesson: stage !== "coats" });
 			view.scene.add(eye.group);
