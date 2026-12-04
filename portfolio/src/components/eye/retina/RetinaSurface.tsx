@@ -153,8 +153,8 @@ export default function RetinaSurface({
 				: "Wireframe retinal wall with the nasal opening for the optic disc. Drag to orbit."
 			: stage === "material"
 				? es
-					? "Pigmentación ilustrativa del fondo de ojo con mácula oscurecida y textura coroidea."
-					: "Illustrative fundus pigmentation with macular darkening and choroidal mottling."
+					? "Pigmentación ilustrativa del fondo de ojo con la mácula oscurecida en el polo posterior."
+					: "Illustrative fundus pigmentation with the darker macula at the posterior pole."
 				: stage === "fovea"
 					? es
 						? "Depresión geométrica de 0,10 mm en la cara interna mientras el EPR permanece fijo."
@@ -164,8 +164,8 @@ export default function RetinaSurface({
 							? "Arcadas vasculares rodeando la zona avascular foveal y emergiendo de la copa del disco óptico."
 							: "Vascular arcades curving around the foveal avascular zone and emerging from the optic cup."
 						: es
-							? "Corte sagital con retina (0,30 mm), coroides (0,40 mm) y esclerótica (0,70 mm) compartiendo el canal óptico."
-							: "Sagittal cutaway showing retina (0.30 mm), choroid (0.40 mm) and sclera (0.70 mm) sharing the optic canal.";
+							? "Corte horizontal con retina (0,30 mm), coroides (0,40 mm) y esclerótica (0,70 mm) compartiendo el canal óptico."
+							: "Horizontal cutaway showing retina (0.30 mm), choroid (0.40 mm) and sclera (0.70 mm) sharing the optic canal.";
 
 	return (
 		<div className="lens-demo retina-demo">

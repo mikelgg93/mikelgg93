@@ -19,9 +19,30 @@ import { createLensScene } from "../lens/lensScene";
 import { ORA_Z } from "./globeProfile";
 import { createPosteriorEye, eyeCoats } from "./posteriorEye";
 import { biometry, PIT_DEPTH } from "./retinaAnatomy";
+import { rayHeight, retinalFocus } from "./retinalFocus";
 import { CUP_CENTRE_Z, CUP_RADIUS } from "./retinaModel";
 
 const ACCOMMODATIVE_GAIN = 0.88;
+const CONE_SEGMENTS = 32;
+
+function createFocusConeGeometry() {
+	const positions = new Float32Array(3 * (CONE_SEGMENTS + 1) * 3);
+	const indices: number[] = [];
+	const stride = CONE_SEGMENTS + 1;
+	for (let band = 0; band < 2; band++) {
+		for (let j = 0; j < CONE_SEGMENTS; j++) {
+			const a = band * stride + j;
+			const b = a + 1;
+			const c = (band + 1) * stride + j;
+			const d = c + 1;
+			indices.push(a, c, b, b, c, d);
+		}
+	}
+	const geometry = new THREE.BufferGeometry();
+	geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+	geometry.setIndex(indices);
+	return { geometry, positions };
+}
 
 export default function RetinaAssembly({
 	lang = "en",
@@ -37,13 +58,14 @@ export default function RetinaAssembly({
 	const [paused, setPaused] = useState(false),
 		[near, setNear] = useState(false),
 		[section, setSection] = useState(true),
+		[raysOn, setRaysOn] = useState(true),
 		[error, setError] = useState(false);
-	const params = useRef({ section, paused, near });
+	const params = useRef({ section, paused, near, raysOn });
 
 	useEffect(() => {
-		params.current = { section, paused, near };
+		params.current = { section, paused, near, raysOn };
 		viewRef.current?.invalidate();
-	}, [section, paused, near]);
+	}, [section, paused, near, raysOn]);
 
 	useEffect(() => {
 		if (!mount.current) return;
@@ -77,20 +99,24 @@ export default function RetinaAssembly({
 		const irisAppearance = assemblyIrisMaterial();
 		const iris = new THREE.Mesh(createAssemblyIris(), irisAppearance.material);
 		front.add(iris);
+
+		const cutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+		const cut = [cutPlane];
+		iris.material.clippingPlanes = cut;
+
 		const corneaGeometry = createAssemblyCornea();
 		const corneaMaterial = new THREE.MeshPhysicalMaterial({
 			color: 0xeaf6ff,
 			transparent: true,
 			opacity: 0.24,
-			transmission: 0.72,
 			ior: 1.376,
-			roughness: 0.04,
+			roughness: 0.05,
 			metalness: 0,
 			clearcoat: 1,
 			clearcoatRoughness: 0.04,
-			thickness: 0.55,
 			depthWrite: false,
 			side: THREE.DoubleSide,
+			clippingPlanes: cut,
 		});
 		const cornea = new THREE.Mesh(corneaGeometry, corneaMaterial);
 		front.add(cornea);
@@ -106,7 +132,6 @@ export default function RetinaAssembly({
 		const corneaCap = createWallSection(corneaGeometry, corneaCapMaterial);
 		front.add(corneaCap);
 
-		const cut = [new THREE.Plane(new THREE.Vector3(0, -1, 0), 0)];
 		const vitreousAnteriorClip = new THREE.Plane(
 			new THREE.Vector3(0, 0, -1),
 			ORA_Z,
@@ -120,7 +145,7 @@ export default function RetinaAssembly({
 			clearcoat: 0.4,
 			depthWrite: false,
 			side: THREE.FrontSide,
-			clippingPlanes: [cut[0]!, vitreousAnteriorClip],
+			clippingPlanes: [cutPlane, vitreousAnteriorClip],
 		});
 		const vitreous = new THREE.Mesh(
 			new THREE.SphereGeometry(CUP_RADIUS - 0.14, 48, 32),
@@ -129,6 +154,53 @@ export default function RetinaAssembly({
 		vitreous.position.set(0, 0, CUP_CENTRE_Z);
 		view.scene.add(vitreous);
 
+		// 3D light rays, translucent focus cone and foveal blur disc (no 2D schematic inset)
+		const raysGeometry = new THREE.BufferGeometry();
+		const rayPositions = new Float32Array(8 * 2 * 3);
+		raysGeometry.setAttribute(
+			"position",
+			new THREE.BufferAttribute(rayPositions, 3),
+		);
+		const rays = new THREE.LineSegments(
+			raysGeometry,
+			new THREE.LineBasicMaterial({
+				color: 0xe4bc79,
+				transparent: true,
+				opacity: 0.72,
+			}),
+		);
+		rays.frustumCulled = false;
+		view.scene.add(rays);
+
+		const { geometry: coneGeometry, positions: conePositions } =
+			createFocusConeGeometry();
+		const focusCone = new THREE.Mesh(
+			coneGeometry,
+			new THREE.MeshBasicMaterial({
+				color: 0xe4bc79,
+				transparent: true,
+				opacity: 0.13,
+				depthWrite: false,
+				side: THREE.DoubleSide,
+			}),
+		);
+		focusCone.frustumCulled = false;
+		view.scene.add(focusCone);
+
+		const blurDiscMaterial = new THREE.MeshBasicMaterial({
+			color: 0xf5dbb0,
+			transparent: true,
+			opacity: 0.85,
+			depthWrite: false,
+			side: THREE.DoubleSide,
+		});
+		const blurDisc = new THREE.Mesh(
+			new THREE.CircleGeometry(1, 32),
+			blurDiscMaterial,
+		);
+		blurDisc.renderOrder = 4;
+		view.scene.add(blurDisc);
+
 		let elapsed = 0,
 			accommodation = 0,
 			pupil = 5.8;
@@ -136,14 +208,19 @@ export default function RetinaAssembly({
 			elapsed = 0;
 			accommodation = 0;
 			pupil = 5.8;
-			params.current = { section: true, paused: false, near: false };
+			params.current = {
+				section: true,
+				paused: false,
+				near: false,
+				raysOn: true,
+			};
 			setSection(true);
 			setPaused(false);
 			setNear(false);
-			view.setPose([34, 20, 18], [0, 0, -8]);
+			setRaysOn(true);
 		});
 
-		let previous: boolean | undefined,
+		let previousSection: boolean | undefined,
 			prevAcd = "",
 			prevLt = "";
 		view.start((dt, reduced) => {
@@ -153,12 +230,16 @@ export default function RetinaAssembly({
 				view.camera.fov = fov;
 				view.camera.updateProjectionMatrix();
 			}
-			corneaCap.visible = p.section;
-			posterior.update(p.section, {
-				choroid: true,
-				sclera: true,
-				nerve: true,
-			});
+			if (p.section !== previousSection) {
+				corneaCap.visible = p.section;
+				cutPlane.constant = p.section ? 0 : 1e4;
+				posterior.update(p.section, {
+					choroid: true,
+					sclera: true,
+					nerve: true,
+				});
+				previousSection = p.section;
+			}
 			if (!p.paused && !reduced) elapsed += dt;
 			const demand = reduced ? (p.near ? 6 : 0) : focusDemand(elapsed);
 			const targetAccommodation = demand * ACCOMMODATIVE_GAIN;
@@ -189,16 +270,65 @@ export default function RetinaAssembly({
 				ltReadout.current.textContent = ltText;
 			}
 
-			if (p.section !== previous) {
-				for (const material of [iris.material, cornea.material]) {
-					material.clippingPlanes = p.section ? cut : [];
-					material.needsUpdate = true;
+			const showRays = p.raysOn && p.section;
+			rays.visible = showRays;
+			focusCone.visible = showRays;
+			blurDisc.visible = showRays;
+			const optical = showRays ? retinalFocus(demand, accommodation) : null;
+			if (showRays && optical) {
+				const r = pupil / 2;
+				for (let i = 0; i < 8; i++) {
+					const angle = (i * Math.PI * 2) / 8,
+						cos = Math.cos(angle),
+						sin = Math.sin(angle),
+						z = -3,
+						startHeight = rayHeight(r, z, optical);
+					const endZ = optical.retinalZ,
+						endHeight = rayHeight(r, endZ, optical);
+					const offset = i * 6;
+					rayPositions[offset] = startHeight * cos;
+					rayPositions[offset + 1] = startHeight * sin;
+					rayPositions[offset + 2] = z;
+					rayPositions[offset + 3] = endHeight * cos;
+					rayPositions[offset + 4] = endHeight * sin;
+					rayPositions[offset + 5] = endZ;
 				}
-				vitreousMaterial.clippingPlanes = p.section
-					? [cut[0]!, vitreousAnteriorClip]
-					: [vitreousAnteriorClip];
-				vitreousMaterial.needsUpdate = true;
-				previous = p.section;
+				raysGeometry.attributes.position!.needsUpdate = true;
+				const waistZ = THREE.MathUtils.clamp(
+					optical.focusZ,
+					optical.retinalZ,
+					optical.principalZ,
+				);
+				const ringZ = [optical.principalZ, waistZ, optical.retinalZ];
+				const ringR = [
+					r,
+					Math.abs(rayHeight(r, waistZ, optical)),
+					Math.abs(rayHeight(r, optical.retinalZ, optical)),
+				];
+				const stride = CONE_SEGMENTS + 1;
+				for (let ring = 0; ring < 3; ring++) {
+					const radius = ringR[ring]!;
+					const z = ringZ[ring]!;
+					for (let j = 0; j <= CONE_SEGMENTS; j++) {
+						const angle = (j * Math.PI * 2) / CONE_SEGMENTS;
+						const idx = (ring * stride + j) * 3;
+						conePositions[idx] = radius * Math.cos(angle);
+						conePositions[idx + 1] = radius * Math.sin(angle);
+						conePositions[idx + 2] = z;
+					}
+				}
+				coneGeometry.attributes.position!.needsUpdate = true;
+				const blurRadius = Math.max(
+					0.06,
+					Math.abs(rayHeight(r, optical.retinalZ, optical)),
+				);
+				blurDisc.position.set(0, 0, optical.retinalZ + 0.04);
+				blurDisc.scale.set(blurRadius, blurRadius, 1);
+				blurDiscMaterial.opacity = THREE.MathUtils.clamp(
+					0.85 * (0.06 / blurRadius) ** 0.75,
+					0.16,
+					0.85,
+				);
 			}
 
 			return {
@@ -206,6 +336,7 @@ export default function RetinaAssembly({
 				state: {
 					model: "Schematic anatomical assembly",
 					section: p.section,
+					raysOn: p.raysOn,
 					cornealApexZ: CORNEAL_APEX_Z,
 					retinalPoleZ: CUP_CENTRE_Z - CUP_RADIUS - PIT_DEPTH,
 					biometry: {
@@ -324,6 +455,15 @@ export default function RetinaAssembly({
 					>
 						{es ? "Ojo completo" : "Whole eye"}
 					</button>
+					{section && (
+						<button
+							type="button"
+							aria-pressed={raysOn}
+							onClick={() => setRaysOn((r) => !r)}
+						>
+							{es ? "Rayos de luz" : "Light rays"}
+						</button>
+					)}
 				</div>
 				<p className="lens-note">
 					{es

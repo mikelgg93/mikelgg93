@@ -318,8 +318,8 @@ export default function RetinaLayers({ lang = "en" }: { lang?: "en" | "es" }) {
 			</ul>
 			<p className="lens-note">
 				{es
-					? "Ruta resaltada: conos seleccionados → bipolar → ganglionar. En la vista plana convergen varias entradas; en la fóvea seguimos un cono central hasta células desplazadas. No representa todos los circuitos."
-					: "Highlighted route: selected cones → bipolar → ganglion cell. The flat view pools inputs; the foveal view follows one central cone to displaced cells. This does not represent every circuit."}
+					? "Ruta resaltada: un cono central → célula bipolar desplazada → célula ganglionar a través de la capa de fibras de Henle. No representa todos los circuitos."
+					: "Highlighted route: one central cone → displaced bipolar cell → ganglion cell via the Henle fibre layer. This does not represent every circuit."}
 			</p>
 
 			<details className="retina-layer-key">

@@ -745,7 +745,7 @@ function createRetinaMaterial() {
 						* step(0.0, fundusUV.y) * step(fundusUV.y, 1.0);
 					vec4 vascSample = texture2D(uFundusMap, clamp(fundusUV, 0.0, 1.0));
 					float oraScallop = 0.28 * sin(tissuePhi() * 26.0 + 1.2 * mottleLow);
-					float oraBlend = smoothstep(${(ORA_Z - 2.3).toFixed(2)}, ${(ORA_Z - 0.15).toFixed(2)}, vTissuePos.z + oraScallop);
+					float oraBlend = smoothstep(${(ORA_Z - 0.85).toFixed(2)}, ${(ORA_Z - 0.4).toFixed(2)}, vTissuePos.z + oraScallop);
 					float capMask = posteriorCup * inBounds * smoothstep(0.48, 0.54, rho) * (1.0 - oraBlend) * uShowCapillaries;
 					innerRgb = mix(innerRgb, vascSample.rgb, vascSample.a * capMask);
 					// Scalloped ora serrata transition into the dark pars plana ciliary epithelium (#6e4137).
@@ -1219,9 +1219,11 @@ export function createPosteriorEye({
 						? visible.choroid
 						: key === "sclera"
 							? visible.sclera
-							: key.includes("nerve")
-								? visible.nerve
-								: true;
+							: key === "nerve-sheath"
+								? visible.nerve && visible.sclera
+								: key.includes("nerve")
+									? visible.nerve
+									: true;
 			}
 		},
 	};

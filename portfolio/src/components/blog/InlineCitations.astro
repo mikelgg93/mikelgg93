@@ -16,21 +16,27 @@
       .toLowerCase();
   }
 
-  function formatShortLabel(authors: string, year: string, fallback: string): string {
+  function formatShortLabel(
+    authors: string,
+    year: string,
+    fallback: string,
+    es: boolean,
+  ): string {
     const clean = authors.replace(/\.$/, "").trim();
     if (!clean) return fallback;
-    // Detect "Surname, I., & Surname2, I." vs "Surname, I., et al." vs "Webvision"
     const hasEtAl = /\bet\s+al\.?/i.test(clean);
     const firstSurname = clean.split(",")[0]?.trim() || clean;
     if (hasEtAl) {
       return year ? `${firstSurname} et al., ${year}` : `${firstSurname} et al.`;
     }
-    // Check for two authors joined by & or "and" / "y"
-    const ampMatch = clean.match(/^([^,&]+?)(?:,\s*[A-Z]\.(?:\s*[A-Z]\.)*)?\s*(?:&|\band\b|\by\b)\s*([^,&]+?)(?:,|$)/i);
+    const ampMatch = clean.match(
+      /^([^,&]+?)(?:,\s*[A-Z]\.(?:\s*[A-Z]\.)*)?\s*(?:&|\band\b|\by\b)\s*([^,&]+?)(?:,|$)/i,
+    );
     if (ampMatch) {
       const a1 = ampMatch[1]!.trim();
       const a2 = ampMatch[2]!.trim();
-      return year ? `${a1} & ${a2}, ${year}` : `${a1} & ${a2}`;
+      const conj = es ? "y" : "&";
+      return year ? `${a1} ${conj} ${a2}, ${year}` : `${a1} ${conj} ${a2}`;
     }
     return year ? `${firstSurname}, ${year}` : firstSurname;
   }
@@ -58,6 +64,7 @@
       const num = idx + 1;
       const id = `ref-${num}`;
       li.id = id;
+      li.tabIndex = -1;
       li.classList.add("inline-ref-item");
 
       const link = li.querySelector<HTMLAnchorElement>("a[href]");
@@ -75,7 +82,8 @@
         .trim();
 
       const title = (link?.textContent || em?.textContent || fullText).trim();
-      const shortLabel = formatShortLabel(authors, year, `[${num}]`);
+      const es = document.documentElement.lang === "es";
+      const shortLabel = formatShortLabel(authors, year, `[${num}]`, es);
 
       const authorNorm = normalizeText(authors || fullText.slice(0, 60));
       const rawWords = authorNorm
@@ -105,6 +113,12 @@
     return { heading, refs };
   }
 
+  function hasWord(haystack: string, word: string): boolean {
+    if (word.length < 3) return false;
+    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`\\b${escaped}\\b`).test(haystack);
+  }
+
   function matchSegmentToRefs(segment: string, refs: ParsedRef[]): ParsedRef[] {
     const norm = normalizeText(segment);
     const years = Array.from(norm.matchAll(/\b(19|20)\d{2}\b/g)).map((m) => m[0]);
@@ -115,21 +129,35 @@
         const candidates = refs.filter((r) => r.year === yr);
         const hit = candidates.find((r) => {
           const surname = normalizeText(r.authors).split(/[\s,]+/)[0] || "";
-          return surname.length >= 3 && norm.includes(surname);
+          return hasWord(norm, surname);
         });
         if (hit && !matched.includes(hit)) matched.push(hit);
       }
       if (matched.length > 0) return matched;
     }
 
-    for (const r of refs) {
+    // Match undated or titled references (e.g. "Kolb, Simple Anatomy...", "Webvision, ...")
+    const undatedMatches = refs.filter((r) => {
       const firstToken = normalizeText(r.authors).split(/[\s,]+/)[0] || "";
-      if (firstToken.length >= 4 && norm.includes(firstToken)) {
-        const titleHit = r.tokens.some(
-          (t) => t !== firstToken && t.length >= 5 && norm.includes(t),
-        );
-        if (titleHit || !r.year) return [r];
+      return firstToken.length >= 4 && hasWord(norm, firstToken);
+    });
+    if (undatedMatches.length === 1 && !undatedMatches[0]!.year) {
+      return [undatedMatches[0]!];
+    }
+    if (undatedMatches.length > 0) {
+      let best: ParsedRef | null = null;
+      let bestScore = 0;
+      for (const r of undatedMatches) {
+        const firstToken = normalizeText(r.authors).split(/[\s,]+/)[0] || "";
+        const score = r.tokens.filter(
+          (t) => t !== firstToken && t.length >= 4 && hasWord(norm, t),
+        ).length;
+        if (score > bestScore) {
+          bestScore = score;
+          best = r;
+        }
       }
+      if (best && bestScore > 0) return [best];
     }
     return [];
   }
@@ -162,72 +190,76 @@
     const es = document.documentElement.lang === "es";
     body.setAttribute("data-citations-enhanced", "true");
 
-    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT, {
-      acceptNode(node) {
-        const parent = node.parentElement;
-        if (!parent) return NodeFilter.FILTER_REJECT;
-        if (
-          parent.closest(
-            "code, pre, a, script, style, .katex, .interactive-viewer, .ic-group, .inline-ref-list, h1, h2, h3, h4",
-          )
-        ) {
-          return NodeFilter.FILTER_REJECT;
-        }
-        if (heading.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) {
-          return NodeFilter.FILTER_REJECT;
-        }
-        const text = node.nodeValue || "";
-        return text.includes("(") && text.includes(")")
-          ? NodeFilter.FILTER_ACCEPT
-          : NodeFilter.FILTER_SKIP;
-      },
+    // Process block-level prose elements so citations containing <em> italics
+    // (e.g. "(Kolb, *Simple Anatomy of the Retina*)") match across inline nodes.
+    const blocks = Array.from(body.querySelectorAll("p, li, td")).filter((el) => {
+      if (el.closest(".interactive-viewer, .inline-ref-list, .ic-group")) return false;
+      if (heading.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) {
+        return false;
+      }
+      const txt = el.textContent || "";
+      return txt.includes("(") && txt.includes(")");
     });
 
-    const textNodes: Text[] = [];
-    let current = walker.nextNode();
-    while (current) {
-      textNodes.push(current as Text);
-      current = walker.nextNode();
-    }
+    const parenRe = /\(([^()]{4,200})\)/g;
+    for (const block of blocks) {
+      // Collect eligible text nodes inside this block in document order
+      const nodeSpans: { node: Text; start: number; end: number }[] = [];
+      let full = "";
+      const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT, {
+        acceptNode(n) {
+          const p = n.parentElement;
+          if (!p || p.closest("code, pre, a, .katex, .ic-group, script, style")) {
+            return NodeFilter.FILTER_REJECT;
+          }
+          return NodeFilter.FILTER_ACCEPT;
+        },
+      });
+      let cur = walker.nextNode();
+      while (cur) {
+        const t = cur as Text;
+        const val = t.nodeValue || "";
+        nodeSpans.push({ node: t, start: full.length, end: full.length + val.length });
+        full += val;
+        cur = walker.nextNode();
+      }
+      if (!full.includes("(")) continue;
 
-    const parenRe = /\(([^()]{4,180})\)/g;
-    for (const node of textNodes) {
-      const text = node.nodeValue || "";
+      const replacements: { start: number; end: number; matched: ParsedRef[] }[] = [];
       parenRe.lastIndex = 0;
-      const frag = document.createDocumentFragment();
-      let lastIdx = 0;
-      let replaced = false;
-
-      let match = parenRe.exec(text);
+      let match = parenRe.exec(full);
       while (match) {
         const inner = match[1]!;
-        const segments = inner.split(";").map((s) => s.trim());
-        const matchedRefs: ParsedRef[] = [];
-        for (const seg of segments) {
-          for (const ref of matchSegmentToRefs(seg, refs)) {
-            if (!matchedRefs.includes(ref)) matchedRefs.push(ref);
+        const segments = inner.split(";").map((s) => s.trim()).filter(Boolean);
+        const segMatches = segments.map((seg) => matchSegmentToRefs(seg, refs));
+        // Only replace when EVERY segment is a genuine citation so non-citation notes are never deleted
+        if (segments.length > 0 && segMatches.every((m) => m.length > 0)) {
+          const unique: ParsedRef[] = [];
+          for (const list of segMatches) {
+            for (const ref of list) {
+              if (!unique.includes(ref)) unique.push(ref);
+            }
           }
+          replacements.push({
+            start: match.index,
+            end: match.index + match[0].length,
+            matched: unique,
+          });
         }
-        const looksLikeCitation =
-          matchedRefs.length > 0 &&
-          segments.every((s) => matchSegmentToRefs(s, refs).length > 0 || s.length < 36);
-
-        if (looksLikeCitation) {
-          if (match.index > lastIdx) {
-            frag.append(document.createTextNode(text.slice(lastIdx, match.index)));
-          }
-          frag.append(buildCitationGroup(matchedRefs, es));
-          lastIdx = match.index + match[0].length;
-          replaced = true;
-        }
-        match = parenRe.exec(text);
+        match = parenRe.exec(full);
       }
 
-      if (replaced) {
-        if (lastIdx < text.length) {
-          frag.append(document.createTextNode(text.slice(lastIdx)));
-        }
-        node.parentNode?.replaceChild(frag, node);
+      // Apply replacements from right to left using DOM Ranges so inline <em> nodes inside are cleanly replaced
+      for (let i = replacements.length - 1; i >= 0; i--) {
+        const rep = replacements[i]!;
+        const startSpan = nodeSpans.find((s) => rep.start >= s.start && rep.start < s.end);
+        const endSpan = nodeSpans.find((s) => rep.end > s.start && rep.end <= s.end);
+        if (!startSpan || !endSpan) continue;
+        const range = document.createRange();
+        range.setStart(startSpan.node, rep.start - startSpan.start);
+        range.setEnd(endSpan.node, rep.end - endSpan.start);
+        range.deleteContents();
+        range.insertNode(buildCitationGroup(rep.matched, es));
       }
     }
   }
