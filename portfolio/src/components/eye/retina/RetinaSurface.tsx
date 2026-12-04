@@ -3,11 +3,86 @@ import * as THREE from "three";
 import { createLensScene } from "../lens/lensScene";
 import { createPosteriorEye, eyeCoats } from "./posteriorEye";
 import { innerRetinalRadius, RETINAL_WALL } from "./retinaAnatomy";
-import { CUP_CENTRE_Z, CUP_RADIUS } from "./retinaModel";
+import { CUP_CENTRE_Z, CUP_RADIUS, cupPoint } from "./retinaModel";
 import "../lens/lens.css";
 import "./retina.css";
 
 export type SurfaceStage = "mesh" | "material" | "fovea" | "vessels" | "coats";
+
+function createDomeWireframe(rings = 16, sectors = 32) {
+	const group = new THREE.Group();
+	// Crisp quad-grid lines (concentric rings + radial meridians) without diagonal clutter
+	const linePositions: number[] = [];
+	const pt = (r: number, s: number) =>
+		cupPoint(r / rings, (s / sectors) * Math.PI * 2, 1);
+	for (let r = 1; r <= rings; r++) {
+		for (let s = 0; s < sectors; s++) {
+			const a = pt(r, s);
+			const b = pt(r, (s + 1) % sectors);
+			linePositions.push(...a, ...b);
+		}
+	}
+	for (let s = 0; s < sectors; s++) {
+		for (let r = 0; r < rings; r++) {
+			const a = pt(r, s);
+			const b = pt(r + 1, s);
+			linePositions.push(...a, ...b);
+		}
+	}
+	const lineGeo = new THREE.BufferGeometry();
+	lineGeo.setAttribute(
+		"position",
+		new THREE.Float32BufferAttribute(linePositions, 3),
+	);
+	const grid = new THREE.LineSegments(
+		lineGeo,
+		new THREE.LineBasicMaterial({
+			color: "#a8cbc6",
+			transparent: true,
+			opacity: 0.72,
+		}),
+	);
+	group.add(grid);
+
+	// Subtle translucent backing so the concave shape reads cleanly in 3D
+	const positions: number[] = [...cupPoint(0, 0, 1)];
+	const indices: number[] = [];
+	for (let r = 1; r <= rings; r++) {
+		for (let s = 0; s < sectors; s++) {
+			positions.push(...pt(r, s));
+		}
+	}
+	for (let s = 0; s < sectors; s++) {
+		const sNext = (s + 1) % sectors;
+		indices.push(0, 1 + s, 1 + sNext);
+		for (let r = 1; r < rings; r++) {
+			const a = 1 + (r - 1) * sectors + s;
+			const b = 1 + (r - 1) * sectors + sNext;
+			indices.push(a, a + sectors, b, a + sectors, b + sectors, b);
+		}
+	}
+	const shellGeo = new THREE.BufferGeometry();
+	shellGeo.setAttribute(
+		"position",
+		new THREE.Float32BufferAttribute(positions, 3),
+	);
+	shellGeo.setIndex(indices);
+	shellGeo.computeVertexNormals();
+	const shell = new THREE.Mesh(
+		shellGeo,
+		new THREE.MeshStandardMaterial({
+			color: "#163536",
+			roughness: 0.9,
+			metalness: 0,
+			transparent: true,
+			opacity: 0.42,
+			side: THREE.DoubleSide,
+			depthWrite: false,
+		}),
+	);
+	group.add(shell);
+	return group;
+}
 
 const PIT_PROFILE_D = Array.from({ length: 81 }, (_, i) => {
 	const x = -1 + i / 40;
@@ -56,56 +131,63 @@ export default function RetinaSurface({
 		view.camera.position.set(...defaultEye);
 		view.controls.target.set(...defaultTarget);
 
-		const eye = createPosteriorEye({ lesson: stage !== "coats" });
-		view.scene.add(eye.group);
+		if (stage === "mesh") {
+			view.scene.add(createDomeWireframe(16, 32));
+		} else {
+			const eye = createPosteriorEye({ lesson: stage !== "coats" });
+			view.scene.add(eye.group);
 
-		const mesh = eye.group.getObjectByName("retina")!.children[0] as THREE.Mesh<
-			THREE.BufferGeometry,
-			THREE.MeshPhysicalMaterial
-		>;
-		const hasPit =
-			stage === "fovea" || stage === "vessels" || stage === "coats";
-		if (!hasPit) {
-			const geometry = mesh.geometry;
-			const position = geometry.getAttribute("position");
-			const v = new THREE.Vector3();
-			const direction = new THREE.Vector3();
-			for (let i = 0; i < position.count; i++) {
-				v.fromBufferAttribute(position, i);
-				v.z -= CUP_CENTRE_Z;
-				const r = v.length();
-				const inner = innerRetinalRadius(direction.copy(v).normalize());
-				const weight = THREE.MathUtils.clamp(
-					(CUP_RADIUS + RETINAL_WALL - r) / (CUP_RADIUS + RETINAL_WALL - inner),
-					0,
-					1,
-				);
-				v.multiplyScalar((r - (inner - CUP_RADIUS) * weight) / r);
-				position.setXYZ(i, v.x, v.y, v.z + CUP_CENTRE_Z);
+			const mesh = eye.group.getObjectByName("retina")!
+				.children[0] as THREE.Mesh<
+				THREE.BufferGeometry,
+				THREE.MeshPhysicalMaterial
+			>;
+			const hasPit =
+				stage === "fovea" || stage === "vessels" || stage === "coats";
+			if (!hasPit) {
+				const geometry = mesh.geometry;
+				const position = geometry.getAttribute("position");
+				const v = new THREE.Vector3();
+				const direction = new THREE.Vector3();
+				for (let i = 0; i < position.count; i++) {
+					v.fromBufferAttribute(position, i);
+					v.z -= CUP_CENTRE_Z;
+					const r = v.length();
+					const inner = innerRetinalRadius(direction.copy(v).normalize());
+					const weight = THREE.MathUtils.clamp(
+						(CUP_RADIUS + RETINAL_WALL - r) /
+							(CUP_RADIUS + RETINAL_WALL - inner),
+						0,
+						1,
+					);
+					if (r > 1e-6) {
+						v.multiplyScalar((r - (inner - CUP_RADIUS) * weight) / r);
+					}
+					position.setXYZ(i, v.x, v.y, v.z + CUP_CENTRE_Z);
+				}
+				position.needsUpdate = true;
+				geometry.computeVertexNormals();
+				geometry.computeBoundingSphere();
 			}
-			position.needsUpdate = true;
-			geometry.computeVertexNormals();
-			geometry.computeBoundingSphere();
+
+			mesh.material.wireframe = false;
+			mesh.material.vertexColors = true;
+			mesh.material.color.set("#ffffff");
+			mesh.material.needsUpdate = true;
+
+			const isCoats = stage === "coats";
+			const hasVessels = stage === "vessels" || stage === "coats";
+			const hasNerve = stage === "vessels" || stage === "coats";
+			eye.update(
+				isCoats,
+				{
+					choroid: isCoats,
+					sclera: isCoats,
+					nerve: hasNerve,
+				},
+				hasVessels,
+			);
 		}
-
-		const isWireframe = stage === "mesh";
-		mesh.material.wireframe = isWireframe;
-		mesh.material.vertexColors = !isWireframe;
-		mesh.material.color.set(isWireframe ? "#b9c6c2" : "#ffffff");
-		mesh.material.needsUpdate = true;
-
-		const isCoats = stage === "coats";
-		const hasVessels = stage === "vessels" || stage === "coats";
-		const hasNerve = stage === "vessels" || stage === "coats";
-		eye.update(
-			isCoats,
-			{
-				choroid: isCoats,
-				sclera: isCoats,
-				nerve: hasNerve,
-			},
-			hasVessels,
-		);
 
 		view.onReset(() => {
 			view.setPose(defaultEye, defaultTarget);
