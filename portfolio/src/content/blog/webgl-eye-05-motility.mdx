@@ -21,7 +21,7 @@ That rotation is driven by the **extraocular muscles**. In [Part III](/blog/webg
 
 ## First, decide what rotates
 
-Turning the cornea, iris and sclera separately would pull the eye apart. Instead, we place the globe inside a single parent group whose pivot sits at the posterior cup centre, $z = -7.6\ \text{mm}$. Because our corneal apex lies at $z = +5.6\ \text{mm}$, that places the pivot **$13.2\ \text{mm}$ behind the front of the cornea**, close to the physiological mean of roughly $13.5\ \text{mm}$ (Atchison & Smith, 2000).
+Turning the cornea, iris and sclera separately would pull the eye apart. Instead, we place the globe inside a single parent group whose pivot sits at the posterior cup centre, $z = -7.6\ \text{mm}$. Because our corneal apex lies at $z = +5.6\ \text{mm}$, that places the pivot **$13.2\ \text{mm}$ behind the front of the cornea**, close to the physiological mean of roughly $13.5\ \text{mm}$ (living eyes have no strictly fixed pivot and translate by roughly $1\text{--}2\ \text{mm}$ during large turns; Atchison & Smith, 2000).
 
 ```ts
 const pivot = new THREE.Group();
@@ -86,7 +86,7 @@ Each muscle's turning leverage (its **moment arm**, in metres) is the cross prod
 
 In this chapter we focus on **distance fixation** (parallel lines of sight, zero vergence). Near targets recruit the full **near triad**, coupling accommodation ([Part III](/blog/webgl-eye-03-lens/)), pupil constriction ([Part II](/blog/webgl-eye-02-pupil/)) and inward vergence, which also tilts each eye's rotational plane temporally (Leigh & Zee, 2015).
 
-For any distant target, we first solve for muscle activations between 0 and 1 (starting from an 8% baseline tone) that hold the globe in static equilibrium. Within one eye, the solver automatically pairs agonist contraction with antagonist relaxation (**Sherrington's law of reciprocal innervation**). Every target pose is constructed by a single rotation from straight ahead about an axis in the vertical–horizontal plane, avoiding unnecessary roll: **Listing's law** (Tweed & Vilis, 1987).
+For any distant target, we first solve for muscle activations between 0 and 1 (starting from an 8% baseline tone) that hold the globe in static equilibrium. Within one eye, this minimum-perturbation inverse-statics step pairs agonist contraction with antagonist relaxation, reproducing the reciprocal pattern described by **Sherrington's law of reciprocal innervation**. Every target pose is constructed by a single rotation from straight ahead about an axis in the vertical–horizontal plane, avoiding unnecessary roll: **Listing's law** (Tweed & Vilis, 1987).
 
 Next, following **Hering's law of equal innervation** (both eyes receive matched conjugate commands while the healthy left eye holds fixation), we keep those commands fixed and alter one mechanical property of the right eye:
 
@@ -113,27 +113,29 @@ Near primary position, each muscle's main anatomical actions and cranial nerve s
 | --- | --- | --- |
 | Medial rectus (MR) | Adduction (inward) | III |
 | Lateral rectus (LR) | Abduction (outward) | VI |
-| Superior rectus (SR) | Elevation, intorsion, adduction | III |
+| Superior rectus (SR) | Elevation, incyclotorsion, adduction | III |
 | Inferior rectus (IR) | Depression, excyclotorsion, adduction | III |
-| Superior oblique (SO) | Intorsion, depression, abduction | IV |
+| Superior oblique (SO) | Incyclotorsion, depression, abduction | IV |
 | Inferior oblique (IO) | Excyclotorsion, elevation, abduction | III |
 
 Because the orbital axis sits ~23° nasally while the superior oblique approaches at ~51°, the balance between vertical tilt and roll shifts strongly with horizontal gaze. Looking **outward (abduction)** aligns the eye with the vertical recti so SR and IR act as nearly pure elevators and depressors; looking **inward (adduction)** aligns the eye with the obliques so SO and IO dominate vertical movement (Shumway et al., 2023). That geometry is why clinicians test eye muscles across all nine cardinal gaze positions.
 
-Notice also how cranial nerve III splits its duties compared with [Part II](/blog/webgl-eye-02-pupil/): somatic motor (**GSE**) fibres run directly from the oculomotor nucleus to four striated extraocular muscles, whereas preganglionic parasympathetic (**GVE**) fibres from the Edinger–Westphal nucleus travel alongside them before synapsing in the ciliary ganglion to control the smooth iris sphincter and ciliary muscle.
+Notice also how cranial nerve III splits its duties compared with [Part II](/blog/webgl-eye-02-pupil/): somatic motor (**GSE**) fibres run directly from the oculomotor nucleus to five striated muscles (four of the six globe-turning extraocular muscles plus levator palpebrae superioris), whereas preganglionic parasympathetic (**GVE**) fibres from the Edinger–Westphal nucleus travel alongside them before synapsing in the ciliary ganglion to control the smooth iris sphincter and ciliary muscle.
 
 ## Driving muscles and pupils from live Neon data
 
-In [Part II](/blog/webgl-eye-02-pupil/), we intercepted Pupil Labs Neon's Companion Monitor WebSocket stream to read live pupil diameter directly in the browser. Those same 65-byte eye-state RTP packets actually carry **seven floats per eye**: not just `pupil_diameter`, but also the 3D `eyeball_center` (in millimetres relative to the scene camera) and the unit `optical_axis` vector for both eyes.
+In [Part II](/blog/webgl-eye-02-pupil/), we intercepted Pupil Labs Neon's Companion Monitor WebSocket stream to read live pupil diameter directly in the browser. Those same 65-, 89- or 105-byte eye-state RTP packets actually carry a `worn` flag plus **seven floats per eye**: `pupil_diameter`, the 3D `eyeball_center` (in millimetres relative to the scene camera), and the unit `optical_axis` vector for both eyes.
 
-Mapping each eye's optical axis from Neon's scene-camera frame ($+X$ right, $+Y$ down, $+Z$ forward) into our Listing-plane motility coordinates lets us orient both globes live, place the two orbits at the wearer's measured interpupillary distance (IPD), resize both pupils in real time, and solve the six extraocular muscle tensions continuously as you scan or converge on a near target. Because a single 3D optical-axis vector does not observe ocular roll around the line of sight, the viewer uses Listing's law to supply the torsional angle.
+Mapping Neon's scene-camera frame ($+X$ right, $+Y$ down, $+Z$ forward) into our motility coordinates lets us orient both globes live, space the two orbits by the measured **interocular eyeball-centre distance (IOD)** (which stays constant during convergence, unlike true pupil-centre IPD which narrows by ~2–4 mm at near), resize both pupils in real time, and compute **quasi-static** right-eye muscle tensions for each pose (without saccadic pulse–step bursts or force–velocity dynamics).
+
+Two real-world calibration details matter on hardware. First, Neon's scene camera is pitched downward relative to the head (~10–15°) and human optical axes diverge from the visual axes by **angle kappa** (~4–5° per eye, ~8–10° total), so raw optical axes look slightly pitched and divergent at distance until you click **Calibrate straight ahead** while fixating a distant point. Second, because a single optical-axis vector does not measure ocular roll around the line of sight, the viewer supplies torsion using primary-position **Listing's law (L1)**, omitting the binocular L2 temporal plane tilt during near convergence.
 
 <InteractiveViewer>
   <div slot="preview"><MotilityHardwareSync client:visible /></div>
   <div slot="code"><SourceFiles files={motilitySources} /></div>
 </InteractiveViewer>
 
-Without a Neon headset connected, the viewer plays a simulated eye-state stream cycling through gaze shifts and near convergence with consensual pupil constriction. If you have a Neon device on your local Wi-Fi with **Compute Eye State** enabled, enter its hostname or IP (`neon.local` by default) and click **Connect Neon** to drive the muscles and pupils directly from your own eyes.
+Without a Neon headset connected, the viewer plays a calibrated simulated stream cycling through gaze shifts and near convergence with consensual pupil constriction. If you have a Neon device on your local Wi-Fi with **Compute Eye State** enabled, enter its hostname or IP (`neon.local` by default), click **Connect Neon**, and use **Calibrate straight ahead** while looking at a distant point.
 
 ## What this model captures, and what comes next
 

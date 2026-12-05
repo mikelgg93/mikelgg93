@@ -21,7 +21,7 @@ De ese giro se encargan los **músculos extraoculares**. En la [Parte III](/es/b
 
 ## Primero, decidir qué gira
 
-Girar la córnea, el iris y la esclerótica por separado desarmaría el ojo de inmediato. En su lugar, colocamos el globo dentro de un grupo padre cuyo pivote coincide con el centro de la copa posterior, $z = -7,6\ \text{mm}$. Como el ápice corneal se sitúa en $z = +5,6\ \text{mm}$, ese pivote queda a **$13,2\ \text{mm}$ por detrás de la córnea**, muy cerca de la media fisiológica de unos $13,5\ \text{mm}$ (Atchison y Smith, 2000).
+Girar la córnea, el iris y la esclerótica por separado desarmaría el ojo de inmediato. En su lugar, colocamos el globo dentro de un grupo padre cuyo pivote coincide con el centro de la copa posterior, $z = -7,6\ \text{mm}$. Como el ápice corneal se sitúa en $z = +5,6\ \text{mm}$, ese pivote queda a **$13,2\ \text{mm}$ por detrás de la córnea**, muy cerca de la media fisiológica de unos $13,5\ \text{mm}$ (en el ojo vivo no existe un pivote estrictamente fijo y el globo se traslada unos $1\text{--}2\ \text{mm}$ en giros amplios; Atchison y Smith, 2000).
 
 ```ts
 const pivot = new THREE.Group();
@@ -86,12 +86,12 @@ El **brazo de momento** de cada músculo (en metros) es el producto vectorial en
 
 En este capítulo nos centramos en la **fijación lejana** (líneas de mirada paralelas, vergencia nula). Los objetivos cercanos activan la **tríada proximal**, que acopla acomodación ([Parte III](/es/blog/webgl-eye-03-lens/)), miosis pupilar ([Parte II](/es/blog/webgl-eye-02-pupil/)) y convergencia, además de inclinar temporalmente el plano rotacional de cada ojo (Leigh y Zee, 2015).
 
-Para cada objetivo lejano calculamos primero activaciones entre 0 y 1 (partiendo de un tono basal del 8 %) que mantienen el globo en equilibrio estático. Dentro de un mismo ojo, el solucionador empareja automáticamente la contracción del agonista con la relajación del antagonista (**ley de Sherrington de inervación recíproca**). Cada postura objetivo se alcanza mediante una única rotación desde la posición primaria alrededor de un eje en el plano vertical–horizontal, evitando giros innecesarios: la **ley de Listing** (Tweed y Vilis, 1987).
+Para cada objetivo lejano calculamos primero activaciones entre 0 y 1 (partiendo de un tono basal del 8 %) que mantienen el globo en equilibrio estático. Dentro de un mismo ojo, este paso de estática inversa de mínima perturbación empareja la contracción del agonista con la relajación del antagonista, reproduciendo el patrón recíproco descrito por la **ley de Sherrington de inervación recíproca**. Cada postura objetivo se alcanza mediante una única rotación desde la posición primaria alrededor de un eje en el plano vertical–horizontal, evitando giros innecesarios: la **ley de Listing** (Tweed y Vilis, 1987).
 
 Después, siguiendo la **ley de Hering de igual inervación** (ambos ojos reciben órdenes conjugadas equivalentes mientras el ojo izquierdo sano mantiene la fijación), conservamos esas órdenes y modificamos una propiedad mecánica del ojo derecho:
 
 - **Debilidad del recto lateral (25 % de fuerza activa):** reduce la tracción externa y desvía el ojo hacia dentro, recordando una **parálisis del VI par**.
-- **Debilidad del oblicuo superior (25 % de fuerza activa):** reduce la depresión y la intorsión, permitiendo que el ojo suba y rote hacia fuera por su polo superior (**exciclotorsión**, típica de la **parálisis del IV par**).
+- **Debilidad del oblicuo superior (25 % de fuerza activa):** reduce la depresión y la inciclotorsión, permitiendo que el ojo suba y rote hacia fuera por su polo superior (**exciclotorsión**, típica de la **parálisis del IV par**).
 - **Restricción del recto inferior (4× rigidez pasiva):** endurece pasivamente el músculo inferior y ancla el globo hacia abajo al mirar arriba sin pérdida de señal nerviosa, como ocurre en la **orbitopatía tiroidea** o el atrapamiento orbitario.
 
 El ojo derecho queda libre para alcanzar su nuevo **equilibrio en 3D**, incluida la torsión, mientras el izquierdo mantiene el objetivo. Usa la cuadrícula de mirada 3×3 para comprobar cómo cambia el desequilibrio en cada dirección.
@@ -113,27 +113,29 @@ Cerca de la posición primaria, las acciones anatómicas principales y la inerva
 | --- | --- | --- |
 | Recto medial (MR) | Aducción (hacia dentro) | III |
 | Recto lateral (LR) | Abducción (hacia fuera) | VI |
-| Recto superior (SR) | Elevación, intorsión, aducción | III |
+| Recto superior (SR) | Elevación, inciclotorsión, aducción | III |
 | Recto inferior (IR) | Depresión, exciclotorsión, aducción | III |
-| Oblicuo superior (SO) | Intorsión, depresión, abducción | IV |
+| Oblicuo superior (SO) | Inciclotorsión, depresión, abducción | IV |
 | Oblicuo inferior (IO) | Exciclotorsión, elevación, abducción | III |
 
 Como el eje orbitario apunta unos 23° hacia nasal y el oblicuo superior llega a unos 51°, la proporción entre inclinación vertical y torsión cambia mucho con la mirada horizontal. Al mirar **hacia fuera (abducción)** el ojo se alinea con los rectos verticales, por lo que SR e IR actúan casi como elevador y depresor puros; al mirar **hacia dentro (aducción)** se alinea con los oblicuos, de modo que SO e IO dominan el movimiento vertical (Shumway et al., 2023). Esa geometría explica por qué la exploración clínica evalúa las nueve posiciones diagnósticas de la mirada.
 
-Fíjate también en cómo el III par reparte sus funciones respecto a la [Parte II](/es/blog/webgl-eye-02-pupil/): las fibras motoras somáticas (**GSE**) van directamente del núcleo oculomotor a cuatro músculos extraoculares estriados, mientras que las fibras parasimpáticas preganglionares (**GVE**) del núcleo de Edinger–Westphal viajan junto a ellas antes de hacer sinapsis en el ganglio ciliar para controlar el esfínter liso del iris y el músculo ciliar.
+Fíjate también en cómo el III par reparte sus funciones respecto a la [Parte II](/es/blog/webgl-eye-02-pupil/): las fibras motoras somáticas (**GSE**) van directamente del núcleo oculomotor a cinco músculos estriados (cuatro de los seis músculos extraoculares que giran el globo más el elevador del párpado superior), mientras que las fibras parasimpáticas preganglionares (**GVE**) del núcleo de Edinger–Westphal viajan junto a ellas antes de hacer sinapsis en el ganglio ciliar para controlar el esfínter liso del iris y el músculo ciliar.
 
 ## Mover músculos y pupilas con datos reales de Neon
 
-En la [Parte II](/es/blog/webgl-eye-02-pupil/), interceptamos el flujo WebSocket de Companion Monitor de Pupil Labs Neon para leer el diámetro pupilar directamente en el navegador. Esos mismos paquetes RTP de estado ocular de 65 bytes contienen en realidad **siete flotantes por ojo**: no solo `pupil_diameter`, sino también el centro 3D del globo (`eyeball_center`, en milímetros respecto a la cámara de escena) y el vector unitario del eje óptico (`optical_axis`) de ambos ojos.
+En la [Parte II](/es/blog/webgl-eye-02-pupil/), interceptamos el flujo WebSocket de Companion Monitor de Pupil Labs Neon para leer el diámetro pupilar directamente en el navegador. Esos mismos paquetes RTP de estado ocular de 65, 89 o 105 bytes contienen además una bandera `worn` y **siete flotantes por ojo**: `pupil_diameter`, el centro 3D del globo (`eyeball_center`, en milímetros respecto a la cámara de escena) y el vector unitario del eje óptico (`optical_axis`) de ambos ojos.
 
-Al transformar el eje óptico de cada ojo desde el marco de cámara de Neon ($+X$ derecha, $+Y$ abajo, $+Z$ adelante) a nuestras coordenadas de motilidad en el plano de Listing, podemos orientar ambos globos en tiempo real, situar las órbitas a la distancia interpupilar (DIP) medida del usuario, ajustar el tamaño de ambas pupilas al instante y resolver las seis tensiones musculares mientras recorres la escena o converges hacia un punto cercano. Como un único vector de eje óptico no mide la torsión alrededor de la línea de mirada, el visor aplica la ley de Listing para completar el ángulo torsional.
+Al transformar el marco de cámara de Neon ($+X$ derecha, $+Y$ abajo, $+Z$ adelante) a nuestras coordenadas de motilidad, podemos orientar ambos globos en vivo, separar las órbitas según la **distancia entre centros oculares (DIO)** medida (que permanece constante al converger, a diferencia de la DIP pupilar real que se reduce unos 2–4 mm de cerca), ajustar el tamaño de ambas pupilas al instante y calcular tensiones musculares **cuasiestáticas** del ojo derecho en cada postura (sin pulsos sacádicos ni curva fuerza–velocidad en el seguimiento en vivo).
+
+Con gafas reales importan dos detalles de calibración. Primero, la cámara de escena de Neon está inclinada hacia abajo respecto a la cabeza (~10–15°) y los ejes ópticos humanos divergen del eje visual por el **ángulo kappa** (~4–5° por ojo, ~8–10° en total), de modo que los ejes ópticos sin calibrar se ven ligeramente inclinados y divergentes a distancia hasta pulsar **Calibrar al frente** mirando un punto lejano. Segundo, como un único vector de eje óptico no observa la torsión alrededor de la línea de mirada, el visor completa la torsión con la **ley de Listing primaria (L1)**, omitiendo la inclinación temporal binocular L2 durante la convergencia cercana.
 
 <InteractiveViewer lang="es">
   <div slot="preview"><MotilityHardwareSync lang="es" client:visible /></div>
   <div slot="code"><SourceFiles files={motilitySources} lang="es" /></div>
 </InteractiveViewer>
 
-Sin gafas Neon conectadas, el visor reproduce un flujo simulado que alterna desplazamientos de mirada y convergencia cercana con miosis consensual. Si tienes unas Neon en tu red Wi-Fi local con **Compute Eye State** activado, escribe su dirección (`neon.local` por defecto) y pulsa **Conectar Neon** para mover los músculos y las pupilas con tus propios ojos.
+Sin gafas Neon conectadas, el visor reproduce un flujo calibrado simulado que alterna desplazamientos de mirada y convergencia cercana con miosis consensual. Si tienes unas Neon en tu red Wi-Fi local con **Compute Eye State** activado, escribe su dirección (`neon.local` por defecto), pulsa **Conectar Neon** y usa **Calibrar al frente** mirando un punto lejano.
 
 ## Qué captura este modelo y qué viene después
 

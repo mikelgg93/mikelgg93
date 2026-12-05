@@ -20,8 +20,8 @@ export const muscles = [
 		id: "SR",
 		en: "Superior rectus",
 		es: "Recto superior",
-		action: "Elevation · intorsion · adduction",
-		actionEs: "Elevación · intorsión · aducción",
+		action: "Elevation · incyclotorsion · adduction",
+		actionEs: "Elevación · inciclotorsión · aducción",
 		nerve: "III",
 	},
 	{
@@ -36,8 +36,8 @@ export const muscles = [
 		id: "SO",
 		en: "Superior oblique",
 		es: "Oblicuo superior",
-		action: "Intorsion · depression · abduction",
-		actionEs: "Intorsión · depresión · abducción",
+		action: "Incyclotorsion · depression · abduction",
+		actionEs: "Inciclotorsión · depresión · abducción",
 		nerve: "IV",
 	},
 	{
