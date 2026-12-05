@@ -148,6 +148,23 @@
 	font-size: 12px;
 	color: #f87171;
 }
+.motility-force-scope {
+	color: var(--muted-foreground);
+	font-weight: 500;
+}
+.motility-help {
+	font-size: 12px;
+	color: var(--muted-foreground);
+}
+.motility-help summary {
+	cursor: pointer;
+	color: var(--foreground);
+	font-weight: 500;
+}
+.motility-help p {
+	margin: 6px 0 0;
+	line-height: 1.45;
+}
 @media (max-width: 500px) {
 	.motility-demo .lens-scene {
 		height: 430px;

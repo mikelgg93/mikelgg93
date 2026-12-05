@@ -11,8 +11,10 @@ import {
 } from "./motilityGeometry";
 import { type MuscleId, muscles } from "./motilityModel";
 import {
+	calibrateStraightAhead,
 	createEyeStateMessageReader,
 	eyeballCentersToOrbits,
+	type GazeCalibration,
 	type NeonEyeStateSample,
 	opticalAxisToPose,
 	simulatedEyeState,
@@ -25,14 +27,18 @@ type ConnectionStatus = "simulated" | "connecting" | "streaming" | "error";
 interface TelemetryHud {
 	pupilR: number | null;
 	pupilL: number | null;
-	ipdMm: number;
+	iodMm: number;
 	vergence: number | null;
-	forces: Record<MuscleId, number>;
+	worn: boolean;
+	forces: Record<MuscleId, number> | null;
 }
 
-function computeForces(q: THREE.Quaternion): Record<MuscleId, number> {
-	const cmd = recruitment(q).activation;
-	const res = evaluate(q, cmd, "baseline");
+function computeQuasiStaticForces(
+	q: THREE.Quaternion,
+): Record<MuscleId, number> | null {
+	const solved = recruitment(q);
+	if (solved.residual > 1e-5) return null;
+	const res = evaluate(q, solved.activation, "baseline");
 	return Object.fromEntries(
 		muscles.map((m) => [m.id, res.forces[m.id].total]),
 	) as Record<MuscleId, number>;
@@ -41,11 +47,12 @@ function computeForces(q: THREE.Quaternion): Record<MuscleId, number> {
 function initialHud(): TelemetryHud {
 	const q = new THREE.Quaternion();
 	return {
-		pupilR: 4.5,
-		pupilL: 4.5,
-		ipdMm: 63.0,
+		pupilR: 4.0,
+		pupilL: 4.0,
+		iodMm: 63.0,
 		vergence: 0.0,
-		forces: computeForces(q),
+		worn: true,
+		forces: computeQuasiStaticForces(q),
 	};
 }
 
@@ -59,11 +66,14 @@ export default function MotilityHardwareSync({
 	const viewRef = useRef<ReturnType<typeof createLensScene> | null>(null);
 	const disposeConnRef = useRef<(() => void) | null>(null);
 	const liveSampleRef = useRef<NeonEyeStateSample | null>(null);
+	const calibrationRef = useRef<GazeCalibration | null>(null);
 
 	const [deviceIp, setDeviceIp] = useState("neon.local");
 	const [status, setStatus] = useState<ConnectionStatus>("simulated");
 	const [simPlaying, setSimPlaying] = useState(true);
+	const [calibrated, setCalibrated] = useState(false);
 	const [errorMsg, setErrorMsg] = useState("");
+	const [showHelp, setShowHelp] = useState(false);
 	const [webglError, setWebglError] = useState(false);
 	const [hud, setHud] = useState<TelemetryHud>(() => initialHud());
 
@@ -119,7 +129,7 @@ export default function MotilityHardwareSync({
 
 		let simTime = 0;
 		let lastHudAt = -Infinity;
-		let currentIpd = 63.0;
+		let currentIod = 63.0;
 		let currentVergence: number | null = 0;
 
 		view.start((dt, reduced) => {
@@ -135,8 +145,8 @@ export default function MotilityHardwareSync({
 
 			if (st === "streaming" && liveSampleRef.current) {
 				sample = liveSampleRef.current;
-				animating = true;
-			} else if (st !== "streaming") {
+				animating = sample.worn;
+			} else if (st === "simulated") {
 				if (playing && !reduced) {
 					simTime += Math.min(dt, 0.05);
 					animating = true;
@@ -145,55 +155,68 @@ export default function MotilityHardwareSync({
 			}
 
 			if (sample) {
-				const { rightOffset, leftOffset, ipdMm } = eyeballCentersToOrbits(
-					sample.left.eyeballCenterMm,
-					sample.right.eyeballCenterMm,
-				);
-				currentIpd = ipdMm;
-				// Smooth eyeball-centre jitter from real-time tracker while keeping IPD live.
-				eyes[0]!.orbit.position.lerp(rightOffset, 0.25);
-				eyes[1]!.orbit.position.lerp(leftOffset, 0.25);
+				const safeDt = Math.min(Math.max(dt, 1 / 240), 0.1);
+				// Framerate-independent smoothing (instant snap under reduced motion).
+				const poseAlpha =
+					reduced || st === "simulated" ? 1 : 1 - Math.exp(-safeDt / 0.025);
+				const iodAlpha = reduced ? 1 : 1 - Math.exp(-safeDt / 0.12);
 
-				const qRight = sample.right.opticalAxis
-					? opticalAxisToPose(sample.right.opticalAxis, "right")
-					: eyes[0]!.pivot.quaternion;
-				const qLeft = sample.left.opticalAxis
-					? opticalAxisToPose(sample.left.opticalAxis, "left")
-					: eyes[1]!.pivot.quaternion;
+				if (sample.worn) {
+					const { rightOffset, leftOffset, iodMm } = eyeballCentersToOrbits(
+						sample.left.eyeballCenterMm,
+						sample.right.eyeballCenterMm,
+						currentIod,
+					);
+					currentIod = THREE.MathUtils.lerp(currentIod, iodMm, iodAlpha);
+					eyes[0]!.orbit.position.lerp(rightOffset, iodAlpha);
+					eyes[1]!.orbit.position.lerp(leftOffset, iodAlpha);
 
-				eyes[0]!.pivot.quaternion.slerp(qRight, st === "streaming" ? 0.55 : 1);
-				eyes[1]!.pivot.quaternion.slerp(qLeft, st === "streaming" ? 0.55 : 1);
+					const cal = st === "streaming" ? calibrationRef.current : null;
+					const qRight = sample.right.opticalAxis
+						? opticalAxisToPose(sample.right.opticalAxis, "right", cal)
+						: eyes[0]!.pivot.quaternion;
+					const qLeft = sample.left.opticalAxis
+						? opticalAxisToPose(sample.left.opticalAxis, "left", cal)
+						: eyes[1]!.pivot.quaternion;
 
-				if (sample.right.pupilDiameterMm !== null)
-					eyes[0]!.setPupil(sample.right.pupilDiameterMm);
-				if (sample.left.pupilDiameterMm !== null)
-					eyes[1]!.setPupil(sample.left.pupilDiameterMm);
+					eyes[0]!.pivot.quaternion.slerp(qRight, poseAlpha);
+					eyes[1]!.pivot.quaternion.slerp(qLeft, poseAlpha);
 
-				for (const eye of eyes) {
-					if (
-						eye.dirty ||
-						Math.abs(eye.previous.dot(eye.pivot.quaternion)) < 1 - 1e-8
-					) {
-						eye.apparatus.update(eye.pivot.quaternion, "all");
-						eye.previous.copy(eye.pivot.quaternion);
-						eye.dirty = false;
+					if (sample.right.pupilDiameterMm !== null)
+						eyes[0]!.setPupil(sample.right.pupilDiameterMm);
+					if (sample.left.pupilDiameterMm !== null)
+						eyes[1]!.setPupil(sample.left.pupilDiameterMm);
+
+					for (const eye of eyes) {
+						if (
+							eye.dirty ||
+							Math.abs(eye.previous.dot(eye.pivot.quaternion)) < 1 - 1e-8
+						) {
+							eye.apparatus.update(eye.pivot.quaternion, "all");
+							eye.previous.copy(eye.pivot.quaternion);
+							eye.dirty = false;
+						}
 					}
-				}
 
-				currentVergence = vergenceDeg(
-					sample.left.opticalAxis,
-					sample.right.opticalAxis,
-				);
+					currentVergence = vergenceDeg(
+						sample.left.opticalAxis,
+						sample.right.opticalAxis,
+						cal,
+					);
+				}
 
 				const now = performance.now();
 				if (now - lastHudAt >= 120) {
 					lastHudAt = now;
 					setHud({
-						pupilR: sample.right.pupilDiameterMm,
-						pupilL: sample.left.pupilDiameterMm,
-						ipdMm: currentIpd,
-						vergence: currentVergence,
-						forces: computeForces(eyes[0]!.pivot.quaternion),
+						pupilR: sample.worn ? sample.right.pupilDiameterMm : null,
+						pupilL: sample.worn ? sample.left.pupilDiameterMm : null,
+						iodMm: currentIod,
+						vergence: sample.worn ? currentVergence : null,
+						worn: sample.worn,
+						forces: sample.worn
+							? computeQuasiStaticForces(eyes[0]!.pivot.quaternion)
+							: null,
 					});
 				}
 			}
@@ -202,7 +225,9 @@ export default function MotilityHardwareSync({
 				animating,
 				state: {
 					mode: st,
-					ipdMm: Number(currentIpd.toFixed(1)),
+					calibrated:
+						st === "streaming" ? calibrationRef.current !== null : true,
+					iodMm: Number(currentIod.toFixed(1)),
 					vergenceDeg:
 						currentVergence !== null
 							? Number(currentVergence.toFixed(1))
@@ -218,10 +243,30 @@ export default function MotilityHardwareSync({
 		};
 	}, [lang]);
 
+	const handleCalibrate = () => {
+		const sample = liveSampleRef.current;
+		if (!sample?.worn || !sample.left.opticalAxis || !sample.right.opticalAxis)
+			return;
+		calibrationRef.current = calibrateStraightAhead(
+			sample.left.opticalAxis,
+			sample.right.opticalAxis,
+		);
+		setCalibrated(true);
+		viewRef.current?.invalidate();
+	};
+
+	const handleClearCalibration = () => {
+		calibrationRef.current = null;
+		setCalibrated(false);
+		viewRef.current?.invalidate();
+	};
+
 	const toggleConnection = async () => {
 		if (status === "streaming" || status === "connecting") {
 			disposeConnRef.current?.();
 			liveSampleRef.current = null;
+			calibrationRef.current = null;
+			setCalibrated(false);
 			setStatus("simulated");
 			setErrorMsg("");
 			return;
@@ -229,6 +274,8 @@ export default function MotilityHardwareSync({
 
 		disposeConnRef.current?.();
 		liveSampleRef.current = null;
+		calibrationRef.current = null;
+		setCalibrated(false);
 		setStatus("connecting");
 		setErrorMsg("");
 
@@ -259,6 +306,7 @@ export default function MotilityHardwareSync({
 			if (disposed) return;
 			dispose();
 			setErrorMsg(msg);
+			setShowHelp(true);
 			setStatus("error");
 		};
 		const watchdog = window.setInterval(() => {
@@ -270,7 +318,7 @@ export default function MotilityHardwareSync({
 							? "Se detuvo el flujo de Neon. Vuelve a conectar."
 							: "Neon stream stopped. Reconnect to try again."
 						: es
-							? "No se recibieron datos de estado ocular. Activa Compute Eye State en Neon."
+							? "No se recibieron datos de estado ocular. Comprueba el dispositivo y activa Compute Eye State."
 							: "No eye-state stream received. Check Neon and enable Compute Eye State.",
 				);
 			}
@@ -319,6 +367,12 @@ export default function MotilityHardwareSync({
 			const dummyRoot = frameDoc.createElement("div");
 			dummyRoot.id = "neon-dummy-root";
 			frameDoc.body.appendChild(dummyRoot);
+			frameWin.addEventListener("error", (event) =>
+				console.warn("[Neon Monitor] error:", event.error ?? event.message),
+			);
+			frameWin.addEventListener("unhandledrejection", (event) =>
+				console.warn("[Neon Monitor] unhandled rejection:", event.reason),
+			);
 
 			const onSample = (sample: NeonEyeStateSample) => {
 				if (disposed) return;
@@ -334,7 +388,8 @@ export default function MotilityHardwareSync({
 			frameWin._neonObserve = (socket, url) => {
 				sockets.add(socket);
 				socket.addEventListener("close", () => sockets.delete(socket));
-				if (new URL(url).pathname.includes("status")) return;
+				const pathname = new URL(url).pathname.toLowerCase();
+				if (pathname.includes("status") || pathname.includes("video")) return;
 				const reader = createEyeStateMessageReader(onSample, () =>
 					fail(
 						es
@@ -364,18 +419,60 @@ export default function MotilityHardwareSync({
 					? { targetAddressSpace: "local" as const }
 					: {}),
 			};
-			const htmlRes = await fetch(`http://${safeIp}:8080/`, fetchOpts);
-			if (!htmlRes.ok) throw new Error(`HTTP ${htmlRes.status}`);
+			const fetchMonitor = async (url: string) => {
+				try {
+					return await fetch(url, fetchOpts);
+				} catch (error) {
+					if (abort.signal.aborted) throw error;
+					let lnaDenied = false;
+					for (const name of ["local-network-access", "local-network"]) {
+						try {
+							const perm = await navigator.permissions.query({
+								name: name as PermissionName,
+							});
+							if (perm.state === "denied") lnaDenied = true;
+							break;
+						} catch {
+							// Permission name unsupported in this browser.
+						}
+					}
+					throw new Error(
+						lnaDenied
+							? es
+								? "El navegador denegó el acceso a la red local para este sitio. Permítelo en los ajustes del sitio, recarga y vuelve a conectar."
+								: "Your browser denied local-network access for this site. Allow it in site settings, reload and connect again."
+							: es
+								? "No se pudo acceder a Neon. Comprueba la dirección, la Wi-Fi y los permisos de contenido mixto / red local."
+								: "Could not reach Neon. Check the address, Wi-Fi and mixed-content / local-network permissions.",
+					);
+				}
+			};
+
+			const htmlRes = await fetchMonitor(`http://${safeIp}:8080/`);
+			if (!htmlRes.ok)
+				throw new Error(
+					es
+						? `Companion respondió con HTTP ${htmlRes.status}.`
+						: `Companion returned HTTP ${htmlRes.status}.`,
+				);
 			const html = await htmlRes.text();
 			if (disposed) return;
 			const scriptMatch = html.match(/src="(\/assets\/index-[^"]+\.js)"/);
 			if (!scriptMatch)
-				throw new Error("Could not locate Companion Monitor script");
-			const jsRes = await fetch(
+				throw new Error(
+					es
+						? "No se encontró el script de Companion Monitor en la respuesta de Neon."
+						: "Could not locate the Companion Monitor script in Neon's response.",
+				);
+			const jsRes = await fetchMonitor(
 				`http://${safeIp}:8080${scriptMatch[1]}`,
-				fetchOpts,
 			);
-			if (!jsRes.ok) throw new Error(`HTTP ${jsRes.status}`);
+			if (!jsRes.ok)
+				throw new Error(
+					es
+						? `El paquete de Monitor devolvió HTTP ${jsRes.status}.`
+						: `Monitor bundle returned HTTP ${jsRes.status}.`,
+				);
 			let scriptText = await jsRes.text();
 			if (disposed) return;
 
@@ -420,9 +517,12 @@ export default function MotilityHardwareSync({
 			monitorStarted = true;
 			frameDoc.body.appendChild(script);
 		} catch (err: unknown) {
+			const raw = err instanceof Error ? err.message : "";
+			const isRawFetchError =
+				!raw || /failed to fetch|load failed|networkerror/i.test(raw);
 			fail(
-				err instanceof Error
-					? err.message
+				!isRawFetchError
+					? raw
 					: es
 						? "No se pudo conectar con Neon. Comprueba IP, Wi-Fi y permisos de red local."
 						: "Could not reach Neon. Check device IP, Wi-Fi and local-network permissions.",
@@ -432,9 +532,13 @@ export default function MotilityHardwareSync({
 
 	const statusLabel =
 		status === "streaming"
-			? es
-				? "Neon en vivo"
-				: "Live Neon"
+			? hud.worn
+				? es
+					? "Neon en vivo"
+					: "Live Neon"
+				: es
+					? "Neon sin colocar"
+					: "Neon not worn"
 			: status === "connecting"
 				? es
 					? "Conectando..."
@@ -488,8 +592,8 @@ export default function MotilityHardwareSync({
 						</output>
 					</span>
 					<span>
-						{es ? "DIP (centros)" : "IPD (centres)"}:{" "}
-						<output>{hud.ipdMm.toFixed(1)} mm</output>
+						{es ? "Centros oculares (DIO)" : "Interocular centres (IOD)"}:{" "}
+						<output>{hud.iodMm.toFixed(1)} mm</output>
 					</span>
 					<span>
 						{es ? "Vergencia" : "Vergence"}:{" "}
@@ -501,10 +605,13 @@ export default function MotilityHardwareSync({
 					</span>
 				</div>
 				<div className="motility-forces">
+					<span className="motility-force-scope">
+						{es ? "Ojo derecho (cuasiestático):" : "Right eye (quasi-static):"}
+					</span>
 					{muscles.map((m) => (
 						<span key={m.id} data-force={m.id}>
 							<abbr title={es ? m.es : m.en}>{m.id}</abbr>{" "}
-							{hud.forces[m.id].toFixed(3)} N
+							{hud.forces ? `${hud.forces[m.id].toFixed(3)} N` : "—"}
 						</span>
 					))}
 				</div>
@@ -518,6 +625,9 @@ export default function MotilityHardwareSync({
 							value={deviceIp}
 							onChange={(e) => setDeviceIp(e.target.value)}
 							placeholder="neon.local"
+							autoCapitalize="none"
+							autoCorrect="off"
+							spellCheck={false}
 							disabled={status === "streaming" || status === "connecting"}
 							aria-label={
 								es ? "Dirección IP o nombre de Neon" : "Neon IP or hostname"
@@ -538,13 +648,36 @@ export default function MotilityHardwareSync({
 									? "Conectar Neon"
 									: "Connect Neon"}
 						</button>
+						{status === "streaming" && (
+							<button
+								type="button"
+								aria-pressed={calibrated}
+								onClick={calibrated ? handleClearCalibration : handleCalibrate}
+							>
+								{calibrated
+									? es
+										? "Restablecer calibración"
+										: "Reset calibration"
+									: es
+										? "Calibrar al frente"
+										: "Calibrate straight ahead"}
+							</button>
+						)}
 						{status !== "streaming" && status !== "connecting" && (
 							<button
 								type="button"
-								aria-pressed={simPlaying}
-								onClick={() => setSimPlaying((v) => !v)}
+								aria-pressed={status === "simulated" && simPlaying}
+								onClick={() => {
+									if (status === "error") {
+										setErrorMsg("");
+										setStatus("simulated");
+										setSimPlaying(true);
+									} else {
+										setSimPlaying((v) => !v);
+									}
+								}}
 							>
-								{simPlaying
+								{status === "simulated" && simPlaying
 									? es
 										? "Pausar simulación"
 										: "Pause simulation"
@@ -560,10 +693,26 @@ export default function MotilityHardwareSync({
 						{errorMsg}
 					</p>
 				)}
+				<details
+					className="motility-help"
+					open={showHelp}
+					onToggle={(e) => setShowHelp(e.currentTarget.open)}
+				>
+					<summary>
+						{es
+							? "Ayuda de conexión (HTTPS y red local)"
+							: "Connection help (HTTPS & local network)"}
+					</summary>
+					<p>
+						{es
+							? "Asegúrate de que Neon Companion esté en la misma red Wi-Fi con Compute Eye State activado. Si navegas por HTTPS, permite el acceso a la red local y contenido mixto en los ajustes del navegador para este sitio. Al conectar, mira a un punto lejano al frente y pulsa Calibrar al frente para compensar la inclinación de la cámara de escena y el ángulo kappa."
+							: "Make sure Neon Companion is on the same Wi-Fi with Compute Eye State enabled. On HTTPS, allow local-network access and insecure/mixed content in your browser's site settings. Once connected, look straight at a distant point and click Calibrate straight ahead to cancel scene-camera pitch and angle kappa."}
+					</p>
+				</details>
 				<p className="lens-note">
 					{es
-						? "Lee los 7 flotantes por ojo del paquete RTP de estado ocular de Neon (diámetro pupilar, centro del globo y eje óptico). Sin gafas conectadas, reproduce una secuencia simulada de mirada y convergencia cercana."
-						: "Reads all 7 floats per eye from Neon's eye-state RTP packet (pupil diameter, eyeball centre and optical axis). Without a headset connected, it plays a simulated gaze and near-convergence sequence."}
+						? "Lee los 7 flotantes por ojo de los paquetes RTP de estado ocular (65/89/105 bytes) y respeta la bandera worn. Sin gafas conectadas, reproduce una secuencia calibrada simulada."
+						: "Reads all 7 floats per eye from Neon's 65/89/105-byte eye-state RTP packets and respects the worn flag. Without a headset connected, it plays a simulated calibrated sequence."}
 				</p>
 			</div>
 		</div>

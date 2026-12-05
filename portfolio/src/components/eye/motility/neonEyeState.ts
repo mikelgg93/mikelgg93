@@ -10,8 +10,14 @@ export interface EyeMeasurement {
 }
 
 export interface NeonEyeStateSample {
+	worn: boolean;
 	left: EyeMeasurement;
 	right: EyeMeasurement;
+}
+
+export interface GazeCalibration {
+	left: THREE.Quaternion;
+	right: THREE.Quaternion;
 }
 
 function validVec3(x: number, y: number, z: number): boolean {
@@ -62,7 +68,8 @@ function hasAnyData(eye: EyeMeasurement): boolean {
 /**
  * Parse a Pupil Labs Neon Eye-State RTP packet (65-, 89-, or 105-byte payload).
  * Layout after RTP header:
- *   0..8   base gaze (x, y float32, worn uint8)
+ *   0..7   base gaze (x, y float32)
+ *   8      worn (uint8: 1 = worn, 0 = not worn)
  *   9..36  left eye:  pupil_diameter, eyeball_center (x,y,z), optical_axis (x,y,z)
  *   37..64 right eye: pupil_diameter, eyeball_center (x,y,z), optical_axis (x,y,z)
  * https://pupil-labs.github.io/pl-realtime-api/dev/guides/under-the-hood/
@@ -91,9 +98,12 @@ export function parseEyeStateRtp(
 		end -= padding;
 	}
 	if (![65, 89, 105].includes(end - offset)) return null;
+	const worn = packet[offset + 8]! !== 0;
 	const left = readEye(view, offset + 9);
 	const right = readEye(view, offset + 37);
-	return hasAnyData(left) || hasAnyData(right) ? { left, right } : null;
+	return !worn || hasAnyData(left) || hasAnyData(right)
+		? { worn, left, right }
+		: null;
 }
 
 export function createEyeStateReceiver(
@@ -107,8 +117,14 @@ export function createEyeStateReceiver(
 		let offset = 0;
 		while (offset < bytes.length) {
 			if (bytes[offset] !== 0x24) {
-				pending = new Uint8Array(0);
-				return;
+				// Resync to the next RTSP interleaved frame marker instead of dropping the chunk.
+				const next = bytes.indexOf(0x24, offset + 1);
+				if (next === -1) {
+					pending = new Uint8Array(0);
+					return;
+				}
+				offset = next;
+				continue;
 			}
 			if (bytes.length - offset < 4) break;
 			const length = (bytes[offset + 2]! << 8) | bytes[offset + 3]!;
@@ -198,23 +214,50 @@ export function createEyeStateMessageReader(
 }
 
 const FORWARD = new THREE.Vector3(0, 0, 1);
-const MAX_GAZE_RAD = THREE.MathUtils.degToRad(26);
+const MAX_GAZE_RAD = THREE.MathUtils.degToRad(24);
+
+function toLocalDirection(axis: Vec3Tuple, side: "right" | "left") {
+	const [nx, ny, nz] = axis;
+	return new THREE.Vector3(side === "right" ? -nx : nx, -ny, nz).normalize();
+}
+
+/**
+ * Capture a straight-ahead distant-fixation reference that maps each eye's
+ * current Neon optical axis to FORWARD (+z), simultaneously removing Neon's
+ * scene-camera downward pitch (~10–15 deg) and per-eye angle kappa (~4–5 deg).
+ */
+export function calibrateStraightAhead(
+	leftAxis: Vec3Tuple | null,
+	rightAxis: Vec3Tuple | null,
+): GazeCalibration {
+	return {
+		left: leftAxis
+			? new THREE.Quaternion().setFromUnitVectors(
+					toLocalDirection(leftAxis, "left"),
+					FORWARD,
+				)
+			: new THREE.Quaternion(),
+		right: rightAxis
+			? new THREE.Quaternion().setFromUnitVectors(
+					toLocalDirection(rightAxis, "right"),
+					FORWARD,
+				)
+			: new THREE.Quaternion(),
+	};
+}
 
 /**
  * Map a Neon scene-camera optical axis (+X wearer's right, +Y down, +Z forward)
- * into our Listing-compatible right-eye local frame (+x nasal, +y superior, +z anterior).
- * For the left eye (rendered inside a mirrored orbit group), local +x is left-eye nasal
- * (= wearer's right = +X in Neon).
+ * into our Listing-plane (L1) eye pose (+x nasal, +y superior, +z anterior).
+ * Optional straight-ahead calibration removes camera pitch and angle kappa.
  */
 export function opticalAxisToPose(
 	axis: Vec3Tuple,
 	side: "right" | "left",
+	calibration?: GazeCalibration | null,
 ): THREE.Quaternion {
-	const [nx, ny, nz] = axis;
-	const localX = side === "right" ? -nx : nx;
-	const localY = -ny;
-	const localZ = nz;
-	const dir = new THREE.Vector3(localX, localY, localZ).normalize();
+	const dir = toLocalDirection(axis, side);
+	if (calibration) dir.applyQuaternion(calibration[side]).normalize();
 	// Clamp excursion to our biomechanical solver's safe operating envelope.
 	const angle = Math.acos(THREE.MathUtils.clamp(dir.z, -1, 1));
 	if (angle > MAX_GAZE_RAD) {
@@ -228,76 +271,89 @@ export function opticalAxisToPose(
 }
 
 /**
- * Convert Neon scene-camera eyeball centres (mm) into centred viewer orbit offsets
- * (screen-left = wearer's right eye at -x, screen-right = wearer's left eye at +x, +y up).
+ * Compute interocular eyeball-centre distance (IOD, mm) and steady symmetric
+ * horizontal orbit positions without floating the bony sockets vertically/in depth
+ * or snapping to 64 mm on a single-eye blink.
  */
 export function eyeballCentersToOrbits(
 	leftCenter: Vec3Tuple | null,
 	rightCenter: Vec3Tuple | null,
+	previousIodMm = 63,
 ) {
-	if (!leftCenter || !rightCenter) {
-		return {
-			rightOffset: new THREE.Vector3(-32, 0, 0),
-			leftOffset: new THREE.Vector3(32, 0, 0),
-			ipdMm: 64,
-		};
-	}
-	const ipdMm = Math.hypot(
-		rightCenter[0] - leftCenter[0],
-		rightCenter[1] - leftCenter[1],
-		rightCenter[2] - leftCenter[2],
-	);
-	const clampedIpd = THREE.MathUtils.clamp(ipdMm, 48, 80);
-	const scale = ipdMm > 1e-3 ? clampedIpd / ipdMm : 1;
-	const midX = (rightCenter[0] + leftCenter[0]) * 0.5;
-	const midY = (rightCenter[1] + leftCenter[1]) * 0.5;
-	const midZ = (rightCenter[2] + leftCenter[2]) * 0.5;
-	const mapPoint = (c: Vec3Tuple) =>
-		new THREE.Vector3(
-			-(c[0] - midX) * scale,
-			-(c[1] - midY) * scale,
-			(c[2] - midZ) * scale,
-		);
+	const iodMm =
+		leftCenter && rightCenter
+			? THREE.MathUtils.clamp(
+					Math.hypot(
+						rightCenter[0] - leftCenter[0],
+						rightCenter[1] - leftCenter[1],
+						rightCenter[2] - leftCenter[2],
+					),
+					48,
+					80,
+				)
+			: previousIodMm;
+	const half = iodMm * 0.5;
 	return {
-		rightOffset: mapPoint(rightCenter),
-		leftOffset: mapPoint(leftCenter),
-		ipdMm: clampedIpd,
+		rightOffset: new THREE.Vector3(-half, 0, 0),
+		leftOffset: new THREE.Vector3(half, 0, 0),
+		iodMm,
 	};
 }
 
 /**
- * Horizontal vergence angle in degrees (positive = convergence / near fixation).
+ * True 3D signed vergence angle in degrees (positive = convergence / near fixation).
+ * Uses calibrated visual axes when calibration is provided so angle kappa does not
+ * produce an apparent -8 to -10 deg divergence at distance.
  */
 export function vergenceDeg(
 	leftAxis: Vec3Tuple | null,
 	rightAxis: Vec3Tuple | null,
+	calibration?: GazeCalibration | null,
 ): number | null {
 	if (!leftAxis || !rightAxis) return null;
-	// In Neon (+X = wearer's right, +Z = forward):
-	// Left eye turning inward (nasally) points toward +X; right eye turning inward points toward -X.
-	const leftAngle = Math.atan2(leftAxis[0], leftAxis[2]);
-	const rightAngle = Math.atan2(rightAxis[0], rightAxis[2]);
-	return THREE.MathUtils.radToDeg(leftAngle - rightAngle);
+	// Express both eyes in a shared world frame (+x wearer's left / screen-right, +y up, +z forward).
+	const rLocal = toLocalDirection(rightAxis, "right");
+	const lLocal = toLocalDirection(leftAxis, "left");
+	if (calibration) {
+		rLocal.applyQuaternion(calibration.right).normalize();
+		lLocal.applyQuaternion(calibration.left).normalize();
+	}
+	// Project onto the horizontal gaze plane perpendicular to mean elevation so
+	// horizontal vergence is continuous and uncontaminated by vertical skew.
+	const rWorld = new THREE.Vector3(rLocal.x, rLocal.y, rLocal.z).normalize();
+	const lWorld = new THREE.Vector3(-lLocal.x, lLocal.y, lLocal.z).normalize();
+	const meanElev = Math.asin(
+		THREE.MathUtils.clamp((rWorld.y + lWorld.y) * 0.5, -1, 1),
+	);
+	const cosE = Math.cos(meanElev);
+	const sinE = Math.sin(meanElev);
+	// Rotate both rays by -meanElev about +X to level the mean gaze horizon.
+	const rHorizZ = rWorld.z * cosE + rWorld.y * sinE;
+	const lHorizZ = lWorld.z * cosE + lWorld.y * sinE;
+	const rAz = Math.atan2(rWorld.x, rHorizZ);
+	const lAz = Math.atan2(lWorld.x, lHorizZ);
+	return THREE.MathUtils.radToDeg(rAz - lAz);
 }
 
 /**
- * Synthetic binocular eye-state stream for readers without a Neon headset:
- * cycles smoothly through cardinal gaze shifts and a near-triad convergence + miosis dip.
+ * Synthetic calibrated binocular eye-state stream for readers without a Neon headset:
+ * cycles smoothly through cardinal gaze shifts and a near-triad convergence + miosis pulse.
  */
 export function simulatedEyeState(timeSec: number): NeonEyeStateSample {
 	const phase = timeSec * 0.55;
-	const gazeX = 0.24 * Math.sin(phase) + 0.08 * Math.sin(phase * 2.1);
-	const gazeY = 0.14 * Math.sin(phase * 0.72 + 0.8);
+	const gazeX = 0.22 * Math.sin(phase) + 0.07 * Math.sin(phase * 2.1);
+	const gazeY = 0.13 * Math.sin(phase * 0.72 + 0.8);
 	// Periodic near fixation pulse (convergence + consensual miosis).
 	const nearPulse = Math.max(0, Math.sin(phase * 0.45 - 0.5)) ** 2;
 	const halfVergence = nearPulse * 0.11; // ~12.6 deg total convergence at peak
-	const pupilMm = 4.6 - 1.65 * nearPulse + 0.15 * Math.sin(timeSec * 1.3);
+	const pupilMm = 4.4 - 1.5 * nearPulse + 0.12 * Math.sin(timeSec * 1.3);
 
 	const norm = (x: number, y: number, z: number): Vec3Tuple => {
 		const m = Math.hypot(x, y, z);
 		return [x / m, y / m, z / m];
 	};
 	return {
+		worn: true,
 		left: {
 			pupilDiameterMm: pupilMm,
 			eyeballCenterMm: [-31.5, 17.5, -24.0],
