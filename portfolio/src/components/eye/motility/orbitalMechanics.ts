@@ -8,7 +8,17 @@ import { type MuscleId, muscles } from "./motilityModel";
 // origin/pulley ordering and insertion sign in Table 1 of Filip et al. (2018).
 // https://github.com/mitkof6/upat_eye_model/blob/master/model/UPAT_Eye_Model_Passive_Pulleys_v4.osim
 // Source axes: anterior, superior, temporal. Here: nasal, superior, anterior.
-const raw = {
+const raw: Record<
+	MuscleId,
+	[
+		[number, number, number],
+		[number, number, number],
+		[number, number, number],
+		number,
+		number,
+		number,
+	]
+> = {
 	MR: [[-30, 0.6, -17], [-5.3, 0.14, -14.6], [8.8, 0, -9.6], 1.574, 40.84, 3.8],
 	LR: [[-34, 0.6, -13], [-10.2, 0.3, 12], [6.5, 0, 10.1], 1.471, 48.98, 8.4],
 	SR: [[-31.7, 3.6, -16], [-9.2, 12, -2], [7.6, 10.4, 0], 1.1768, 44.87, 5.4],
@@ -29,11 +39,9 @@ const raw = {
 		26.5,
 	],
 	IO: [[11.3, -15.4, -11.1], [-7.18, -13.5, 0], [-8, 0, 9], 0.559, 41.1, 1.5],
-} satisfies Record<
-	MuscleId,
-	[number[], number[], number[], number, number, number]
->;
-const convert = (p: number[]) => new THREE.Vector3(-p[2]!, p[1]!, p[0]!);
+};
+const convert = (p: [number, number, number]) =>
+	new THREE.Vector3(-p[2], p[1], p[0]);
 export const WRAP_RADIUS = 12.2;
 // Preserve reference insertion directions, project onto the existing series globe.
 // This adaptation is explicit: the resulting geometry is not an unchanged UPAT eye.
@@ -79,6 +87,58 @@ export const anatomy = Object.fromEntries(
 		tendonLength: number;
 	}
 >;
+// Scratch vectors for zero-allocation solver kinematics.
+const _end = new THREE.Vector3();
+const _u = new THREE.Vector3();
+const _v = new THREE.Vector3();
+const _w = new THREE.Vector3();
+const _first = new THREE.Vector3();
+const _last = new THREE.Vector3();
+const _dir = new THREE.Vector3();
+
+function muscleKinematics(
+	id: MuscleId,
+	q: THREE.Quaternion,
+	outMoment: THREE.Vector3,
+): number {
+	const a = anatomy[id];
+	const start = a.guide;
+	_end.copy(a.insertion).applyQuaternion(q);
+	const startLen = start.length();
+	const endLen = _end.length();
+	_u.copy(start).divideScalar(startLen);
+	_v.copy(_end).divideScalar(endLen);
+	const r = Math.min(WRAP_RADIUS, endLen);
+	const dot = THREE.MathUtils.clamp(_u.dot(_v), -1, 1);
+	const phi = Math.acos(dot);
+	const alpha = Math.acos(Math.min(1, r / startLen));
+	const beta = Math.acos(Math.min(1, r / endLen));
+	let length = a.origin.distanceTo(start);
+	if (phi <= alpha + beta) {
+		length += start.distanceTo(_end);
+		_dir.copy(start).sub(_end).normalize();
+	} else {
+		_w.copy(_v).addScaledVector(_u, -dot).normalize();
+		_first
+			.copy(_u)
+			.multiplyScalar(Math.cos(alpha) * r)
+			.addScaledVector(_w, Math.sin(alpha) * r);
+		const tLast = phi - beta;
+		_last
+			.copy(_u)
+			.multiplyScalar(Math.cos(tLast) * r)
+			.addScaledVector(_w, Math.sin(tLast) * r);
+		length +=
+			start.distanceTo(_first) +
+			r * (phi - alpha - beta) +
+			_last.distanceTo(_end);
+		if (beta > 1e-7) _dir.copy(_last).sub(_end).normalize();
+		else _dir.copy(_u).addScaledVector(_v, -dot).normalize();
+	}
+	outMoment.crossVectors(_end, _dir).multiplyScalar(0.001);
+	return length;
+}
+
 export function musclePath(id: MuscleId, q: THREE.Quaternion) {
 	const a = anatomy[id],
 		start = a.guide,
@@ -164,6 +224,7 @@ export function passiveTorque(q: THREE.Quaternion) {
 	const r = rotationVector(q);
 	return r.multiplyScalar(-0.002225 - 0.03453 * r.lengthSq());
 }
+const _evalMoment = new THREE.Vector3();
 export function evaluate(
 	q: THREE.Quaternion,
 	activation: Activation,
@@ -178,13 +239,13 @@ export function evaluate(
 				total: number;
 				length: number;
 				normalizedLength: number;
-				moment: number[];
+				moment: [number, number, number];
 			}
 		>;
 	for (const id of ids) {
-		const a = anatomy[id],
-			path = musclePath(id, q);
-		const normalized = (path.length - a.tendonLength) / a.optimalLength;
+		const a = anatomy[id];
+		const length = muscleKinematics(id, q, _evalMoment);
+		const normalized = (length - a.tendonLength) / a.optimalLength;
 		const f = lengthFactors(normalized),
 			weak =
 				(condition === "lr-weakness" && id === "LR") ||
@@ -199,14 +260,14 @@ export function evaluate(
 			a.maxForce *
 			f.passive *
 			(condition === "ir-restriction" && id === "IR" ? 4 : 1);
-		torque.addScaledVector(path.moment, active + passive);
+		torque.addScaledVector(_evalMoment, active + passive);
 		forces[id] = {
 			active,
 			passive,
 			total: active + passive,
-			length: path.length,
+			length,
 			normalizedLength: normalized,
-			moment: path.moment.toArray(),
+			moment: [_evalMoment.x, _evalMoment.y, _evalMoment.z],
 		};
 	}
 	return { torque, forces };
@@ -320,6 +381,7 @@ export function orientation(q: THREE.Quaternion) {
 			f,
 		);
 	const twist = swing.invert().multiply(q);
+	if (twist.w < 0) twist.set(-twist.x, -twist.y, -twist.z, -twist.w);
 	return {
 		horizontal: THREE.MathUtils.radToDeg(Math.atan2(f.x, f.z)),
 		vertical: THREE.MathUtils.radToDeg(
@@ -333,6 +395,18 @@ export function orientation(q: THREE.Quaternion) {
 // activation timing from Filip et al. Adapt inertia to this globe's 12.2 mm radius.
 export const GLOBE_INERTIA = 0.4 * 0.0075 * (WRAP_RADIUS * 0.001) ** 2;
 export const ORBITAL_DAMPING = 0.002;
+const VELOCITY_MIN = curves.velocityStart;
+const VELOCITY_MAX =
+	curves.velocityStart + (curves.velocity.length - 1) * curves.velocityStep;
+// UPAT vmax in optimal fibre lengths / second.
+const VMAX: Record<MuscleId, number> = {
+	MR: 4.6155,
+	LR: 3.8484,
+	SR: 4.2009,
+	IR: 4.1437,
+	SO: 4.7648,
+	IO: 4.5863,
+};
 export function velocityFactor(v: number) {
 	const t = THREE.MathUtils.clamp(
 			(v - curves.velocityStart) / curves.velocityStep,
@@ -347,7 +421,7 @@ export function velocityFactor(v: number) {
 			t - i,
 		),
 		slope:
-			v <= -1 || v >= 1
+			v <= VELOCITY_MIN || v >= VELOCITY_MAX
 				? 0
 				: (curves.velocity[i + 1]! - curves.velocity[i]!) / curves.velocityStep,
 	};
@@ -367,6 +441,18 @@ export function mechanicalState(
 		activation: { ...activation },
 	};
 }
+const _advBase = new THREE.Vector3();
+const _advV = new THREE.Vector3();
+const _advRes = new THREE.Vector3();
+const _advAxis = new THREE.Vector3();
+const _advJ = new THREE.Matrix3();
+const _advDq = new THREE.Quaternion();
+const _advMoments = ids.map(() => new THREE.Vector3());
+const _advActive = new Float64Array(ids.length);
+const _advScale = new Float64Array(
+	ids.map((id) => 1000 / (anatomy[id].optimalLength * VMAX[id])),
+);
+
 export function advance(
 	state: MechanicalState,
 	command: Activation,
@@ -374,66 +460,80 @@ export function advance(
 	seconds: number,
 ) {
 	if (!Number.isFinite(seconds) || seconds <= 0) return;
-	const count = Math.ceil(Math.min(seconds, 0.1) / 0.002),
-		dt = Math.min(seconds, 0.1) / count;
+	const clamped = Math.min(seconds, 0.1);
+	const count = Math.ceil(clamped / 0.002),
+		dt = clamped / count;
+	const actAlpha = 1 - Math.exp(-dt / 0.005);
+	const mass = GLOBE_INERTIA / dt + ORBITAL_DAMPING;
 	for (let n = 0; n < count; n++) {
 		for (const id of ids)
-			state.activation[id] +=
-				(command[id] - state.activation[id]) * (1 - Math.exp(-dt / 0.005));
-		const e = evaluate(state.q, state.activation, condition),
-			base = passiveTorque(state.q),
-			terms = ids.map((id) => {
-				const f = e.forces[id],
-					moment = new THREE.Vector3().fromArray(f.moment);
-				base.addScaledVector(moment, f.passive);
-				// UPAT vmax is expressed in optimal fibre lengths / second.
-				const vmax = {
-					MR: 4.6155,
-					LR: 3.8484,
-					SR: 4.2009,
-					IR: 4.1437,
-					SO: 4.7648,
-					IO: 4.5863,
-				}[id];
-				return {
-					moment,
-					active: f.active,
-					scale: 1000 / (anatomy[id].optimalLength * vmax),
-				};
-			});
+			state.activation[id] += (command[id] - state.activation[id]) * actAlpha;
+		_advBase.copy(passiveTorque(state.q));
+		for (let i = 0; i < ids.length; i++) {
+			const id = ids[i]!;
+			const a = anatomy[id];
+			const m = _advMoments[i]!;
+			const length = muscleKinematics(id, state.q, m);
+			const normalized = (length - a.tendonLength) / a.optimalLength;
+			const f = lengthFactors(normalized);
+			const weak =
+				(condition === "lr-weakness" && id === "LR") ||
+				(condition === "so-weakness" && id === "SO");
+			_advActive[i] =
+				a.maxForce *
+				f.active *
+				THREE.MathUtils.clamp(state.activation[id], 0, 1) *
+				(weak ? 0.25 : 1);
+			const passive =
+				a.maxForce *
+				f.passive *
+				(condition === "ir-restriction" && id === "IR" ? 4 : 1);
+			_advBase.addScaledVector(m, passive);
+		}
 		// Implicit velocity solve includes force-velocity damping. Explicit Euler at
 		// rendering frame intervals is unstable for the globe's very small inertia.
-		const v = state.omega.clone(),
-			mass = GLOBE_INERTIA / dt + ORBITAL_DAMPING;
+		_advV.copy(state.omega);
 		for (let k = 0; k < 12; k++) {
-			const residual = v
-				.clone()
+			_advRes
+				.copy(_advV)
 				.multiplyScalar(mass)
 				.addScaledVector(state.omega, -GLOBE_INERTIA / dt)
-				.sub(base);
-			const j = new THREE.Matrix3().set(mass, 0, 0, 0, mass, 0, 0, 0, mass);
-			for (const t of terms) {
-				const f = velocityFactor(-t.scale * t.moment.dot(v));
-				residual.addScaledVector(t.moment, -t.active * f.value);
-				const a = t.moment.toArray(),
-					w = t.active * f.slope * t.scale;
-				for (let row = 0; row < 3; row++)
-					for (let col = 0; col < 3; col++)
-						j.elements[col * 3 + row]! += w * a[row]! * a[col]!;
+				.sub(_advBase);
+			_advJ.set(mass, 0, 0, 0, mass, 0, 0, 0, mass);
+			const je = _advJ.elements;
+			for (let i = 0; i < ids.length; i++) {
+				const m = _advMoments[i]!;
+				const active = _advActive[i]!;
+				const scale = _advScale[i]!;
+				const f = velocityFactor(-scale * m.dot(_advV));
+				_advRes.addScaledVector(m, -active * f.value);
+				const w = active * f.slope * scale;
+				const mx = m.x,
+					my = m.y,
+					mz = m.z;
+				je[0]! += w * mx * mx;
+				je[1]! += w * my * mx;
+				je[2]! += w * mz * mx;
+				je[3]! += w * mx * my;
+				je[4]! += w * my * my;
+				je[5]! += w * mz * my;
+				je[6]! += w * mx * mz;
+				je[7]! += w * my * mz;
+				je[8]! += w * mz * mz;
 			}
-			if (residual.length() < 1e-11) break;
-			v.sub(residual.applyMatrix3(j.invert()));
+			if (_advRes.length() < 1e-11) break;
+			if (Math.abs(_advJ.determinant()) < 1e-16) break;
+			_advV.sub(_advRes.applyMatrix3(_advJ.invert()));
 		}
-		state.omega.copy(v);
-		const speed = v.length();
-		if (speed > 1e-12)
+		state.omega.copy(_advV);
+		const speed = _advV.length();
+		if (speed > 1e-12) {
+			_advAxis.copy(_advV).divideScalar(speed);
 			state.q
-				.premultiply(
-					new THREE.Quaternion().setFromAxisAngle(
-						v.clone().divideScalar(speed),
-						speed * dt,
-					),
-				)
+				.premultiply(_advDq.setFromAxisAngle(_advAxis, speed * dt))
 				.normalize();
+			if (state.q.w < 0)
+				state.q.set(-state.q.x, -state.q.y, -state.q.z, -state.q.w);
+		}
 	}
 }

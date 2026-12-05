@@ -28,8 +28,8 @@ export const muscles = [
 		id: "IR",
 		en: "Inferior rectus",
 		es: "Recto inferior",
-		action: "Depression · extorsion · adduction",
-		actionEs: "Depresión · extorsión · aducción",
+		action: "Depression · excyclotorsion · adduction",
+		actionEs: "Depresión · exciclotorsión · aducción",
 		nerve: "III",
 	},
 	{
@@ -44,23 +44,64 @@ export const muscles = [
 		id: "IO",
 		en: "Inferior oblique",
 		es: "Oblicuo inferior",
-		action: "Extorsion · elevation · abduction",
-		actionEs: "Extorsión · elevación · abducción",
+		action: "Excyclotorsion · elevation · abduction",
+		actionEs: "Exciclotorsión · elevación · abducción",
 		nerve: "III",
 	},
 ] as const;
 export type MuscleId = (typeof muscles)[number]["id"];
+// Binocular conjugate gaze targets (from the viewer's subject perspective: +h turns
+// the right eye nasally = left gaze; -h turns the right eye temporally = right gaze).
 export const gazeTargets = [
-	{ en: "Primary position", es: "Posición primaria", h: 0, v: 0 },
-	{ en: "Adduction", es: "Aducción", h: 15, v: 0 },
-	{ en: "Elevation + adduction", es: "Elevación + aducción", h: 15, v: 15 },
-	{ en: "Elevation", es: "Elevación", h: 0, v: 15 },
-	{ en: "Elevation + abduction", es: "Elevación + abducción", h: -15, v: 15 },
-	{ en: "Abduction", es: "Abducción", h: -15, v: 0 },
-	{ en: "Depression + abduction", es: "Depresión + abducción", h: -15, v: -15 },
-	{ en: "Depression", es: "Depresión", h: 0, v: -15 },
-	{ en: "Depression + adduction", es: "Depresión + aducción", h: 15, v: -15 },
+	{ en: "Primary gaze", es: "Mirada primaria", short: "•", h: 0, v: 0 },
+	{
+		en: "Left gaze (R adduction)",
+		es: "Mirada izquierda (aducción OD)",
+		short: "→",
+		h: 15,
+		v: 0,
+	},
+	{
+		en: "Up-left gaze",
+		es: "Mirada arriba-izquierda",
+		short: "↗",
+		h: 15,
+		v: 15,
+	},
+	{ en: "Up gaze", es: "Mirada arriba", short: "↑", h: 0, v: 15 },
+	{
+		en: "Up-right gaze",
+		es: "Mirada arriba-derecha",
+		short: "↖",
+		h: -15,
+		v: 15,
+	},
+	{
+		en: "Right gaze (R abduction)",
+		es: "Mirada derecha (abducción OD)",
+		short: "←",
+		h: -15,
+		v: 0,
+	},
+	{
+		en: "Down-right gaze",
+		es: "Mirada abajo-derecha",
+		short: "↙",
+		h: -15,
+		v: -15,
+	},
+	{ en: "Down gaze", es: "Mirada abajo", short: "↓", h: 0, v: -15 },
+	{
+		en: "Down-left gaze",
+		es: "Mirada abajo-izquierda",
+		short: "↘",
+		h: 15,
+		v: -15,
+	},
 ] as const;
+// Row-major 3×3 diagnostic gaze grid indices matching the front-facing viewer
+// (screen-left = patient's right gaze h=-15, screen-right = patient's left gaze h=+15).
+export const gazeGridIndices = [4, 3, 2, 5, 0, 1, 6, 7, 8] as const;
 const forward = new THREE.Vector3(0, 0, 1);
 // A head-fixed right-eye convention: +x nasal, +y superior, +z anterior.
 // The rotation vector lies in the primary x-y plane (Listing-compatible poses).

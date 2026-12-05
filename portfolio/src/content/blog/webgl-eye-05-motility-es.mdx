@@ -1,7 +1,7 @@
 ---
 title: "Modelando el ojo V: Músculos y motilidad"
 published: false
-description: "Situamos los músculos extraoculares alrededor del ojo en WebGL, seguimos sus inserciones y orientamos el globo hacia un objetivo."
+description: "Situamos los seis músculos extraoculares alrededor del ojo en WebGL, envolvemos sus tendones sobre la esclerótica y resolvemos la mirada binocular 3D a partir de fuerzas."
 author: "Miguel García"
 tags: ["webgl", "threejs", "ciencia de la visión", "anatomía", "movimientos oculares"]
 lang: "es"
@@ -14,13 +14,13 @@ import SourceFiles from '../../components/ui/SourceFiles.astro';
 import ExtraocularDemo from '../../components/eye/motility/ExtraocularDemo';
 import { motilitySources } from '../../components/eye/motility/motilitySources';
 
-Nuestro ojo ya deja entrar luz, cambia de enfoque y ofrece una superficie que recibe la imagen. Sin embargo, sigue mirando en una sola dirección. Para pasar del horizonte a una palabra en la página, el globo entero debe girar dentro de la órbita.
+Nuestro ojo ya deja entrar luz, cambia de enfoque y proyecta la imagen sobre una retina curva. Sin embargo, todo el modelo sigue mirando en una sola dirección. Para pasar del horizonte a una palabra en esta página, el globo entero debe girar suavemente dentro de la órbita.
 
-De eso se encargan los **músculos extraoculares**. En la [Parte III](/es/blog/webgl-eye-03-lens/), el músculo ciliar cambiaba la forma del cristalino; aquí, músculos estriados situados fuera del ojo cambian su orientación. Recuperaremos la córnea, el iris, el cristalino relajado y las cubiertas de la <PublishedPost id="webgl-eye-04-retina-es" fallback="Parte IV"><a href="/es/blog/webgl-eye-04-retina/">Parte IV</a></PublishedPost>, situaremos un centro de giro y construiremos las rutas que lo rodean.
+De ese giro se encargan los **músculos extraoculares**. En la [Parte III](/es/blog/webgl-eye-03-lens/), el músculo ciliar liso cambiaba la forma del cristalino; aquí, seis músculos estriados unidos a la parte externa de la esclerótica orientan el globo completo. Reutilizamos la córnea, el iris y las cubiertas de la <PublishedPost id="webgl-eye-04-retina-es" fallback="Parte IV"><a href="/es/blog/webgl-eye-04-retina/">Parte IV</a></PublishedPost>, definimos un centro de rotación común y construimos el aparato muscular que lo rodea.
 
 ## Primero, decidir qué gira
 
-Si girásemos cada pieza por separado, pronto desarmaríamos el ojo. En su lugar, colocamos el conjunto dentro de un grupo cuyo pivote coincide con el centro elegido del globo, $z=-7,6\ \text{mm}$. Córnea, retina, iris y cristalino comparten así una transformación rígida. Este pivote es una decisión de construcción, no una medida del centro fisiológico de rotación.
+Girar la córnea, el iris y la esclerótica por separado desarmaría el ojo de inmediato. En su lugar, colocamos el globo dentro de un grupo padre cuyo pivote coincide con el centro de la copa posterior, $z = -7,6\ \text{mm}$. Como el ápice corneal se sitúa en $z = +5,6\ \text{mm}$, ese pivote queda a **$13,2\ \text{mm}$ por detrás de la córnea**, muy cerca de la media fisiológica de unos $13,5\ \text{mm}$ (Atchison y Smith, 2000).
 
 ```ts
 const pivot = new THREE.Group();
@@ -29,39 +29,35 @@ eye.position.z = -CUP_CENTRE_Z;
 pivot.add(eye);
 ```
 
-La segunda traslación expresa la geometría existente respecto al pivote. Ya podemos girar el ojo sin cambiar su espesor corneal central ni desplazar el cristalino respecto a la esclerótica. Los puntos de unión a la órbita, en cambio, deben quedar fuera de este grupo móvil. Omitimos aquí el tramo externo del nervio óptico: necesitaría su propia ruta deformable en lugar de girar rígidamente con el globo.
+Al trasladar el ojo dentro del pivote, todas las dimensiones internas permanecen intactas mientras el globo gira como un sólido rígido. Los anclajes orbitarios, en cambio, quedan fuera de este grupo móvil. También ocultamos aquí el tramo externo del nervio óptico, ya que en el ojo vivo el nervio se flexiona detrás del globo en lugar de girar como una barra rígida.
 
-En este **ojo derecho esquemático**, x positiva apunta hacia nasal, y positiva hacia arriba y z positiva hacia delante. El eje z anterior también es la dirección inicial de mirada del modelo; no ajustamos el desplazamiento del eje visual de una persona.
+En nuestro sistema dextrógiro del **ojo derecho**, $+x$ apunta hacia nasal (hacia la nariz), $+y$ hacia superior (arriba) y $+z$ hacia anterior (al frente). El frente ($+z$) actúa como dirección inicial de mirada, omitiendo el desplazamiento de unos 4 a 5° entre el eje óptico y el eje visual (**ángulo kappa**; Atchison y Smith, 2000).
 
 ## Cuatro rectos y dos oblicuos
 
-Seis músculos giran el globo: los **rectos medial, lateral, superior e inferior**, y los **oblicuos superior e inferior**. El elevador del párpado superior también es un músculo extraocular, pero levanta el párpado, por lo que queda fuera de este modelo de giro del globo (StatPearls, *Eye Extraocular Muscles*).
+Una esfera tiene tres grados de libertad rotacional (horizontal, vertical y torsión), por lo que la órbita emplea tres pares antagonistas: los **rectos medial, lateral, superior e inferior** (**MR, LR, SR, IR**) y los **oblicuos superior e inferior** (**SO, IO**). Un séptimo músculo, el elevador del párpado superior, levanta el párpado en lugar de girar el globo (Shumway et al., 2023).
 
-Los rectos avanzan desde el vértice orbitario hasta la esclerótica anterior. Ese vértice queda hacia el lado nasal respecto al eje de mirada: centrarlo detrás de la pupila daría a los músculos direcciones de tracción equivocadas. Usamos las coordenadas del modelo **UPAT v4** de Filip et al., transformadas a nuestros ejes. Conservamos las direcciones de inserción y las proyectamos sobre el globo construido en los capítulos anteriores. Son puntos equivalentes de tracción de un modelo de referencia; los abanicos tendinosos visibles no representan huellas quirúrgicas medidas.
+Los cuatro rectos nacen al fondo de la órbita en un collar fibroso llamado **anillo de Zinn** y avanzan hasta insertarse en la esclerótica anterior. En anatomía real, sus distancias de inserción al limbo corneal crecen secuencialmente del medial (~5,5 mm) al inferior (~6,5 mm), lateral (~6,9 mm) y superior (~7,7 mm), trazando la **espiral de Tillaux**. Un detalle decisivo es que el vértice orbitario queda desplazado unos **23° hacia nasal** respecto al eje de mirada, lo que inclina los rectos verticales y acopla la elevación o depresión con tracción interna y torsión.
 
-Los oblicuos necesitan otras rutas. El superior avanza hacia una **tróclea** superomedial, donde su tendón cambia de dirección antes de alcanzar la parte superior del globo por detrás del ecuador. El inferior nace delante, en la zona medial del suelo orbitario, y pasa bajo el globo hacia su inserción posterolateral. Dar a los seis un mismo origen posterior borraría esta diferencia.
+Los dos oblicuos siguen recorridos curvos. El **oblicuo superior** avanza desde el vértice hasta atravesar un pequeño lazo fibrocartilaginoso en la esquina superointerna de la órbita, la **tróclea**, que actúa como una polea y redirige su tendón hacia atrás con un ángulo de unos **51°** hasta la parte superior posterior del globo. El **oblicuo inferior** nace en la zona anterior interna del suelo orbitario y cruza bajo el ojo hacia su pared posterolateral. Adaptamos las coordenadas de inserción y poleas del modelo de referencia **UPAT v4** de Filip et al. (2018), proyectando sus direcciones de inserción sobre nuestro globo esquemático.
 
 <InteractiveViewer lang="es">
   <div slot="preview"><ExtraocularDemo lang="es" client:visible /></div>
   <div slot="code"><SourceFiles files={motilitySources} lang="es" /></div>
 </InteractiveViewer>
 
-Empieza por el par horizontal: sus direcciones de tracción giran el ojo principalmente hacia nasal o temporal. Después selecciona los rectos verticales y los oblicuos para ver cómo se combinan elevación, depresión y torsión. Las flechas doradas muestran la dirección de tracción y la tensión total relativa de cada músculo resaltado en equilibrio primario. Los seis siguen contribuyendo al equilibrio; la selección cambia el dibujo, no la inervación. También puedes elegir un músculo y girar la vista para seguir su recorrido. Las zonas claras representan tendones y la tróclea y una pequeña referencia del suelo orbitario quedan fijas. Omitimos el detalle de los huesos de la órbita.
+Empieza por el **Par horizontal** para ver cómo los rectos medial y lateral giran el ojo hacia la nariz (**aducción**) y hacia la sien (**abducción**). Cambia a **Rectos verticales** y **Oblicuos** para observar cómo sus trayectorias anguladas acoplan el movimiento vertical con la **torsión**, o pulsa cada músculo individual (**MR–IO**) y gira la cámara para seguir su recorrido. Las zonas claras representan tendones de colágeno y las flechas doradas muestran la dirección de tracción y la tensión relativa en equilibrio primario.
 
-La geometría y el código de simulación que construimos aquí son propios. El [modelo UPAT de Filip, Stanev y Moustakas](https://arxiv.org/abs/1807.07332) aporta coordenadas y parámetros de referencia, y OpenSim permite evaluar sus curvas musculares. No reutilizamos sus mallas ni su código de simulación.
+## Envolver el vientre muscular sobre el globo
 
-## Dar a la ruta un vientre y una inserción
-
-Un cilindro recto atravesaría el globo. La trayectoria mecánica une el origen con la polea y, desde allí, sigue una tangente y un arco sobre una envolvente esférica sin fricción cuando necesita rodear el ojo. La longitud y la dirección de tracción salen de esa misma trayectoria:
+Una línea recta desde el origen hasta la inserción atravesaría el ojo por dentro. En lugar de eso, cada trayectoria mecánica une el origen con su polea (o con la tróclea) y continúa por una tangente y un arco esférico sobre el globo siempre que la esclerótica se interpone. Tanto la longitud muscular como la dirección de tracción salen directamente de esa curva envuelta:
 
 ```ts
 const path = musclePath(id, eyeRotation);
 const torque = path.moment.clone().multiplyScalar(tensionN);
 ```
 
-Alrededor de esa curva dibujamos secciones elípticas con perfiles distintos para cada músculo. Los rectos tienen vientres más voluminosos y aplanados que se continúan en tendones anchos sobre la esclerótica. El oblicuo superior se estrecha antes de la tróclea y despliega un tendón fino después de reflejarse; el inferior conserva un arco carnoso más corto bajo el globo. Una estriación longitudinal suave sugiere la dirección de las fibras sin añadir una textura externa. Las dimensiones y la estriación son parámetros visuales, no fascículos musculares reconstruidos. En esta vista exterior, el cristalino relajado y el aparato ciliar permanecen en la construcción, aunque no se dibujan; sus vistas internas están en la Parte III.
-
-La inserción pertenece al globo móvil. Calculamos su posición siguiendo el cuaternión del ojo, mientras las guías orbitarias permanecen fijas:
+Alrededor de cada curva barremos un tubo elíptico que pasa de un vientre carnoso y estriado a un abanico tendinoso brillante y aplanado que se adapta suavemente a la curvatura escleral. Al girar el ojo, la inserción sigue el cuaternión del globo mientras las guías orbitarias permanecen fijas:
 
 ```ts
 const worldInsertion = localInsertion.clone()
@@ -70,58 +66,66 @@ const worldInsertion = localInsertion.clone()
   .add(globeCentre);
 ```
 
-Al girar, actualizamos las posiciones de los vértices en los mismos buffers. Una corrección geométrica desplaza hacia fuera las muestras de curva que caigan dentro de la cubierta escleral; permite leer el dibujo sin resolver presiones de contacto ni deformación tisular. En la inserción, el abanico tendinoso sigue la curvatura escleral en lugar de quedar como una cinta plana separada de la superficie.
+Actualizamos los vértices en los mismos buffers de GPU en cada fotograma, redondeando el paso por cada polea y por la tróclea para que los músculos se deslicen sin quiebros bruscos.
 
-## De la trayectoria a la fuerza
+## De la geometría a las fuerzas en 3D
 
-Las poleas cambian la dirección efectiva de tracción; su papel está respaldado por imágenes e histología (Demer et al., 1995). Aquí usamos la aproximación de poleas fijas de UPAT. Una polea móvil y deformable, como las estudiadas por Wei et al. (2022), requeriría resolver también sus fuerzas y desplazamientos.
+Las **poleas** fibromusculares ancladas a la pared orbitaria redirigen la línea efectiva de tracción de cada recto, tal como confirman la imagen y la histología (Demer et al., 1995; Demer, 2002). En el ojo vivo, una capa muscular orbitaria desplaza activamente estas poleas hacia atrás al contraerse, inclinando el eje de tracción la mitad del ángulo de mirada (**regla del medio ángulo**) y facilitando mecánicamente la **ley de Listing**. Aquí usamos la aproximación de poleas fijas de UPAT; modelar poleas móviles y deformables (Wei et al., 2022) exige resolver también su desplazamiento junto con el equilibrio del globo.
 
-La fuerza total de cada músculo suma una contribución **activa**, dependiente de la activación y de la longitud de sus fibras, y otra **pasiva**, que aumenta al estirarlo. Tomamos de UPAT la fuerza isométrica máxima, la longitud óptima y la longitud tendinosa de cada músculo. Las curvas fuerza–longitud se han evaluado con OpenSim y se interpolan en el navegador. El tendón se considera inextensible. Primero resolvemos la fijación estática, donde la velocidad de acortamiento es cero; durante el movimiento añadimos la curva fuerza–velocidad del mismo modelo.
+La tensión total de cada músculo suma dos contribuciones: una fuerza **activa**, controlada por la activación neural y la longitud de las fibras, y una fuerza elástica **pasiva**, que aumenta al estirarlo como una banda elástica incluso en reposo. La fuerza isométrica máxima, la longitud óptima y la longitud tendinosa (no extensible) proceden de UPAT v4 (Filip et al., 2018), con curvas fuerza–longitud y fuerza–velocidad tipo Hill evaluadas en OpenSim e interpoladas en el navegador.
 
 ```ts
 const tension = activeForce + passiveForce;
 const muscleTorque = momentArm.clone().multiplyScalar(tension);
 ```
 
-El brazo de momento es el producto vectorial entre la inserción y la dirección de tracción, expresado en metros. Sumamos los seis momentos y la resistencia elástica de los tejidos orbitarios. El ojo queda en equilibrio cuando esa suma se aproxima a cero. Para estos tejidos usamos una adaptación isotrópica, basada en el vector de rotación, de los coeficientes lineal y cúbico de Filip et al.; no es una reproducción idéntica de su modelo.
+El **brazo de momento** de cada músculo (en metros) es el producto vectorial entre el vector que va del centro del globo a su punto efectivo de aplicación y su dirección unitaria de tracción. Sumar los seis momentos musculares a un par elástico isotrópico de los tejidos orbitarios (adaptado de Filip et al., 2018) da el par neto en 3D. Cuando esa suma llega a cero, el ojo queda en equilibrio.
 
 ## Mirar juntos, desviarse de formas distintas
 
-Primero calculamos activaciones acotadas entre 0 y 1 que mantienen cada ojo en una fijación lejana. Partimos de una coactivación elegida del 8 %; es una decisión del controlador. La orientación de referencia es compatible con Listing para la posición primaria elegida (Tweed y Vilis, 1987).
+En este capítulo nos centramos en la **fijación lejana** (líneas de mirada paralelas, vergencia nula). Los objetivos cercanos activan la **tríada proximal**, que acopla acomodación ([Parte III](/es/blog/webgl-eye-03-lens/)), miosis pupilar ([Parte II](/es/blog/webgl-eye-02-pupil/)) y convergencia, además de inclinar temporalmente el plano rotacional de cada ojo (Leigh y Zee, 2015).
 
-Después conservamos esas órdenes y cambiamos una propiedad del ojo derecho. Al reducir la fuerza activa del recto lateral al 25 %, el equilibrio se desplaza hacia dentro. Con el oblicuo superior debilitado pueden aparecer elevación y exciclotorsión. Si multiplicamos por cuatro la resistencia pasiva del recto inferior, exploramos una restricción mecánica. Esos factores son perturbaciones didácticas, no grados clínicos de parálisis o fibrosis.
+Para cada objetivo lejano calculamos primero activaciones entre 0 y 1 (partiendo de un tono basal del 8 %) que mantienen el globo en equilibrio estático. Dentro de un mismo ojo, el solucionador empareja automáticamente la contracción del agonista con la relajación del antagonista (**ley de Sherrington de inervación recíproca**). Cada postura objetivo se alcanza mediante una única rotación desde la posición primaria alrededor de un eje en el plano vertical–horizontal, evitando giros innecesarios: la **ley de Listing** (Tweed y Vilis, 1987).
 
-La orientación alterada se resuelve en **tres dimensiones**, incluida la torsión; no se obliga al ojo afectado a mantener la orientación del objetivo. El otro ojo mantiene la fijación de referencia. Elige una dirección para ver cómo cambia el desequilibrio.
+Después, siguiendo la **ley de Hering de igual inervación** (ambos ojos reciben órdenes conjugadas equivalentes mientras el ojo izquierdo sano mantiene la fijación), conservamos esas órdenes y modificamos una propiedad mecánica del ojo derecho:
 
-<InteractiveViewer>
+- **Debilidad del recto lateral (25 % de fuerza activa):** reduce la tracción externa y desvía el ojo hacia dentro, recordando una **parálisis del VI par**.
+- **Debilidad del oblicuo superior (25 % de fuerza activa):** reduce la depresión y la intorsión, permitiendo que el ojo suba y rote hacia fuera por su polo superior (**exciclotorsión**, típica de la **parálisis del IV par**).
+- **Restricción del recto inferior (4× rigidez pasiva):** endurece pasivamente el músculo inferior y ancla el globo hacia abajo al mirar arriba sin pérdida de señal nerviosa, como ocurre en la **orbitopatía tiroidea** o el atrapamiento orbitario.
+
+El ojo derecho queda libre para alcanzar su nuevo **equilibrio en 3D**, incluida la torsión, mientras el izquierdo mantiene el objetivo. Usa la cuadrícula de mirada 3×3 para comprobar cómo cambia el desequilibrio en cada dirección.
+
+<InteractiveViewer lang="es">
   <div slot="preview"><ExtraocularDemo lang="es" motion client:visible /></div>
-  <div slot="code"><SourceFiles files={motilitySources} /></div>
+  <div slot="code"><SourceFiles files={motilitySources} lang="es" /></div>
 </InteractiveViewer>
 
-H y V indican la desviación de equilibrio del ojo derecho respecto a la fijación de referencia; son positivos hacia nasal y superior. La torsión positiva es exciclotorsión, medida respecto a la orientación de mínima rotación hacia esa mirada. Las fuerzas incluyen sus componentes activa y pasiva; **Debug** muestra el detalle y el momento residual. Para pasar de una fijación a otra integramos el momento muscular, la inercia del globo y el amortiguamiento orbital. La activación cambia con una constante temporal del modelo y la tensión activa depende también de la velocidad de acortamiento. Usamos un globo homogéneo y coeficientes de UPAT, con pasos internos de hasta 2 ms y un cálculo implícito de la velocidad para mantener la estabilidad. Con movimiento reducido se muestra directamente el equilibrio.
+La lectura muestra la desviación de equilibrio del ojo derecho en horizontal (**H**, positiva hacia la nariz), vertical (**V**, positiva hacia arriba) y torsión respecto a la fijación objetivo, medida con ángulos de mirada tipo Fick y torsión de Listing (positiva cuando el meridiano de las 12 se inclina hacia temporal, **exciclotorsión**). Debajo se actualiza la tensión total de cada músculo (activa más pasiva, en newtons); abre **Debug** para inspeccionar componentes y par residual.
 
-## La acción depende de la posición del ojo
+Entre objetivos, los ojos se animan integrando el par muscular, la inercia rotacional y el amortiguamiento orbitario en subpasos de 2 ms con un paso implícito de velocidad (o saltan directo al equilibrio si está activo el movimiento reducido). Como el controlador solo aplica el **escalón** estático de equilibrio, estas transiciones son físicamente **respuestas sobreamortiguadas a escalón**, no sacadas fisiológicas completas: una sacada real añade un **pulso** breve de alta frecuencia para vencer rápido la viscosidad orbitaria antes de que el escalón tónico sostenga la nueva posición (Robinson, 1975; Leigh y Zee, 2015).
 
-Cerca de la posición primaria, el resumen habitual es:
+## Por qué la dirección de mirada aísla distintos músculos
 
-| Músculo | Acciones | Nervio motor |
+Cerca de la posición primaria, las acciones anatómicas principales y la inervación de cada músculo siguen la regla clásica **LR6 SO4 R3**:
+
+| Músculo | Acciones principales cerca del frente | Nervio motor |
 | --- | --- | --- |
-| Recto medial | Aducción | III |
-| Recto lateral | Abducción | VI |
-| Recto superior | Elevación, intorsión, aducción | III |
-| Recto inferior | Depresión, extorsión, aducción | III |
-| Oblicuo superior | Intorsión, depresión, abducción | IV |
-| Oblicuo inferior | Extorsión, elevación, abducción | III |
+| Recto medial (MR) | Aducción (hacia dentro) | III |
+| Recto lateral (LR) | Abducción (hacia fuera) | VI |
+| Recto superior (SR) | Elevación, intorsión, aducción | III |
+| Recto inferior (IR) | Depresión, exciclotorsión, aducción | III |
+| Oblicuo superior (SO) | Intorsión, depresión, abducción | IV |
+| Oblicuo inferior (IO) | Exciclotorsión, elevación, abducción | III |
 
-Son acciones anatómicas, no órdenes calculadas por el programa. En rectos verticales y oblicuos, la proporción entre acción vertical y torsional depende de dónde esté orientado el ojo. Por eso la exploración clínica emplea distintas direcciones: la abducción enfatiza la acción vertical de los rectos, y la aducción la de los oblicuos (StatPearls).
+Como el eje orbitario apunta unos 23° hacia nasal y el oblicuo superior llega a unos 51°, la proporción entre inclinación vertical y torsión cambia mucho con la mirada horizontal. Al mirar **hacia fuera (abducción)** el ojo se alinea con los rectos verticales, por lo que SR e IR actúan casi como elevador y depresor puros; al mirar **hacia dentro (aducción)** se alinea con los oblicuos, de modo que SO e IO dominan el movimiento vertical (Shumway et al., 2023). Esa geometría explica por qué la exploración clínica evalúa las nueve posiciones diagnósticas de la mirada.
 
-Estas vías motoras también se distinguen del recorrido por el ganglio ciliar que controla la pupila en la [Parte II](/es/blog/webgl-eye-02-pupil/). El III par sirve a varios destinos, pero no todos comparten la misma vía a partir de él.
+Fíjate también en cómo el III par reparte sus funciones respecto a la [Parte II](/es/blog/webgl-eye-02-pupil/): las fibras motoras somáticas (**GSE**) van directamente del núcleo oculomotor a cuatro músculos extraoculares estriados, mientras que las fibras parasimpáticas preganglionares (**GVE**) del núcleo de Edinger–Westphal viajan junto a ellas antes de hacer sinapsis en el ganglio ciliar para controlar el esfínter liso del iris y el músculo ciliar.
 
-## Qué podemos comprobar
+## Qué captura este modelo y qué viene después
 
-Las pruebas comprueban la dirección de los momentos, su coherencia con el cambio de longitud muscular, la estabilidad local del equilibrio y la convergencia en las nueve direcciones. Las perturbaciones producen signos cualitativamente esperados. Eso valida aspectos del cálculo, pero no demuestra que los ángulos predichos coincidan con pacientes.
+Incluso con poleas fijas y una órbita simplificada, resolver el equilibrio de pares de los seis músculos en 3D reproduce la diferencia mecánica esencial entre **debilidad activa** y **restricción pasiva** en las nueve direcciones de mirada. Las pruebas automáticas verifican la coherencia por trabajo virtual, la invariancia de signo del cuaternión, la estabilidad local y la convergencia del equilibrio. Toda la geometría y el solucionador están escritos desde cero usando los parámetros de UPAT v4 y las curvas de OpenSim como referencia; los factores de perturbación (25 % y 4×) son escalas didácticas y no grados clínicos ajustados a pacientes.
 
-Este modelo permite separar debilidad activa y restricción pasiva. Aún no incluye fusión binocular, adaptación neural, convergencia cercana ni reflejos vestibulares. Para estudiar un estrabismo concreto necesitaríamos ajustar anatomía y propiedades musculares, y comparar las desviaciones con datos independientes. La dinámica converge a los mismos equilibrios y se ha comprobado a distintas frecuencias de dibujo, pero todavía necesita compararse con registros de movimiento ocular antes de interpretar sus tiempos como sacadas fisiológicas.
+Convertir este motor esquemático en un predictor clínico exigiría capas que dejamos fuera de alcance: poleas móviles y deformables, fusión binocular, convergencia cercana, adaptación neural (incluida la desviación secundaria cuando fija el ojo parético) y control sacádico pulso–escalón validado frente a registros reales. Por ahora, nuestro ojo WebGL por fin puede mirar alrededor de la habitación. Eso abre una pregunta natural antes de cerrar la serie: ¿el ojo de *quién* hemos estado construyendo en realidad?
 
 <PublishedPost id="webgl-eye-06-models-es">
 Continúa con la [Parte VI: Modelos y poblaciones](/es/blog/webgl-eye-06-models/): preguntamos qué ojo describen nuestras dimensiones y las comparamos con Navarro y Atchison.
@@ -129,9 +133,12 @@ Continúa con la [Parte VI: Modelos y poblaciones](/es/blog/webgl-eye-06-models/
 
 ## Referencias
 
-1. **StatPearls.** [*Anatomy, Head and Neck, Eye Extraocular Muscles*](https://www.ncbi.nlm.nih.gov/books/NBK519565/). NCBI Bookshelf.
-2. **Demer, J. L., et al. (1995).** [*Evidence for fibromuscular pulleys of the recti extraocular muscles*](https://pubmed.ncbi.nlm.nih.gov/7730022/). Investigative Ophthalmology & Visual Science, 36, 1125–1136.
-3. **Tweed, D., & Vilis, T. (1987).** [*Implications of rotational kinematics for the oculomotor system in three dimensions*](https://doi.org/10.1152/jn.1987.58.4.832). Journal of Neurophysiology, 58, 832–849.
-4. **Wei, Q., et al. (2022).** [*Biomechanical modeling of actively controlled rectus extraocular muscle pulleys*](https://pmc.ncbi.nlm.nih.gov/articles/PMC8987043/). Scientific Reports, 12, 5806.
-
-5. **Filip, K., Stanev, D., & Moustakas, K. (2018).** [*An Open-Source OpenSim Oculomotor Model for Kinematics and Dynamics Simulation*](https://arxiv.org/abs/1807.07332). [UPAT v4 reference coordinates and parameters](https://github.com/mitkof6/upat_eye_model/blob/master/model/UPAT_Eye_Model_Passive_Pulleys_v4.osim).
+1. **Shumway, C. L., Motlagh, M., & Wade, M. (2023).** [*Anatomy, Head and Neck, Eye Extraocular Muscles*](https://www.ncbi.nlm.nih.gov/books/NBK519565/). StatPearls, NCBI Bookshelf.
+2. **Atchison, D. A., & Smith, G. (2000).** *Optics of the Human Eye*. Butterworth-Heinemann.
+3. **Robinson, D. A. (1975).** [*A quantitative analysis of extraocular muscle cooperation and squint*](https://pubmed.ncbi.nlm.nih.gov/1184315/). Investigative Ophthalmology & Visual Science, 14(11), 801–825.
+4. **Tweed, D., & Vilis, T. (1987).** [*Implications of rotational kinematics for the oculomotor system in three dimensions*](https://doi.org/10.1152/jn.1987.58.4.832). Journal of Neurophysiology, 58, 832–849.
+5. **Demer, J. L., et al. (1995).** [*Evidence for fibromuscular pulleys of the recti extraocular muscles*](https://pubmed.ncbi.nlm.nih.gov/7730022/). Investigative Ophthalmology & Visual Science, 36, 1125–1136.
+6. **Demer, J. L. (2002).** [*The orbital pulley system: a revolution in concepts of orbital anatomy*](https://pubmed.ncbi.nlm.nih.gov/11960790/). Annals of the New York Academy of Sciences, 956, 17–32.
+7. **Leigh, R. J., & Zee, D. S. (2015).** *The Neurology of Eye Movements* (5th ed.). Oxford University Press.
+8. **Filip, K., Stanev, D., & Moustakas, K. (2018).** [*An Open-Source OpenSim Oculomotor Model for Kinematics and Dynamics Simulation*](https://arxiv.org/abs/1807.07332). [Coordenadas y parámetros de referencia UPAT v4](https://github.com/mitkof6/upat_eye_model/blob/master/model/UPAT_Eye_Model_Passive_Pulleys_v4.osim).
+9. **Wei, Q., et al. (2022).** [*Biomechanical modeling of actively controlled rectus extraocular muscle pulleys*](https://pmc.ncbi.nlm.nih.gov/articles/PMC8987043/). Scientific Reports, 12, 5806.

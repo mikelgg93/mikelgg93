@@ -1,7 +1,7 @@
 ---
 title: "Modelling the eye V: Muscles and motility"
 published: false
-description: "Place the extraocular muscles around our WebGL eye, follow their attachments, and rotate the globe towards a target."
+description: "Place the six extraocular muscles around our WebGL eye, wrap their tendons over the sclera, and solve 3D binocular gaze from muscle forces."
 author: "Miguel García"
 tags: ["webgl", "threejs", "vision science", "anatomy", "eye movements"]
 lang: "en"
@@ -14,13 +14,13 @@ import SourceFiles from '../../components/ui/SourceFiles.astro';
 import ExtraocularDemo from '../../components/eye/motility/ExtraocularDemo';
 import { motilitySources } from '../../components/eye/motility/motilitySources';
 
-Our eye can admit light, change focus and give the image a receiving surface. But the model still stays pointed in one direction. To look from the horizon to a word on the page, the whole globe must turn inside the orbit.
+Our eye can admit light, change focus and project an image onto a curved retina. Yet the whole model still stares straight ahead. To shift gaze from the horizon to a word on this page, the entire globe must rotate smoothly inside the eye socket.
 
-That brings us to the **extraocular muscles**. In [Part III](/blog/webgl-eye-03-lens/), the ciliary muscle changed the lens's shape; here, striated muscles outside the eye change its orientation. We will reuse the cornea, iris, relaxed lens and the coats from <PublishedPost id="webgl-eye-04-retina" fallback="Part IV"><a href="/blog/webgl-eye-04-retina/">Part IV</a></PublishedPost>, place their centre of rotation, and then build the surrounding paths.
+That rotation is driven by the **extraocular muscles**. In [Part III](/blog/webgl-eye-03-lens/), the smooth ciliary muscle reshaped the lens; here, six striated muscles attached to the outside of the sclera steer the globe itself. We reuse the cornea, iris and outer coats from <PublishedPost id="webgl-eye-04-retina" fallback="Part IV"><a href="/blog/webgl-eye-04-retina/">Part IV</a></PublishedPost>, define a shared centre of rotation, and build the muscular machinery around it.
 
 ## First, decide what rotates
 
-Rotating each part separately would quickly pull the construction apart. Instead, put the whole eye inside a group, with its pivot at our chosen globe centre, $z=-7.6\ \text{mm}$. The cornea, retina, iris and lens then share one rigid transformation. This pivot is a construction choice, not a measurement of the eye's physiological centre of rotation.
+Turning the cornea, iris and sclera separately would pull the eye apart. Instead, we place the globe inside a single parent group whose pivot sits at the posterior cup centre, $z = -7.6\ \text{mm}$. Because our corneal apex lies at $z = +5.6\ \text{mm}$, that places the pivot **$13.2\ \text{mm}$ behind the front of the cornea**, close to the physiological mean of roughly $13.5\ \text{mm}$ (Atchison & Smith, 2000).
 
 ```ts
 const pivot = new THREE.Group();
@@ -29,39 +29,35 @@ eye.position.z = -CUP_CENTRE_Z;
 pivot.add(eye);
 ```
 
-The second translation expresses the existing geometry relative to that pivot. We can now turn the eye without changing its central corneal thickness or moving the lens independently of the sclera. The orbital attachment points, however, must stay outside this rotating group. We omit the external optic-nerve segment here: it would need its own deforming path rather than rotating rigidly with the globe.
+Translating the eye inside the pivot keeps every internal dimension intact while the globe turns as a rigid body. Orbital anchors, however, stay outside this rotating group. We also hide the external optic-nerve trunk here, since a real nerve flexes behind the moving globe rather than swinging like a rigid rod.
 
-For this schematic **right eye**, positive x points nasally, towards the nose, positive y is superior and positive z is anterior. Anterior z is also the model's starting gaze axis; we do not fit a person's visual-axis offset.
+In our right-handed **right-eye** coordinate frame, $+x$ points nasally (toward the nose), $+y$ points superiorly (upward), and $+z$ points anteriorly (straight ahead). Straight ahead ($+z$) serves as our starting gaze axis, omitting the ~4 to 5° offset between the optical and visual axes (**angle kappa**; Atchison & Smith, 2000).
 
 ## Four recti and two obliques
 
-Six muscles rotate the globe: **medial, lateral, superior and inferior rectus**, plus **superior and inferior oblique**. The levator palpebrae superioris is another extraocular muscle, but it raises the eyelid, so it is outside this globe-rotation model (StatPearls, *Eye Extraocular Muscles*).
+A sphere has three rotational degrees of freedom (horizontal, vertical and roll), so the orbit uses three opposing pairs: the **medial, lateral, superior and inferior rectus** (**MR, LR, SR, IR**), plus the **superior and inferior oblique** (**SO, IO**). A seventh muscle, the levator palpebrae superioris, lifts the upper eyelid rather than turning the eye (Shumway et al., 2023).
 
-The recti run forwards from the orbital apex to the anterior sclera. That apex lies nasally relative to the gaze axis: centring it behind the pupil would give the muscles the wrong pulling directions. We use coordinates from Filip et al.'s **UPAT v4** model, transformed into our axes. Insertion directions are preserved and projected onto the globe built in the earlier chapters. These are equivalent points of force application from a reference model; the visible tendon fans are not measured surgical footprints.
+The four recti originate at the back of the socket on a fibrous collar called the **annulus of Zinn** and fan forwards to insert on the front of the sclera. In real anatomy, their insertion distances from the corneal rim increase sequentially from medial (~5.5 mm) to inferior (~6.5 mm), lateral (~6.9 mm) and superior (~7.7 mm), tracing the **Spiral of Tillaux**. Crucially, the orbital apex sits about **23° nasally** relative to the straight-ahead gaze axis, which tilts the vertical recti and couples elevation or depression with inward pull and roll.
 
-The obliques need different paths. The superior oblique travels towards a superomedial **trochlea**, where its tendon changes direction before reaching the superior globe behind the equator. The inferior oblique starts anteriorly on the medial orbital floor and passes beneath the globe towards its posterolateral attachment. Giving all six muscles the same posterior origin would miss this distinction.
+The two obliques take curved detours instead. The **superior oblique** runs forward from the apex through a tiny fibrocartilage loop in the upper inner corner of the socket, the **trochlea**, which acts like a pulley and redirects its tendon backward at roughly **51°** to attach behind the top of the globe. The **inferior oblique** starts near the front inner floor of the socket and sweeps underneath the eye toward its outer back wall. We adapt the attachment and pulley coordinates from Filip et al.'s (2018) **UPAT v4** reference model, projecting their insertion directions onto our schematic globe.
 
 <InteractiveViewer>
   <div slot="preview"><ExtraocularDemo client:visible /></div>
   <div slot="code"><SourceFiles files={motilitySources} /></div>
 </InteractiveViewer>
 
-Start with the horizontal pair: their pulling directions mainly turn the eye nasally or temporally. Then select the vertical recti and the obliques to see why elevation, depression and torsion are coupled. Gold arrows show each highlighted muscle’s direction of pull and relative total tension at primary-position equilibrium. All six muscles still contribute to that equilibrium; selection changes the drawing, not the innervation. You can also select an individual muscle and orbit the view to follow its route. The pale portions indicate tendons; the trochlea and a small floor landmark remain fixed. We omit the surrounding orbital-bone anatomy.
+Start with the **Horizontal pair** to see how medial and lateral rectus pull the eye inward (**adduction**, toward the nose) and outward (**abduction**, toward the temple). Switch to **Vertical recti** and **Obliques** to see how their angled routes couple up/down tilt with roll (**torsion**), or click individual muscle pills (**MR–IO**) and orbit the camera to follow each path. Pale segments mark collagen tendons, and the gold arrows show each highlighted muscle's pulling direction and relative tension at primary-position equilibrium.
 
-The geometry and simulation code we build here are our own. [Filip, Stanev and Moustakas’s UPAT model](https://arxiv.org/abs/1807.07332) supplies reference coordinates and parameters, and OpenSim lets us evaluate its muscle curves. We do not reuse its meshes or simulation source code.
+## Wrapping a muscle belly around the globe
 
-## Give each route a belly and an insertion
-
-A straight cylinder would pass through the globe. The mechanical path joins origin to pulley, then follows a tangent and an arc over a frictionless spherical envelope wherever it needs to wrap around the eye. Length and pulling direction come from that same path:
+A straight line from origin to insertion would slice straight through the eyeball. Instead, each mechanical path runs from its orbital origin to a pulley (or the trochlea), then follows a tangent and a smooth spherical wrap around the globe whenever the sclera lies in the way. Both muscle length and pulling direction come directly from that wrapped curve:
 
 ```ts
 const path = musclePath(id, eyeRotation);
 const torque = path.moment.clone().multiplyScalar(tensionN);
 ```
 
-Around the curve, we draw elliptical sections with a different profile for each muscle. The recti have fuller, flattened bellies that continue into broad scleral tendons. The superior oblique narrows before the trochlea and spreads into a thin tendon after reflection; the inferior oblique retains a shorter fleshy arc beneath the globe. Subtle longitudinal striation suggests fibre direction without adding an external texture. The dimensions and striations are appearance parameters, not reconstructed muscle fascicles. In this exterior view, the relaxed lens and ciliary apparatus remain in the construction but are omitted from the draw pass; Part III provides their interior views.
-
-The insertion belongs to the rotating globe. Its new world position follows the eye's quaternion, while the orbital guides remain fixed:
+Around each curve we sweep an elliptical tube whose cross-section tapers from a fleshy, striated belly into a glossy, flattened tendon fan that conforms smoothly to the scleral curvature. As the eye rotates, the insertion moves with the globe's quaternion while the orbital guides stay fixed:
 
 ```ts
 const worldInsertion = localInsertion.clone()
@@ -70,58 +66,66 @@ const worldInsertion = localInsertion.clone()
   .add(globeCentre);
 ```
 
-We update vertex positions in the same buffers as the eye turns. A geometric clearance step moves curve samples out of the scleral shell if needed; this keeps the drawing legible without solving contact pressure or tissue deformation. At the insertion, the tendon fan follows scleral curvature rather than hovering above it as a flat strap.
+We update vertex positions in place inside the same GPU buffers each frame, filleting the corner through each pulley and the trochlea so the muscle ribbons glide smoothly without kinking.
 
-## From paths to forces
+## From geometry to 3D forces
 
-Pulleys change the effective pulling direction; their role is supported by imaging and histology (Demer et al., 1995). Here we use UPAT's fixed-pulley approximation. A moving, compliant pulley, such as those studied by Wei et al. (2022), would require solving its forces and displacement too.
+Fibromuscular **pulleys** anchored to the orbital wall redirect each rectus muscle's effective line of pull, as established by imaging and histology (Demer et al., 1995; Demer, 2002). In living eyes, an outer orbital muscle layer actively shifts those pulleys backward during contraction, tilting the pulling axis by half the gaze angle (the **half-angle rule**) and helping the eye satisfy **Listing's law** mechanically. Here we use UPAT's fixed-pulley approximation; modelling compliant, moving pulleys (Wei et al., 2022) requires solving pulley displacement alongside globe equilibrium.
 
-Each muscle's total tension combines an **active** contribution, dependent on activation and fibre length, with a **passive** contribution that increases with stretch. Maximum isometric force, optimal fibre length and tendon length come from UPAT. The force–length curves were evaluated with OpenSim and are interpolated in the browser. Tendons are treated as inextensible. We first solve static fixation, where shortening velocity is zero; during movement we also use the same model’s force–velocity curve.
+Each muscle's total tension sums two parts: an **active** force driven by neural activation and fibre length, and a **passive** elastic force that rises like a stretched rubber band even when the muscle is relaxed. Maximum isometric force, optimal fibre length and non-stretching tendon length come from UPAT v4 (Filip et al., 2018), with Hill-type force–length and force–velocity curves evaluated in OpenSim and interpolated in the browser.
 
 ```ts
 const tension = activeForce + passiveForce;
 const muscleTorque = momentArm.clone().multiplyScalar(tension);
 ```
 
-The moment arm is the cross product of insertion position and pulling direction, expressed in metres. We sum all six muscle torques and the elastic resistance of the orbital tissues. The eye is in equilibrium when that sum approaches zero. For those tissues we use an isotropic rotation-vector adaptation of Filip et al.'s linear and cubic coefficients; this is not an identical reproduction of their model.
+Each muscle's turning leverage (its **moment arm**, in metres) is the cross product of the vector from the globe centre to its effective point of application and its unit pulling direction. Adding all six muscle torques to a direction-independent elastic restoring torque from the surrounding orbital tissues (adapted from Filip et al., 2018) gives the net 3D torque on the globe. When that sum reaches zero, the eye rests in equilibrium.
 
 ## Looking together, deviating differently
 
-First, we calculate activations bounded between 0 and 1 that hold each eye at a distant fixation target. Recruitment starts from a chosen 8% coactivation level: a controller assumption. The reference orientation is compatible with Listing's law for our chosen primary position (Tweed & Vilis, 1987).
+In this chapter we focus on **distance fixation** (parallel lines of sight, zero vergence). Near targets recruit the full **near triad**, coupling accommodation ([Part III](/blog/webgl-eye-03-lens/)), pupil constriction ([Part II](/blog/webgl-eye-02-pupil/)) and inward vergence, which also tilts each eye's rotational plane temporally (Leigh & Zee, 2015).
 
-We then keep those commands and change one property of the right eye. Reducing lateral-rectus active force to 25% shifts the equilibrium inward. Superior-oblique weakness can produce elevation and excyclotorsion. Multiplying inferior-rectus passive resistance by four explores mechanical restriction. These factors are teaching perturbations, not clinical grades of paralysis or fibrosis.
+For any distant target, we first solve for muscle activations between 0 and 1 (starting from an 8% baseline tone) that hold the globe in static equilibrium. Within one eye, the solver automatically pairs agonist contraction with antagonist relaxation (**Sherrington's law of reciprocal innervation**). Every target pose is constructed by a single rotation from straight ahead about an axis in the vertical–horizontal plane, avoiding unnecessary roll: **Listing's law** (Tweed & Vilis, 1987).
 
-The altered orientation is solved in **three dimensions**, including torsion; the affected eye is free to depart from the target orientation. The other eye maintains reference fixation. Choose a gaze direction to see how the imbalance changes.
+Next, following **Hering's law of equal innervation** (both eyes receive matched conjugate commands while the healthy left eye holds fixation), we keep those commands fixed and alter one mechanical property of the right eye:
+
+- **Lateral rectus weakness (25% active force):** weakens outward pull so the eye drifts inward, echoing a **sixth-nerve (CN VI) palsy**.
+- **Superior oblique weakness (25% active force):** weakens downward and inward-rolling pull, letting the eye drift upward and roll outward at the top (**excyclotorsion**, typical of a **fourth-nerve / CN IV palsy**).
+- **Inferior rectus restriction (4× passive stiffness):** stiffens the lower muscle passively, tethering the globe downward in upgaze without any loss of nerve drive, as seen in **thyroid eye disease** or orbital entrapment.
+
+The right eye is then free to settle into its new **3D equilibrium**, including roll, while the left eye holds the target. Use the 3×3 gaze pad below to test how each imbalance changes with gaze direction.
 
 <InteractiveViewer>
   <div slot="preview"><ExtraocularDemo motion client:visible /></div>
   <div slot="code"><SourceFiles files={motilitySources} /></div>
 </InteractiveViewer>
 
-H and V report right-eye equilibrium deviation from reference fixation, positive nasally and superiorly. Positive torsion is excyclotorsion, measured relative to the shortest-rotation orientation towards that gaze. The force readouts include active and passive tension; **Debug** exposes the components and residual torque. To move between fixations, we integrate muscle torque, globe inertia and orbital damping. Activation changes with a model time constant, and active tension also depends on shortening velocity. We use a homogeneous globe and UPAT coefficients, with internal steps of at most 2 ms and an implicit velocity solve to keep the integration stable. Reduced-motion mode shows the equilibrium directly.
+The readout reports the right eye's horizontal (**H**, positive toward the nose), vertical (**V**, positive upward) and torsional deviation from target fixation, measured in Fick-like gaze angles plus Listing torsion (positive torsion means the 12 o'clock meridian tilts temporally, **excyclotorsion**). Beneath it, each muscle's total tension (active plus passive, in newtons) updates for the new equilibrium; open **Debug** to inspect individual components and residual torque.
 
-## Muscle actions depend on eye position
+Between gaze targets, the eyes animate by integrating muscle torque, rotational inertia and orbital damping in 2 ms substeps with an implicit velocity solve (or jump straight to equilibrium when reduced motion is enabled). Because the controller feeds only the static equilibrium **step** command, these transitions are physically **overdamped step responses**, not full physiological saccades: real saccades add a brief, high-frequency **pulse** burst to overcome orbital viscosity rapidly before the tonic step holds the new position (Robinson, 1975; Leigh & Zee, 2015).
 
-Near primary position, the usual action summary is:
+## Why gaze direction isolates different muscles
 
-| Muscle | Actions | Motor nerve |
+Near primary position, each muscle's main anatomical actions and cranial nerve supply follow the classic mnemonic **LR6 SO4 R3**:
+
+| Muscle | Primary actions near straight ahead | Motor nerve |
 | --- | --- | --- |
-| Medial rectus | Adduction | III |
-| Lateral rectus | Abduction | VI |
-| Superior rectus | Elevation, intorsion, adduction | III |
-| Inferior rectus | Depression, extorsion, adduction | III |
-| Superior oblique | Intorsion, depression, abduction | IV |
-| Inferior oblique | Extorsion, elevation, abduction | III |
+| Medial rectus (MR) | Adduction (inward) | III |
+| Lateral rectus (LR) | Abduction (outward) | VI |
+| Superior rectus (SR) | Elevation, intorsion, adduction | III |
+| Inferior rectus (IR) | Depression, excyclotorsion, adduction | III |
+| Superior oblique (SO) | Intorsion, depression, abduction | IV |
+| Inferior oblique (IO) | Excyclotorsion, elevation, abduction | III |
 
-These are anatomical actions, not commands calculated by the demo. For the vertical recti and obliques, the balance of vertical and torsional action depends on the eye's position. This helps explain why clinical examination uses different gaze directions to assess them: abduction emphasises vertical rectus action, while adduction emphasises the vertical actions of the obliques (StatPearls).
+Because the orbital axis sits ~23° nasally while the superior oblique approaches at ~51°, the balance between vertical tilt and roll shifts strongly with horizontal gaze. Looking **outward (abduction)** aligns the eye with the vertical recti so SR and IR act as nearly pure elevators and depressors; looking **inward (adduction)** aligns the eye with the obliques so SO and IO dominate vertical movement (Shumway et al., 2023). That geometry is why clinicians test eye muscles across all nine cardinal gaze positions.
 
-The motor pathways here also differ from the ciliary-ganglion route to the pupil discussed in [Part II](/blog/webgl-eye-02-pupil/). Cranial nerve III serves several targets, but they do not all share the same downstream pathway.
+Notice also how cranial nerve III splits its duties compared with [Part II](/blog/webgl-eye-02-pupil/): somatic motor (**GSE**) fibres run directly from the oculomotor nucleus to four striated extraocular muscles, whereas preganglionic parasympathetic (**GVE**) fibres from the Edinger–Westphal nucleus travel alongside them before synapsing in the ciliary ganglion to control the smooth iris sphincter and ciliary muscle.
 
-## What we can check
+## What this model captures, and what comes next
 
-Tests check torque directions, agreement with muscle-length changes, local equilibrium stability and convergence in all nine gaze directions. The perturbations produce qualitatively expected signs. That validates parts of the calculation, but does not establish that the predicted angles agree with patients.
+Even with fixed pulleys and a simplified orbit, solving the six-muscle torque balance in 3D reproduces the core mechanical divide between **active weakness** and **passive restriction** across all nine gaze directions. Automated tests check virtual-work torque consistency, quaternion sign invariance, local stability and equilibrium convergence. All geometry and solver code are written from scratch, using UPAT v4 parameters and OpenSim force curves as reference data; the perturbation scales (25% and 4×) are illustrative teaching settings rather than patient-fitted clinical grades.
 
-This model lets us separate active weakness from passive restriction. It does not yet include binocular fusion, neural adaptation, near convergence or vestibular responses. Studying a particular strabismus would require fitting anatomy and muscle properties, then comparing deviations with independent data. The dynamics converge to the same equilibria and have been checked at different rendering rates, but still need comparison with eye-movement recordings before their timing can be interpreted as physiological saccades.
+Turning this schematic engine into a clinical predictor would require several layers beyond our scope: compliant moving pulleys, binocular fusion, near convergence, neural adaptation (including secondary deviation when the paretic eye fixates), and pulse–step saccadic timing validated against eye-movement recordings. For now, our WebGL eye can finally look around the room. That raises a natural question before we close the series: *whose* eye have we actually been building?
 
 <PublishedPost id="webgl-eye-06-models">
 Continue with [Part VI: Models and populations](/blog/webgl-eye-06-models/), where we ask which eye our chosen dimensions describe and compare them with Navarro and Atchison.
@@ -129,9 +133,12 @@ Continue with [Part VI: Models and populations](/blog/webgl-eye-06-models/), whe
 
 ## References
 
-1. **StatPearls.** [*Anatomy, Head and Neck, Eye Extraocular Muscles*](https://www.ncbi.nlm.nih.gov/books/NBK519565/). NCBI Bookshelf.
-2. **Demer, J. L., et al. (1995).** [*Evidence for fibromuscular pulleys of the recti extraocular muscles*](https://pubmed.ncbi.nlm.nih.gov/7730022/). Investigative Ophthalmology & Visual Science, 36, 1125–1136.
-3. **Tweed, D., & Vilis, T. (1987).** [*Implications of rotational kinematics for the oculomotor system in three dimensions*](https://doi.org/10.1152/jn.1987.58.4.832). Journal of Neurophysiology, 58, 832–849.
-4. **Wei, Q., et al. (2022).** [*Biomechanical modeling of actively controlled rectus extraocular muscle pulleys*](https://pmc.ncbi.nlm.nih.gov/articles/PMC8987043/). Scientific Reports, 12, 5806.
-
-5. **Filip, K., Stanev, D., & Moustakas, K. (2018).** [*An Open-Source OpenSim Oculomotor Model for Kinematics and Dynamics Simulation*](https://arxiv.org/abs/1807.07332). [UPAT v4 reference coordinates and parameters](https://github.com/mitkof6/upat_eye_model/blob/master/model/UPAT_Eye_Model_Passive_Pulleys_v4.osim).
+1. **Shumway, C. L., Motlagh, M., & Wade, M. (2023).** [*Anatomy, Head and Neck, Eye Extraocular Muscles*](https://www.ncbi.nlm.nih.gov/books/NBK519565/). StatPearls, NCBI Bookshelf.
+2. **Atchison, D. A., & Smith, G. (2000).** *Optics of the Human Eye*. Butterworth-Heinemann.
+3. **Robinson, D. A. (1975).** [*A quantitative analysis of extraocular muscle cooperation and squint*](https://pubmed.ncbi.nlm.nih.gov/1184315/). Investigative Ophthalmology & Visual Science, 14(11), 801–825.
+4. **Tweed, D., & Vilis, T. (1987).** [*Implications of rotational kinematics for the oculomotor system in three dimensions*](https://doi.org/10.1152/jn.1987.58.4.832). Journal of Neurophysiology, 58, 832–849.
+5. **Demer, J. L., et al. (1995).** [*Evidence for fibromuscular pulleys of the recti extraocular muscles*](https://pubmed.ncbi.nlm.nih.gov/7730022/). Investigative Ophthalmology & Visual Science, 36, 1125–1136.
+6. **Demer, J. L. (2002).** [*The orbital pulley system: a revolution in concepts of orbital anatomy*](https://pubmed.ncbi.nlm.nih.gov/11960790/). Annals of the New York Academy of Sciences, 956, 17–32.
+7. **Leigh, R. J., & Zee, D. S. (2015).** *The Neurology of Eye Movements* (5th ed.). Oxford University Press.
+8. **Filip, K., Stanev, D., & Moustakas, K. (2018).** [*An Open-Source OpenSim Oculomotor Model for Kinematics and Dynamics Simulation*](https://arxiv.org/abs/1807.07332). [UPAT v4 reference coordinates and parameters](https://github.com/mitkof6/upat_eye_model/blob/master/model/UPAT_Eye_Model_Passive_Pulleys_v4.osim).
+9. **Wei, Q., et al. (2022).** [*Biomechanical modeling of actively controlled rectus extraocular muscle pulleys*](https://pmc.ncbi.nlm.nih.gov/articles/PMC8987043/). Scientific Reports, 12, 5806.

@@ -24,6 +24,10 @@ export const motilitySources = [
 				"eye/retina/RetinaAssembly.tsx",
 				"eye/retina/RetinalFocusInset.tsx",
 				"eye/retina/retinalFocus.ts",
+				"eye/lens/FocusCue.tsx",
+				"eye/lens/accommodationCycle.ts",
+				"eye/lens/ciliaryApparatus.ts",
+				"eye/lens/ciliaryGeometry.ts",
 			].includes(f.path),
 	),
 ];
