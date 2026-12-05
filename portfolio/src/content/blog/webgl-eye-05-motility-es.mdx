@@ -12,6 +12,7 @@ import PublishedPost from '@/components/blog/PublishedPost.astro';
 import InteractiveViewer from '../../components/ui/InteractiveViewer.astro';
 import SourceFiles from '../../components/ui/SourceFiles.astro';
 import ExtraocularDemo from '../../components/eye/motility/ExtraocularDemo';
+import MotilityHardwareSync from '../../components/eye/motility/MotilityHardwareSync';
 import { motilitySources } from '../../components/eye/motility/motilitySources';
 
 Nuestro ojo ya deja entrar luz, cambia de enfoque y proyecta la imagen sobre una retina curva. Sin embargo, todo el modelo sigue mirando en una sola dirección. Para pasar del horizonte a una palabra en esta página, el globo entero debe girar suavemente dentro de la órbita.
@@ -120,6 +121,19 @@ Cerca de la posición primaria, las acciones anatómicas principales y la inerva
 Como el eje orbitario apunta unos 23° hacia nasal y el oblicuo superior llega a unos 51°, la proporción entre inclinación vertical y torsión cambia mucho con la mirada horizontal. Al mirar **hacia fuera (abducción)** el ojo se alinea con los rectos verticales, por lo que SR e IR actúan casi como elevador y depresor puros; al mirar **hacia dentro (aducción)** se alinea con los oblicuos, de modo que SO e IO dominan el movimiento vertical (Shumway et al., 2023). Esa geometría explica por qué la exploración clínica evalúa las nueve posiciones diagnósticas de la mirada.
 
 Fíjate también en cómo el III par reparte sus funciones respecto a la [Parte II](/es/blog/webgl-eye-02-pupil/): las fibras motoras somáticas (**GSE**) van directamente del núcleo oculomotor a cuatro músculos extraoculares estriados, mientras que las fibras parasimpáticas preganglionares (**GVE**) del núcleo de Edinger–Westphal viajan junto a ellas antes de hacer sinapsis en el ganglio ciliar para controlar el esfínter liso del iris y el músculo ciliar.
+
+## Mover músculos y pupilas con datos reales de Neon
+
+En la [Parte II](/es/blog/webgl-eye-02-pupil/), interceptamos el flujo WebSocket de Companion Monitor de Pupil Labs Neon para leer el diámetro pupilar directamente en el navegador. Esos mismos paquetes RTP de estado ocular de 65 bytes contienen en realidad **siete flotantes por ojo**: no solo `pupil_diameter`, sino también el centro 3D del globo (`eyeball_center`, en milímetros respecto a la cámara de escena) y el vector unitario del eje óptico (`optical_axis`) de ambos ojos.
+
+Al transformar el eje óptico de cada ojo desde el marco de cámara de Neon ($+X$ derecha, $+Y$ abajo, $+Z$ adelante) a nuestras coordenadas de motilidad en el plano de Listing, podemos orientar ambos globos en tiempo real, situar las órbitas a la distancia interpupilar (DIP) medida del usuario, ajustar el tamaño de ambas pupilas al instante y resolver las seis tensiones musculares mientras recorres la escena o converges hacia un punto cercano. Como un único vector de eje óptico no mide la torsión alrededor de la línea de mirada, el visor aplica la ley de Listing para completar el ángulo torsional.
+
+<InteractiveViewer lang="es">
+  <div slot="preview"><MotilityHardwareSync lang="es" client:visible /></div>
+  <div slot="code"><SourceFiles files={motilitySources} lang="es" /></div>
+</InteractiveViewer>
+
+Sin gafas Neon conectadas, el visor reproduce un flujo simulado que alterna desplazamientos de mirada y convergencia cercana con miosis consensual. Si tienes unas Neon en tu red Wi-Fi local con **Compute Eye State** activado, escribe su dirección (`neon.local` por defecto) y pulsa **Conectar Neon** para mover los músculos y las pupilas con tus propios ojos.
 
 ## Qué captura este modelo y qué viene después
 
