@@ -192,3 +192,41 @@ test("dynamic transitions across the full gaze grid reach stable equilibria for 
 		}
 	}
 });
+test("orientation is invariant under quaternion sign flip (double-cover guard)", () => {
+	for (const g of gazeTargets) {
+		const q = gazePose(g.h, g.v);
+		const flipped = new T.Quaternion(-q.x, -q.y, -q.z, -q.w);
+		const a = orientation(q);
+		const b = orientation(flipped);
+		expect(b.horizontal).toBeCloseTo(a.horizontal, 10);
+		expect(b.vertical).toBeCloseTo(a.vertical, 10);
+		expect(b.torsion).toBeCloseTo(a.torsion, 10);
+	}
+	const rolled = gazePose(-15, 15).multiply(
+		new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), 0.14),
+	);
+	const negRolled = new T.Quaternion(
+		-rolled.x,
+		-rolled.y,
+		-rolled.z,
+		-rolled.w,
+	);
+	expect(orientation(negRolled).torsion).toBeCloseTo(
+		orientation(rolled).torsion,
+		10,
+	);
+});
+test("advance ignores non-positive/non-finite timesteps and clamps large steps", () => {
+	const startAct = recruitment(identity).activation;
+	const targetAct = recruitment(gazePose(15, 0)).activation;
+	const state = mechanicalState(identity, startAct);
+	for (const bad of [0, -0.05, Number.NaN, Number.POSITIVE_INFINITY]) {
+		advance(state, targetAct, "baseline", bad);
+		expect(state.q.angleTo(identity)).toBeLessThan(1e-12);
+		expect(state.omega.length()).toBe(0);
+	}
+	advance(state, targetAct, "baseline", 5.0);
+	expect(state.q.toArray().every(Number.isFinite)).toBe(true);
+	expect(state.omega.toArray().every(Number.isFinite)).toBe(true);
+	expect(state.q.length()).toBeCloseTo(1, 10);
+});
