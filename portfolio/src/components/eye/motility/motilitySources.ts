@@ -1,9 +1,11 @@
 import { retinaSources } from "../retina/retinaSources";
 import demo from "./ExtraocularDemo.tsx?raw";
 import curves from "./forceCurves.json?raw";
+import sync from "./MotilityHardwareSync.tsx?raw";
 import css from "./motility.css?raw";
 import geometry from "./motilityGeometry.ts?raw";
 import model from "./motilityModel.ts?raw";
+import neon from "./neonEyeState.ts?raw";
 import mechanics from "./orbitalMechanics.ts?raw";
 
 const file = (name: string, code: string, lang: "ts" | "tsx" | "css") => ({
@@ -13,6 +15,8 @@ const file = (name: string, code: string, lang: "ts" | "tsx" | "css") => ({
 });
 export const motilitySources = [
 	file("ExtraocularDemo.tsx", demo, "tsx"),
+	file("MotilityHardwareSync.tsx", sync, "tsx"),
+	file("neonEyeState.ts", neon, "ts"),
 	file("motilityModel.ts", model, "ts"),
 	file("orbitalMechanics.ts", mechanics, "ts"),
 	{ path: "eye/motility/forceCurves.json", code: curves, lang: "json" },

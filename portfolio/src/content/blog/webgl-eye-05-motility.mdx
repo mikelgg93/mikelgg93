@@ -12,6 +12,7 @@ import PublishedPost from '@/components/blog/PublishedPost.astro';
 import InteractiveViewer from '../../components/ui/InteractiveViewer.astro';
 import SourceFiles from '../../components/ui/SourceFiles.astro';
 import ExtraocularDemo from '../../components/eye/motility/ExtraocularDemo';
+import MotilityHardwareSync from '../../components/eye/motility/MotilityHardwareSync';
 import { motilitySources } from '../../components/eye/motility/motilitySources';
 
 Our eye can admit light, change focus and project an image onto a curved retina. Yet the whole model still stares straight ahead. To shift gaze from the horizon to a word on this page, the entire globe must rotate smoothly inside the eye socket.
@@ -120,6 +121,19 @@ Near primary position, each muscle's main anatomical actions and cranial nerve s
 Because the orbital axis sits ~23° nasally while the superior oblique approaches at ~51°, the balance between vertical tilt and roll shifts strongly with horizontal gaze. Looking **outward (abduction)** aligns the eye with the vertical recti so SR and IR act as nearly pure elevators and depressors; looking **inward (adduction)** aligns the eye with the obliques so SO and IO dominate vertical movement (Shumway et al., 2023). That geometry is why clinicians test eye muscles across all nine cardinal gaze positions.
 
 Notice also how cranial nerve III splits its duties compared with [Part II](/blog/webgl-eye-02-pupil/): somatic motor (**GSE**) fibres run directly from the oculomotor nucleus to four striated extraocular muscles, whereas preganglionic parasympathetic (**GVE**) fibres from the Edinger–Westphal nucleus travel alongside them before synapsing in the ciliary ganglion to control the smooth iris sphincter and ciliary muscle.
+
+## Driving muscles and pupils from live Neon data
+
+In [Part II](/blog/webgl-eye-02-pupil/), we intercepted Pupil Labs Neon's Companion Monitor WebSocket stream to read live pupil diameter directly in the browser. Those same 65-byte eye-state RTP packets actually carry **seven floats per eye**: not just `pupil_diameter`, but also the 3D `eyeball_center` (in millimetres relative to the scene camera) and the unit `optical_axis` vector for both eyes.
+
+Mapping each eye's optical axis from Neon's scene-camera frame ($+X$ right, $+Y$ down, $+Z$ forward) into our Listing-plane motility coordinates lets us orient both globes live, place the two orbits at the wearer's measured interpupillary distance (IPD), resize both pupils in real time, and solve the six extraocular muscle tensions continuously as you scan or converge on a near target. Because a single 3D optical-axis vector does not observe ocular roll around the line of sight, the viewer uses Listing's law to supply the torsional angle.
+
+<InteractiveViewer>
+  <div slot="preview"><MotilityHardwareSync client:visible /></div>
+  <div slot="code"><SourceFiles files={motilitySources} /></div>
+</InteractiveViewer>
+
+Without a Neon headset connected, the viewer plays a simulated eye-state stream cycling through gaze shifts and near convergence with consensual pupil constriction. If you have a Neon device on your local Wi-Fi with **Compute Eye State** enabled, enter its hostname or IP (`neon.local` by default) and click **Connect Neon** to drive the muscles and pupils directly from your own eyes.
 
 ## What this model captures, and what comes next
 

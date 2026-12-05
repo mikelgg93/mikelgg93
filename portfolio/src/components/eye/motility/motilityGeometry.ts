@@ -3,6 +3,7 @@ import {
 	assemblyIrisMaterial,
 	createAssemblyCornea,
 	createAssemblyIris,
+	updateAssemblyIris,
 } from "../lens/anteriorEyeGeometry";
 import { scleralWallRadius } from "../lens/anteriorSegmentProfile";
 import { createPosteriorEye } from "../retina/posteriorEye";
@@ -36,6 +37,14 @@ export function createMotilityEye() {
 	const iris = assemblyIrisMaterial();
 	const irisGeometry = createAssemblyIris();
 	group.add(new THREE.Mesh(irisGeometry, iris.material));
+	let lastPupilMm = 4;
+	group.userData.setPupil = (diameterMm: number) => {
+		const clamped = THREE.MathUtils.clamp(diameterMm, 2, 8);
+		if (Math.abs(clamped - lastPupilMm) < 0.02) return;
+		lastPupilMm = clamped;
+		updateAssemblyIris(irisGeometry, clamped);
+		iris.pupil.value = clamped / 2;
+	};
 	group.add(
 		new THREE.Mesh(
 			createAssemblyCornea(),
