@@ -44,11 +44,6 @@ const z = centreZ - radius * Math.cos(theta);
 
 Sweeping concentric rings from the back pole forwards builds the curved shell in millimetres, leaving a small opening on the nose-facing (nasal) side where the optic nerve will exit. We will keep this same mesh as we layer on the rest of the eye.
 
-<InteractiveViewer>
-  <div slot="preview"><RetinaSurface stage="mesh" client:visible /></div>
-  <div slot="code"><SourceFiles files={retinaSources.surface} /></div>
-</InteractiveViewer>
-
 ## Material and landmarks
 
 With the bare mesh in place, we can build up the recognisable features of the back of the eye one step at a time: first its colour, then the central foveal pit, and finally the blood vessels and optic nerve.
@@ -69,7 +64,7 @@ const material = new THREE.MeshStandardMaterial({
 ```
 
 <InteractiveViewer>
-  <div slot="preview"><RetinaSurface stage="material" client:visible /></div>
+  <div slot="preview"><RetinaSurface stage="mesh" client:visible /></div>
   <div slot="code"><SourceFiles files={retinaSources.surface} /></div>
 </InteractiveViewer>
 

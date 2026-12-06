@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import LensDivider from "../lens/LensDivider";
 import { createLensScene } from "../lens/lensScene";
 import { createPosteriorEye, eyeCoats } from "./posteriorEye";
 import {
@@ -140,6 +141,8 @@ const PIT_PROFILE_D = Array.from({ length: 81 }, (_, i) => {
 	return `${i ? "L" : "M"}${110 + x * 100},${25 + 10 * Math.exp(-((x / 0.65) ** 2))}`;
 }).join(" ");
 
+const INITIAL_REVEAL = 0.5;
+
 export default function RetinaSurface({
 	lang = "en",
 	stage = "coats",
@@ -149,7 +152,11 @@ export default function RetinaSurface({
 }) {
 	const es = lang === "es";
 	const mount = useRef<HTMLDivElement>(null);
+	const viewRef = useRef<ReturnType<typeof createLensScene> | null>(null);
+	const split = useRef(INITIAL_REVEAL);
+	const [reveal, setReveal] = useState(INITIAL_REVEAL);
 	const [error, setError] = useState(false);
+	const isSplit = stage === "mesh";
 
 	useEffect(() => {
 		if (!mount.current) return;
@@ -160,6 +167,7 @@ export default function RetinaSurface({
 			setError(true);
 			return;
 		}
+		viewRef.current = view;
 		view.scene.traverse((o) => {
 			if (o instanceof THREE.HemisphereLight) {
 				o.color.set("#fff8ee");
@@ -182,87 +190,121 @@ export default function RetinaSurface({
 		view.camera.position.set(...defaultEye);
 		view.controls.target.set(...defaultTarget);
 
-		if (stage === "mesh") {
-			view.scene.add(createDomeWireframe(28, 48));
-		} else {
-			const eye = createPosteriorEye({ lesson: stage !== "coats" });
-			view.scene.add(eye.group);
+		const wireGroup = isSplit ? createDomeWireframe(28, 48) : null;
+		if (wireGroup) view.scene.add(wireGroup);
 
-			const mesh = eye.group.getObjectByName("retina")!
-				.children[0] as THREE.Mesh<
-				THREE.BufferGeometry,
-				THREE.MeshPhysicalMaterial
-			>;
-			const hasPit =
-				stage === "fovea" || stage === "vessels" || stage === "coats";
-			if (!hasPit) {
-				const geometry = mesh.geometry;
-				const position = geometry.getAttribute("position");
-				const v = new THREE.Vector3();
-				const direction = new THREE.Vector3();
-				for (let i = 0; i < position.count; i++) {
-					v.fromBufferAttribute(position, i);
-					v.z -= CUP_CENTRE_Z;
-					const r = v.length();
-					const inner = innerRetinalRadius(direction.copy(v).normalize());
-					const weight = THREE.MathUtils.clamp(
-						(CUP_RADIUS + RETINAL_WALL - r) /
-							(CUP_RADIUS + RETINAL_WALL - inner),
-						0,
-						1,
-					);
-					if (r > 1e-6) {
-						v.multiplyScalar((r - (inner - CUP_RADIUS) * weight) / r);
-					}
-					position.setXYZ(i, v.x, v.y, v.z + CUP_CENTRE_Z);
+		const eye = createPosteriorEye({ lesson: stage !== "coats" });
+		view.scene.add(eye.group);
+
+		const mesh = eye.group.getObjectByName("retina")!.children[0] as THREE.Mesh<
+			THREE.BufferGeometry,
+			THREE.MeshPhysicalMaterial
+		>;
+		const hasPit =
+			stage === "fovea" || stage === "vessels" || stage === "coats";
+		if (!hasPit) {
+			const geometry = mesh.geometry;
+			const position = geometry.getAttribute("position");
+			const v = new THREE.Vector3();
+			const direction = new THREE.Vector3();
+			for (let i = 0; i < position.count; i++) {
+				v.fromBufferAttribute(position, i);
+				v.z -= CUP_CENTRE_Z;
+				const r = v.length();
+				const inner = innerRetinalRadius(direction.copy(v).normalize());
+				const weight = THREE.MathUtils.clamp(
+					(CUP_RADIUS + RETINAL_WALL - r) / (CUP_RADIUS + RETINAL_WALL - inner),
+					0,
+					1,
+				);
+				if (r > 1e-6) {
+					v.multiplyScalar((r - (inner - CUP_RADIUS) * weight) / r);
 				}
-				position.needsUpdate = true;
-				geometry.computeVertexNormals();
-				geometry.computeBoundingSphere();
+				position.setXYZ(i, v.x, v.y, v.z + CUP_CENTRE_Z);
 			}
-
-			mesh.material.wireframe = false;
-			mesh.material.vertexColors = true;
-			mesh.material.color.set("#ffffff");
-			mesh.material.needsUpdate = true;
-
-			const isCoats = stage === "coats";
-			const hasVessels = stage === "vessels" || stage === "coats";
-			const hasNerve = stage === "vessels" || stage === "coats";
-			eye.update(
-				isCoats,
-				{
-					choroid: isCoats,
-					sclera: isCoats,
-					nerve: hasNerve,
-				},
-				hasVessels,
-			);
+			position.needsUpdate = true;
+			geometry.computeVertexNormals();
+			geometry.computeBoundingSphere();
 		}
 
+		mesh.material.wireframe = false;
+		mesh.material.vertexColors = true;
+		mesh.material.color.set("#ffffff");
+		mesh.material.needsUpdate = true;
+
+		const isCoats = stage === "coats";
+		const hasVessels = stage === "vessels" || stage === "coats";
+		const hasNerve = stage === "vessels" || stage === "coats";
+		eye.update(
+			isCoats,
+			{
+				choroid: isCoats,
+				sclera: isCoats,
+				nerve: hasNerve,
+			},
+			hasVessels,
+		);
+
+		const renderSize = new THREE.Vector2();
 		view.onReset(() => {
+			if (isSplit) {
+				split.current = INITIAL_REVEAL;
+				setReveal(INITIAL_REVEAL);
+			}
 			view.setPose(defaultEye, defaultTarget);
 			view.invalidate();
 		});
 
-		view.start(() => ({
-			state: {
-				model: `Retinal surface step: ${stage}`,
-				stage,
-			},
-			animating: false,
-		}));
+		view.start(() => {
+			if (wireGroup) {
+				eye.group.visible = split.current !== 1;
+				wireGroup.visible = split.current === 1;
+			}
+			return {
+				state: {
+					model: `Retinal surface step: ${stage}`,
+					stage,
+					...(isSplit ? { meshReveal: split.current } : {}),
+				},
+				animating: false,
+				...(wireGroup
+					? {
+							afterRender: () => {
+								if (split.current <= 0 || split.current >= 1) return;
+								eye.group.visible = false;
+								wireGroup.visible = true;
+								view.renderer.getSize(renderSize);
+								view.renderer.setScissor(
+									0,
+									0,
+									Math.round(renderSize.x * split.current),
+									renderSize.y,
+								);
+								view.renderer.setScissorTest(true);
+								try {
+									view.renderer.render(view.scene, view.camera);
+								} finally {
+									view.renderer.setScissorTest(false);
+									eye.group.visible = true;
+									wireGroup.visible = false;
+								}
+							},
+						}
+					: {}),
+			};
+		});
 
 		return () => {
+			viewRef.current = null;
 			view.dispose();
 		};
-	}, [lang, stage]);
+	}, [lang, stage, isSplit]);
 
 	const title =
 		stage === "mesh"
 			? es
-				? "Malla de la cúpula retiniana"
-				: "Retinal dome mesh"
+				? "De la malla retiniana al material"
+				: "From retinal dome mesh to material"
 			: stage === "material"
 				? es
 					? "Material y pigmentación macular"
@@ -282,8 +324,8 @@ export default function RetinaSurface({
 	const note =
 		stage === "mesh"
 			? es
-				? "Pared retiniana alámbrica con la abertura nasal para el disco óptico. Arrastra para rotar."
-				: "Wireframe retinal wall with the nasal opening for the optic disc. Drag to orbit."
+				? "Desliza el divisor para comparar la malla alámbrica (con su abertura nasal para el disco óptico) frente a la pigmentación del fondo de ojo y la mácula."
+				: "Drag the divider to compare the wireframe dome (with its nasal optic-disc opening) against the shaded fundus and darker central macula."
 			: stage === "material"
 				? es
 					? "Pigmentación ilustrativa del fondo de ojo con la mácula oscurecida en el polo posterior."
@@ -305,48 +347,75 @@ export default function RetinaSurface({
 			<div className="lens-heading">
 				<strong>{title}</strong>
 			</div>
-			<div className="lens-scene" ref={mount} role="group" aria-label={title}>
-				{error && (
-					<p role="status">
-						{es ? "WebGL no está disponible." : "WebGL is unavailable."}
-					</p>
-				)}
-				{stage === "fovea" && (
-					<div className="retina-pit-inset">
-						<span>
-							{es ? "Perfil foveal ampliado" : "Magnified foveal profile"}
-						</span>
-						<svg
-							viewBox="0 0 220 78"
-							role="img"
-							aria-label={
-								es
-									? "Depresión de 0,10 mm; EPR fijo"
-									: "0.10 mm depression; fixed RPE"
-							}
-						>
-							<path d="M10 25H210" stroke="#b1c5c3" strokeDasharray="3 4" />
-							<path
-								data-pit-profile
-								d={PIT_PROFILE_D}
-								stroke="#e8b197"
-								strokeWidth="2"
-								fill="none"
-							/>
-							<path d="M10 55H210" stroke="#97745d" strokeWidth="5" />
-							<text
-								x="110"
-								y="75"
-								textAnchor="middle"
-								fill="currentColor"
-								fontSize="11"
+			<div
+				className={
+					isSplit ? "lens-animated-scene lens-surface-comparison" : undefined
+				}
+			>
+				<div className="lens-scene" ref={mount} role="group" aria-label={title}>
+					{error && (
+						<p role="status">
+							{es ? "WebGL no está disponible." : "WebGL is unavailable."}
+						</p>
+					)}
+					{stage === "fovea" && (
+						<div className="retina-pit-inset">
+							<span>
+								{es ? "Perfil foveal ampliado" : "Magnified foveal profile"}
+							</span>
+							<svg
+								viewBox="0 0 220 78"
+								role="img"
+								aria-label={
+									es
+										? "Depresión de 0,10 mm; EPR fijo"
+										: "0.10 mm depression; fixed RPE"
+								}
 							>
-								{es
-									? "Misma escala en ambos ejes · EPR"
-									: "Equal axis scales · RPE"}
-							</text>
-						</svg>
-					</div>
+								<path d="M10 25H210" stroke="#b1c5c3" strokeDasharray="3 4" />
+								<path
+									data-pit-profile
+									d={PIT_PROFILE_D}
+									stroke="#e8b197"
+									strokeWidth="2"
+									fill="none"
+								/>
+								<path d="M10 55H210" stroke="#97745d" strokeWidth="5" />
+								<text
+									x="110"
+									y="75"
+									textAnchor="middle"
+									fill="currentColor"
+									fontSize="11"
+								>
+									{es
+										? "Misma escala en ambos ejes · EPR"
+										: "Equal axis scales · RPE"}
+								</text>
+							</svg>
+						</div>
+					)}
+				</div>
+				{isSplit && (
+					<>
+						<div className="lens-comparison-labels">
+							<span>{es ? "Malla" : "Mesh"}</span>
+							<span>{es ? "Material" : "Material"}</span>
+						</div>
+						<LensDivider
+							value={reveal}
+							label={
+								es
+									? "Comparar malla y material retiniano"
+									: "Compare retinal mesh and material"
+							}
+							onChange={(next) => {
+								split.current = next;
+								setReveal(next);
+								viewRef.current?.invalidate();
+							}}
+						/>
+					</>
 				)}
 			</div>
 			<div className="lens-controls">

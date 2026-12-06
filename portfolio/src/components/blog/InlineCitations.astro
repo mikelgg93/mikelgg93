@@ -29,14 +29,23 @@
     if (hasEtAl) {
       return year ? `${firstSurname} et al., ${year}` : `${firstSurname} et al.`;
     }
-    const ampMatch = clean.match(
-      /^([^,&]+?)(?:,\s*[A-Z]\.(?:\s*[A-Z]\.)*)?\s*(?:&|\band\b|\by\b)\s*([^,&]+?)(?:,|$)/i,
-    );
-    if (ampMatch) {
-      const a1 = ampMatch[1]!.trim();
-      const a2 = ampMatch[2]!.trim();
+    // Split on "&", "and", or "y" to distinguish 2-author vs 3+-author APA entries.
+    const conjParts = clean.split(/\s*(?:&|\band\b|\by\b)\s*/i);
+    if (conjParts.length === 2) {
+      const before = conjParts[0]!.replace(/,\s*$/, "").trim();
+      const after = conjParts[1]!.trim();
+      const secondSurname = after.split(",")[0]?.trim() || after;
+      // Count surname-initial pairs before "&": if there are 2+ authors before "&", it's 3+ total.
+      const beforeSurnames = before
+        .split(/,\s*/)
+        .filter((part) => !/^(?:[A-Z]\.(?:[\s-]*[A-Z]\.)*)$/.test(part.trim()));
+      if (beforeSurnames.length >= 2) {
+        return year ? `${firstSurname} et al., ${year}` : `${firstSurname} et al.`;
+      }
       const conj = es ? "y" : "&";
-      return year ? `${a1} ${conj} ${a2}, ${year}` : `${a1} ${conj} ${a2}`;
+      return year
+        ? `${firstSurname} ${conj} ${secondSurname}, ${year}`
+        : `${firstSurname} ${conj} ${secondSurname}`;
     }
     return year ? `${firstSurname}, ${year}` : firstSurname;
   }
@@ -91,8 +100,26 @@
         .split(/\s+/)
         .filter(
           (w) =>
-            w.length >= 3 &&
-            !["and", "the", "for", "van", "der", "del", "las", "los"].includes(w),
+            w.length >= 2 &&
+            ![
+              "and",
+              "the",
+              "for",
+              "van",
+              "der",
+              "del",
+              "las",
+              "los",
+              "de",
+              "la",
+              "el",
+              "en",
+              "of",
+              "in",
+              "to",
+              "et",
+              "al",
+            ].includes(w),
         );
       const titleWords = normalizeText(title)
         .replace(/[^a-z0-9\s-]/g, " ")
@@ -114,7 +141,7 @@
   }
 
   function hasWord(haystack: string, word: string): boolean {
-    if (word.length < 3) return false;
+    if (word.length < 2) return false;
     const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     return new RegExp(`\\b${escaped}\\b`).test(haystack);
   }

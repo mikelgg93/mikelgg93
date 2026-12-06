@@ -702,7 +702,7 @@ function createRetinaMaterial() {
 				#ifdef USE_COLOR
 					vec2 fundusXY = vTissuePos.xy;
 					float rho = length(fundusXY);
-					float posteriorCup = smoothstep(${cupCentreZ} + 1.0, ${cupCentreZ} - 3.5, vTissuePos.z);
+					float posteriorCup = 1.0 - smoothstep(${cupCentreZ} - 3.5, ${cupCentreZ} + 1.0, vTissuePos.z);
 					float isCut = step(0.5, vWallCoord.z);
 					float isOuterRpe = (1.0 - isCut) * step(0.5, vWallCoord.x);
 
@@ -736,7 +736,7 @@ function createRetinaMaterial() {
 						* smoothstep(1.05, 1.45, discDist)
 						* (1.0 - smoothstep(5.5, 9.5, discDist))
 						* rapheFade
-						* smoothstep(${cupCentreZ} - 1.5, ${cupCentreZ} - 5.0, vTissuePos.z);
+						* (1.0 - smoothstep(${cupCentreZ} - 5.0, ${cupCentreZ} - 1.5, vTissuePos.z));
 					rnflRelief = rnflPattern * rnflMask * (1.0 - isCut) * (1.0 - isOuterRpe);
 					innerRgb *= 1.0 + 0.028 * rnflRelief;
 
@@ -778,7 +778,7 @@ function createRetinaMaterial() {
 					float isCutRough = step(0.5, vWallCoord.z);
 					float isOuterRough = (1.0 - isCutRough) * step(0.5, vWallCoord.x);
 					float foveolaClivus = 1.0 - smoothstep(0.08, 0.45, length(vTissuePos.xy));
-					float vitrealPole = smoothstep(${cupCentreZ} - 3.0, ${cupCentreZ} - 8.0, vTissuePos.z);
+					float vitrealPole = 1.0 - smoothstep(${cupCentreZ} - 8.0, ${cupCentreZ} - 3.0, vTissuePos.z);
 					roughnessFactor = mix(roughnessFactor, 0.36, foveolaClivus * vitrealPole * (1.0 - isCutRough) * (1.0 - isOuterRough));
 					roughnessFactor = mix(roughnessFactor, 0.72, isOuterRough);
 					roughnessFactor = mix(roughnessFactor, 0.70, isCutRough);

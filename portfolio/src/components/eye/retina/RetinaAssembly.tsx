@@ -276,34 +276,34 @@ export default function RetinaAssembly({
 			blurDisc.visible = showRays;
 			const optical = showRays ? retinalFocus(demand, accommodation) : null;
 			if (showRays && optical) {
+				const startZ = -3;
+				const retinalSurfaceZ = CUP_CENTRE_Z - CUP_RADIUS - PIT_DEPTH;
 				const r = pupil / 2;
 				for (let i = 0; i < 8; i++) {
 					const angle = (i * Math.PI * 2) / 8,
 						cos = Math.cos(angle),
 						sin = Math.sin(angle),
-						z = -3,
-						startHeight = rayHeight(r, z, optical);
-					const endZ = optical.retinalZ,
-						endHeight = rayHeight(r, endZ, optical);
+						startHeight = rayHeight(r, startZ, optical);
+					const endHeight = rayHeight(r, retinalSurfaceZ, optical);
 					const offset = i * 6;
 					rayPositions[offset] = startHeight * cos;
 					rayPositions[offset + 1] = startHeight * sin;
-					rayPositions[offset + 2] = z;
+					rayPositions[offset + 2] = startZ;
 					rayPositions[offset + 3] = endHeight * cos;
 					rayPositions[offset + 4] = endHeight * sin;
-					rayPositions[offset + 5] = endZ;
+					rayPositions[offset + 5] = retinalSurfaceZ;
 				}
 				raysGeometry.attributes.position!.needsUpdate = true;
 				const waistZ = THREE.MathUtils.clamp(
 					optical.focusZ,
-					optical.retinalZ,
-					optical.principalZ,
+					retinalSurfaceZ,
+					startZ,
 				);
-				const ringZ = [optical.principalZ, waistZ, optical.retinalZ];
+				const ringZ = [startZ, waistZ, retinalSurfaceZ];
 				const ringR = [
-					r,
+					Math.abs(rayHeight(r, startZ, optical)),
 					Math.abs(rayHeight(r, waistZ, optical)),
-					Math.abs(rayHeight(r, optical.retinalZ, optical)),
+					Math.abs(rayHeight(r, retinalSurfaceZ, optical)),
 				];
 				const stride = CONE_SEGMENTS + 1;
 				for (let ring = 0; ring < 3; ring++) {
@@ -320,10 +320,12 @@ export default function RetinaAssembly({
 				coneGeometry.attributes.position!.needsUpdate = true;
 				const blurRadius = Math.max(
 					0.06,
-					Math.abs(rayHeight(r, optical.retinalZ, optical)),
+					Math.abs(rayHeight(r, retinalSurfaceZ, optical)),
 				);
-				blurDisc.position.set(0, 0, optical.retinalZ + 0.04);
+				blurDisc.position.set(0, 0, retinalSurfaceZ + 0.04);
 				blurDisc.scale.set(blurRadius, blurRadius, 1);
+				blurDiscMaterial.depthTest = false;
+				blurDisc.renderOrder = 12;
 				blurDiscMaterial.opacity = THREE.MathUtils.clamp(
 					0.85 * (0.06 / blurRadius) ** 0.75,
 					0.16,
@@ -436,7 +438,9 @@ export default function RetinaAssembly({
 					<span>CCT {biometry.cct.toFixed(2)} mm</span>
 					<span ref={acdReadout}>ACD {biometry.acd.toFixed(2)} mm</span>
 					<span ref={ltReadout}>LT {biometry.lt.toFixed(2)} mm</span>
-					<span>AXL → RPE {biometry.axl.toFixed(2)} mm</span>
+					<span>
+						AXL → {es ? "EPR" : "RPE"} {biometry.axl.toFixed(2)} mm
+					</span>
 				</div>
 			</details>
 			<div className="lens-controls">

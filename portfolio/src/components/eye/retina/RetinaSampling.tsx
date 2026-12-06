@@ -405,22 +405,38 @@ export default function RetinaSampling({
 				</svg>
 			)}
 			<div className="retina-readouts" aria-live="polite" aria-atomic="true">
-				<span>
-					{es ? "Límite de Nyquist" : "Nyquist boundary"}: {model.nyquist}{" "}
-					{es ? "ciclos/panel" : "cycles/panel"}
-				</span>
-				<span>
-					{aliases
-						? es
-							? "Frecuencia plegada"
-							: "Folded frequency"
-						: es
-							? "Frecuencia aparente"
-							: "Apparent frequency"}
-					: {model.foldedFrequency.toFixed(1)}{" "}
-					{es ? "ciclos/panel" : "cycles/panel"}
-					{readoutSuffix}
-				</span>
+				{mosaic2d ? (
+					<>
+						<span>
+							{es ? "Onda 2D inclinada (14°)" : "Tilted 2D grating (14°)"}:{" "}
+							{frequency} {es ? "ciclos/panel" : "cycles/panel"}
+						</span>
+						<span>
+							{es
+								? `Límite de Nyquist 1D de referencia: ${model.nyquist} ciclos/panel`
+								: `1D reference Nyquist boundary: ${model.nyquist} cycles/panel`}
+						</span>
+					</>
+				) : (
+					<>
+						<span>
+							{es ? "Límite de Nyquist" : "Nyquist boundary"}: {model.nyquist}{" "}
+							{es ? "ciclos/panel" : "cycles/panel"}
+						</span>
+						<span>
+							{aliases
+								? es
+									? "Frecuencia plegada"
+									: "Folded frequency"
+								: es
+									? "Frecuencia aparente"
+									: "Apparent frequency"}
+							: {model.foldedFrequency.toFixed(1)}{" "}
+							{es ? "ciclos/panel" : "cycles/panel"}
+							{readoutSuffix}
+						</span>
+					</>
+				)}
 			</div>
 			<p className="retina-reading">
 				{mosaic2d

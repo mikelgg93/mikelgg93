@@ -324,9 +324,11 @@ export default function RetinaReceptiveField({
 							y="15"
 							textAnchor="end"
 							fill="#9ab5b2"
-							fontSize="9"
+							fontSize="8.5"
 						>
-							{es ? "Perfil 1D" : "1D profile"}
+							{es
+								? "Perfil 1D (escala vertical no lineal)"
+								: "1D profile (non-linear vertical scale)"}
 						</text>
 					</svg>
 				</div>
