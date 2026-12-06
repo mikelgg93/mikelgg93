@@ -44,11 +44,6 @@ const z = centreZ - radius * Math.cos(theta);
 
 Al barrer anillos concéntricos desde el fondo del ojo hacia delante obtenemos la malla base en milímetros, dejando un pequeño hueco en el lado nasal (hacia la nariz) por donde saldrá el nervio óptico. Conservaremos esta misma malla a medida que añadamos el resto del ojo.
 
-<InteractiveViewer lang="es">
-  <div slot="preview"><RetinaSurface stage="mesh" lang="es" client:visible /></div>
-  <div slot="code"><SourceFiles files={retinaSources.surface} lang="es" /></div>
-</InteractiveViewer>
-
 ## Material y puntos de referencia
 
 Con la malla lista, vamos añadiendo una a una las características que hacen reconocible un fondo de ojo: primero el color, luego la pequeña depresión central y por último los vasos sanguíneos y el nervio óptico.
@@ -69,7 +64,7 @@ const material = new THREE.MeshStandardMaterial({
 ```
 
 <InteractiveViewer lang="es">
-  <div slot="preview"><RetinaSurface stage="material" lang="es" client:visible /></div>
+  <div slot="preview"><RetinaSurface stage="mesh" lang="es" client:visible /></div>
   <div slot="code"><SourceFiles files={retinaSources.surface} lang="es" /></div>
 </InteractiveViewer>
 

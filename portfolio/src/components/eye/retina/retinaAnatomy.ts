@@ -886,7 +886,7 @@ function createOpticDisc() {
 				vec3 discCol = mix(cupColor, rimColor, smoothstep(0.28, 0.56, cupR));
 
 				// Zone 3: narrow temporal Elschnig scleral crescent blending organically into the fundus (#9f431b).
-				float temporalSide = smoothstep(0.35, -0.75, discLocal.x);
+				float temporalSide = 1.0 - smoothstep(-0.75, 0.35, discLocal.x);
 				float elschnig = exp(-pow((discR - 0.92) / 0.042, 2.0)) * (0.14 + 0.56 * temporalSide);
 				discCol = mix(discCol, vec3(0.8400, 0.6500, 0.4950), 0.62 * elschnig);
 				diffuseColor.rgb = mix(discCol, vec3(0.3467, 0.0561, 0.0110), smoothstep(0.92, 1.05, discR));
