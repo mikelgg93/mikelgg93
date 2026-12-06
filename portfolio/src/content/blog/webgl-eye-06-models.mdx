@@ -1,12 +1,14 @@
 ---
-title: "Modelling the eye V: One eye is not a population"
+title: "Modelling the eye VI: One eye is not a population"
 published: false
 description: "Compare our WebGL eye with Navarro and Atchison, then build synthetic eyes from normal distributions and published covariances."
 author: "Miguel García"
 tags: ["webgl", "threejs", "vision science", "schematic eye", "statistics"]
 lang: "en"
-image: "/images/blog/eye-models-banner.png"
+image: "/images/blog/eye-models-banner.webp"
 ---
+
+import PublishedPost from "@/components/blog/PublishedPost.astro";
 
 import SourceFiles from '../../components/ui/SourceFiles.astro';
 import InteractiveViewer from '../../components/ui/InteractiveViewer.astro';
@@ -15,11 +17,13 @@ import ModelComparison from '../../components/eye/models/ModelComparison';
 import NormalVariation from '../../components/eye/models/NormalVariation';
 import PopulationVariation from '../../components/eye/models/PopulationVariation';
 
-We have a [cornea](/blog/webgl-eye-01-cornea), a [pupil](/blog/webgl-eye-02-pupil), a [lens](/blog/webgl-eye-03-lens) and a [retina](/blog/webgl-eye-04-retina). They fit together. The model rotates nicely. Now comes the awkward question: **which eye have we built?**
+We have a [cornea](/blog/webgl-eye-01-cornea), a [pupil](/blog/webgl-eye-02-pupil), a [lens](/blog/webgl-eye-03-lens) and a <PublishedPost id="webgl-eye-04-retina" fallback="retina"><a href="/blog/webgl-eye-04-retina/">retina</a></PublishedPost>. They fit together. The model rotates nicely. Now comes the awkward question: **which eye have we built?**
 
 It is a teaching eye. Its geometry makes structures and construction steps visible. Some dimensions come from familiar schematic values; others are drawing choices. That is useful, but it does not make the assembly an optical model of a particular person—or an average of every person.
 
 This time, we will put it beside two published schematic eyes, then turn one set of measurements into many. First one normal distribution. Then relationships between measurements. Finally, a small synthetic population that we can inspect in WebGL.
+
+<PublishedPost id="webgl-eye-05-motility" fallback="Part V"><a href="/blog/webgl-eye-05-motility/">Part V</a></PublishedPost> adds eye orientation. Here we return to anatomical dimensions and optical prescriptions: our synthetic populations do not include variation in retinal circuitry or muscle forces.
 
 ## Give a model a job
 
@@ -44,8 +48,8 @@ ACD deserves that extra word. Some datasets measure anterior chamber depth from 
 | Axial dimension | Our assembly | Navarro 1999 | Atchison 2006, SR = 0 D |
 | :--- | ---: | ---: | ---: |
 | CCT | 0.55 | 0.55 | 0.55 |
-| Internal ACD | 3.52 | 3.05 | 3.15 |
-| LT | 3.60 | 4.00 | 3.60 |
+| Internal ACD | 3.35 | 3.05 | 3.15 |
+| LT | 4.00 | 4.00 | 3.60 |
 | Corneal apex to declared posterior endpoint | 24.30 | 23.9203 | 23.58 |
 
 That last row needs care. Our Part IV endpoint is an **RPE proxy**. The optical prescriptions specify an **image surface**, which does not by itself identify a histological layer. Clinical axial-length measurements also have instrument-specific reference conventions. We can compare these declared distances without pretending their endpoints are interchangeable.
@@ -57,7 +61,7 @@ That last row needs care. Our Part IV endpoint is an **RPE proxy**. The optical 
 
 Open **Camera views**, choose **Side view** and switch models. The camera scale stays fixed. We show the same drawing windows through each prescription: central corneal and lens patches, plus a posterior cap. These are open surfaces, not complete anatomical envelopes. Colours identify structures; they do not represent measured tissue colour or optical performance.
 
-Our lens also reveals an earlier shortcut. Its two asymmetric ellipsoidal halves are easy to construct, but their central curvatures are not the Navarro or Atchison lens surfaces. Matching thickness alone does not make two lenses optically equivalent. Nor does giving a Three.js material an attractive glass appearance implement the lens's internal refractive-index distribution.
+Our lens retains the opposing spherical caps and rounded peripheral blend from Part III. The comparison uses that same profile, cropped to the drawing window. Its central radii match Navarro's starting values, but its spherical caps and blended edge are not the 1999 aspheric prescription. Matching radii or thickness alone does not make two lenses optically equivalent. Nor does giving a Three.js material an attractive glass appearance implement the lens's internal refractive-index distribution.
 
 ### Change a prescription, not just a scale
 

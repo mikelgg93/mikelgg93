@@ -1,4 +1,9 @@
 import * as THREE from "three";
+import {
+	LENS_BACK_FACTOR,
+	LENS_FRONT_FACTOR,
+	RELAXED_LENS_THICKNESS,
+} from "../eyeDimensions";
 
 // Central radii and thickness from the relaxed Navarro (1985) schematic eye.
 // Spherical caps and the peripheral blend below are teaching approximations,
@@ -6,7 +11,7 @@ import * as THREE from "three";
 export const FRONT_RADIUS = 10.2;
 export const BACK_RADIUS = 6;
 export const EQUATOR_RADIUS = 4.5;
-export const LENS_THICKNESS = 4;
+export const LENS_THICKNESS = RELAXED_LENS_THICKNESS;
 const sag = (radius: number, r: number) =>
 	radius - Math.sqrt(radius * radius - r * r);
 
@@ -40,9 +45,14 @@ export function roundedLensProfile() {
 		);
 		return [...points, ...blend.getPoints(24).slice(1)];
 	}
-	// The 1.7/2.3 mm split and blend handles are visual parameters.
-	const back = half(BACK_RADIUS, 2.3).map((p) => new THREE.Vector2(p.x, -p.y));
-	const front = half(FRONT_RADIUS, 1.7).reverse();
+	// The front/back split and blend handles are visual parameters.
+	const back = half(BACK_RADIUS, (LENS_THICKNESS / 2) * LENS_BACK_FACTOR).map(
+		(p) => new THREE.Vector2(p.x, -p.y),
+	);
+	const front = half(
+		FRONT_RADIUS,
+		(LENS_THICKNESS / 2) * LENS_FRONT_FACTOR,
+	).reverse();
 	return [...back, ...front.slice(1)];
 }
 

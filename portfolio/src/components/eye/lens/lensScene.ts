@@ -55,9 +55,12 @@ export function createLensScene(
 	const initialUp = camera.up.clone();
 	const initialTarget = new THREE.Vector3();
 	let resetState = () => {};
+	let interaction = () => {};
+	const userInteraction = () => interaction();
 	const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 	function makeControls() {
 		const orbit = new OrbitControls(camera, renderer.domElement);
+		orbit.addEventListener("start", userInteraction);
 		orbit.enableDamping = !reducedMotion.matches;
 		orbit.enablePan = false;
 		orbit.minDistance = distance * 0.8;
@@ -162,6 +165,7 @@ export function createLensScene(
 	// Focus the canvas to orbit without a pointer. Outside the canvas,
 	// arrow keys retain normal page scrolling.
 	renderer.domElement.tabIndex = 0;
+	renderer.domElement.setAttribute("role", "img");
 	renderer.domElement.setAttribute(
 		"aria-label",
 		lang === "es"
@@ -179,6 +183,7 @@ export function createLensScene(
 		};
 		const delta = directions[event.key];
 		if (!delta) return;
+		userInteraction();
 		event.preventDefault();
 		event.stopPropagation();
 		const damping = controls.enableDamping;
@@ -222,12 +227,16 @@ export function createLensScene(
 		invalidate();
 	}
 	reducedMotion.addEventListener("change", motionChanged);
+	function handleContextLost(event: Event) {
+		event.preventDefault();
+	}
 	function restoreEnvironment() {
 		environment.dispose();
 		environment = createEnvironment();
 		scene.environment = environment.texture;
 		invalidate();
 	}
+	renderer.domElement.addEventListener("webglcontextlost", handleContextLost);
 	renderer.domElement.addEventListener(
 		"webglcontextrestored",
 		restoreEnvironment,
@@ -245,6 +254,9 @@ export function createLensScene(
 		},
 		renderer,
 		invalidate,
+		onInteraction(callback: () => void) {
+			interaction = callback;
+		},
 		onReset(callback: () => void) {
 			resetState = callback;
 		},
@@ -254,11 +266,25 @@ export function createLensScene(
 			initialTarget.copy(controls.target);
 			// Callers may choose a different up axis before starting the scene.
 			controls.removeEventListener("change", invalidate);
+			controls.removeEventListener("start", userInteraction);
 			controls.dispose();
 			controls = makeControls();
 			controls.target.copy(initialTarget);
 			controls.addEventListener("change", invalidate);
 			update = callback;
+			invalidate();
+		},
+		setPose(
+			position: readonly [number, number, number],
+			target: readonly [number, number, number],
+		) {
+			const damping = controls.enableDamping;
+			controls.enableDamping = false;
+			controls.update();
+			camera.position.set(...position);
+			controls.target.set(...target);
+			controls.update();
+			controls.enableDamping = damping;
 			invalidate();
 		},
 		setView(view: LensView) {
@@ -289,6 +315,7 @@ export function createLensScene(
 			// OrbitControls caches its up-axis basis in the constructor.
 			if (upChanged) {
 				controls.removeEventListener("change", invalidate);
+				controls.removeEventListener("start", userInteraction);
 				controls.dispose();
 				controls = makeControls();
 				controls.addEventListener("change", invalidate);
@@ -300,6 +327,7 @@ export function createLensScene(
 		},
 		dispose() {
 			disposed = true;
+			interaction = () => {};
 			themeObserver.disconnect();
 			viewer?.removeEventListener("eye:inspect", inspect);
 			cancelAnimationFrame(frame);
@@ -307,7 +335,12 @@ export function createLensScene(
 			viewer?.removeEventListener("eye:reset", reset);
 			resize.disconnect();
 			controls.removeEventListener("change", invalidate);
+			controls.removeEventListener("start", userInteraction);
 			reducedMotion.removeEventListener("change", motionChanged);
+			renderer.domElement.removeEventListener(
+				"webglcontextlost",
+				handleContextLost,
+			);
 			renderer.domElement.removeEventListener(
 				"webglcontextrestored",
 				restoreEnvironment,

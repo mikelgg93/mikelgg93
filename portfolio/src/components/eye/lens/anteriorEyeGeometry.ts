@@ -3,9 +3,13 @@ import { conicSag } from "../cornea/conic";
 import { CORNEAL_APEX_Z, POSTERIOR_CORNEAL_APEX_Z } from "../eyeDimensions";
 import {
 	CILIARY_OUTER_PROFILE,
+	INNER_LIMBUS_Z,
 	IRIS_ROOT_RADIUS,
 	IRIS_ROOT_Z,
 	LIMBUS_RADIUS,
+	ORA_Z,
+	OUTER_LIMBUS_Z,
+	scleralWallRadius,
 } from "./anteriorSegmentProfile";
 import { lensSurfaceZ } from "./lensConstruction";
 import { lensShape } from "./lensModel";
@@ -96,6 +100,7 @@ export function assemblyIrisMaterial() {
   `,
 			);
 	};
+	material.customProgramCacheKey = () => "assembly-iris-v1";
 	return { material, pupil };
 }
 
@@ -103,17 +108,18 @@ export function assemblyIrisMaterial() {
 // around the ciliary body. Its posterior edge is a truncation of this segment.
 export function createAssemblySclera() {
 	const r = LIMBUS_RADIUS;
-	const front = CORNEAL_APEX_Z - conicSag(r, 0, 7.8, 7.8, -0.26);
-	const back = POSTERIOR_CORNEAL_APEX_Z - conicSag(r, 0, 6.5, 6.5, -0.4);
+	const front = OUTER_LIMBUS_Z;
+	const back = INNER_LIMBUS_Z;
 	const profile = [
-		[r, front],
-		[6.85, 2.15],
-		[7.85, 0],
-		[8.95, -2],
-		[9.65, -3.8],
+		...Array.from({ length: 49 }, (_, i) => {
+			const z = front + ((ORA_Z - front) * i) / 48;
+			return [scleralWallRadius(z, true), z];
+		}),
 		...CILIARY_OUTER_PROFILE.toReversed(),
-		[6.25, 1.85],
-		[r, back],
+		...Array.from({ length: 9 }, (_, i) => {
+			const z = 1.65 + ((back - 1.65) * (i + 1)) / 9;
+			return [scleralWallRadius(z), z];
+		}),
 		[r, front],
 	].map(([radius, z]) => new THREE.Vector2(radius, z));
 	const geometry = new THREE.LatheGeometry(profile, 96);
@@ -134,6 +140,17 @@ export function createWallSection(
 		const positions = section.getAttribute("position");
 		for (let i = 0; i < positions.count; i++) {
 			positions.setXYZ(i, side * positions.getX(i), 0, positions.getY(i));
+		}
+		// (x, y, 0) -> (side * x, 0, y) has det = -side, so side === 1 flips the
+		// +z shape normal to -y. Reversing side === 1 makes both caps face +y.
+		const index = section.getIndex();
+		if (side === 1 && index) {
+			for (let i = 0; i < index.count; i += 3) {
+				const b = index.getX(i + 1);
+				index.setX(i + 1, index.getX(i + 2));
+				index.setX(i + 2, b);
+			}
+			index.needsUpdate = true;
 		}
 		section.computeVertexNormals();
 		group.add(new THREE.Mesh(section, material));

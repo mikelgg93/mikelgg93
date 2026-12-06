@@ -3,6 +3,7 @@ import { Image } from "astro:assets";
 import ModelThemeNotice from "@/components/blog/ModelThemeNotice";
 import ArticleDates from "@/components/blog/ArticleDates.astro";
 import HeadingLinks from "@/components/blog/HeadingLinks.astro";
+import InlineCitations from "@/components/blog/InlineCitations.astro";
 import { articleDates } from "@/lib/articleDates";
 import BlogFeatures from "@/components/BlogFeatures";
 import BlogToc from "@/components/BlogToc.astro";
@@ -39,6 +40,7 @@ const mobileHint = hasMobileModelControls
 
 <Layout title={frontmatter.title} description={frontmatter.description} image={ogImage} article={structuredArticle}>
   <HeadingLinks />
+  <InlineCitations />
   <BlogFeatures client:load />
   {Astro.url.pathname.includes("/webgl-eye-") && <ModelThemeNotice client:load lang={isSpanish ? "es" : "en"} />}
 

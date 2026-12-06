@@ -10,11 +10,16 @@ export function updateFocusCue(
 	node.style.setProperty("--near-blur", `${(1 - near) * 2.5}px`);
 	node.style.setProperty("--far-blur", `${near * 2.5}px`);
 	const value = node.querySelector("[data-focus-value]");
-	if (value) value.textContent = `${accommodation.toFixed(1)} D`;
+	const responseText = `${accommodation.toFixed(1)} D`;
+	if (value && value.textContent !== responseText)
+		value.textContent = responseText;
 	const distance = node.querySelector("[data-focus-distance]");
-	if (distance)
-		distance.textContent =
-			demand < 0.05 ? "∞" : `${Math.round(100 / demand)} cm`;
+	const distanceText =
+		demand < 0.05
+			? "∞ (0.0 D)"
+			: `${Math.round(100 / demand)} cm (${demand.toFixed(1)} D)`;
+	if (distance && distance.textContent !== distanceText)
+		distance.textContent = distanceText;
 }
 
 export default function FocusCue({
@@ -58,7 +63,7 @@ export default function FocusCue({
 						className="focus-near"
 						stroke="currentColor"
 						strokeWidth="1.4"
-						fill="#092a2a"
+						fill="var(--background)"
 					>
 						<path d="M32 43Q46 38 60 45Q74 38 88 43V67Q74 62 60 69Q46 62 32 67Z" />
 						<path
@@ -68,18 +73,15 @@ export default function FocusCue({
 					</g>
 				</svg>
 				<span>
-					{es ? "Objeto" : "Object"}: <span data-focus-distance>∞</span>
+					{es ? "Objeto" : "Object"}: <span data-focus-distance>∞ (0.0 D)</span>
 				</span>
 			</div>
 			<div className="lens-focus-readout">
 				<span>{es ? "Respuesta modelada" : "Modelled response"}</span>
-				<output data-focus-value>0.0 D</output>
-				<button
-					type="button"
-					className="lens-static-focus"
-					aria-pressed={near}
-					onClick={onNear}
-				>
+				<output aria-live="off" data-focus-value>
+					0.0 D
+				</output>
+				<button type="button" className="lens-static-focus" onClick={onNear}>
 					{near
 						? es
 							? "Ver lejos"
@@ -88,12 +90,7 @@ export default function FocusCue({
 							? "Ver cerca"
 							: "Show near"}
 				</button>
-				<button
-					className="lens-motion-pause"
-					type="button"
-					aria-pressed={paused}
-					onClick={onPause}
-				>
+				<button className="lens-motion-pause" type="button" onClick={onPause}>
 					{paused ? (es ? "Continuar" : "Resume") : es ? "Pausar" : "Pause"}
 				</button>
 			</div>

@@ -1,11 +1,12 @@
 ---
 title: "Modelling the eye IV: The retina"
-published: false
+published: true
+date: 2026-12-06
 description: "From a curved mesh to retinal layers, rods, cones and sampling: build the receiving end of the eye in WebGL."
 author: "Miguel García"
 tags: ["webgl", "threejs", "vision science", "retina", "anatomy"]
 lang: "en"
-image: "/images/blog/retina-banner.png"
+image: "/images/blog/retina-banner.webp"
 ---
 
 import PublishedPost from "@/components/blog/PublishedPost.astro";
@@ -13,23 +14,25 @@ import PublishedPost from "@/components/blog/PublishedPost.astro";
 import SourceFiles from '../../components/ui/SourceFiles.astro';
 import { retinaSources } from '../../components/eye/retina/retinaSources';
 import InteractiveViewer from '../../components/ui/InteractiveViewer.astro';
-import RetinaCup from '../../components/eye/retina/RetinaCup';
+import RetinaSurface from '../../components/eye/retina/RetinaSurface';
 import RetinaLayers from '../../components/eye/retina/RetinaLayers';
+import RetinaChoroid from '../../components/eye/retina/RetinaChoroid';
 import RetinaMosaic from '../../components/eye/retina/RetinaMosaic';
 import RetinaSampling from '../../components/eye/retina/RetinaSampling';
+import RetinaReceptiveField from '../../components/eye/retina/RetinaReceptiveField';
 import RetinaAssembly from '../../components/eye/retina/RetinaAssembly';
 
-We have shaped the [cornea](/blog/webgl-eye-01-cornea), opened the [pupil](/blog/webgl-eye-02-pupil), and given the [lens](/blog/webgl-eye-03-lens) a way to change focus. There is now somewhere for light to go, but nobody to receive it.
+We have shaped the [cornea](/blog/webgl-eye-01-cornea/), opened the [pupil](/blog/webgl-eye-02-pupil/), and given the <PublishedPost id="webgl-eye-03-lens" fallback="lens"><a href="/blog/webgl-eye-03-lens/">lens</a></PublishedPost> a way to change focus. Light can now travel through our model, but we still need something to receive it.
 
-Enter the **retina**: a curved sheet of neural tissue lining the back of the eye. Calling it the eye's camera sensor is a useful first approximation. It is also a trap. The retina does not simply record an image and send the pixels onwards. Its cells begin processing visual information before the signals leave the eye.
+That is the job of the **retina**, a curved sheet of neural tissue lining the back of the eye. Thinking of it as a camera sensor is a useful starting point, provided we remember that its cells do more than record an image: they begin processing visual information before the signals leave the eye.
 
-As before, we'll build the easy version first. One surface, then layers, then repeated cells. Only after that will we ask what happens when a continuous image meets a finite collection of photoreceptors.
+As before, we will start with one surface, then add layers and repeated cells until we can explore what happens when a continuous image reaches a finite collection of photoreceptors.
 
-## First approximation: Bend a mesh
+## First approximation: A dome
 
-Our first retina is a cup. We sample angles around a sphere and retain its posterior portion. It is the opposite end of the construction we used for the cornea: this time we look into the concave surface.
+We can make our first retina by taking the back half of a sphere and looking into its concave inner surface, the mirror image of how we built the cornea.
 
-For this visualisation, choose a radius of $12\ \text{mm}$. This is a **schematic dimension**, not a universal retinal curvature. MRI measurements show that eye dimensions and shape vary, including with refractive error (Atchison et al., 2004). A spherical cup is a convenient starting mesh.
+Our schematic cup uses a $10.8\ \text{mm}$ radius so it fits neatly inside a $24.4\ \text{mm}$ eye. Real eyes are slightly flattened (oblate) at the back, with posterior retinal radii closer to $12\text{--}13\ \text{mm}$, and tend to stretch longer in nearsighted eyes (Atchison et al., 2004; Atchison et al., 2005).
 
 ```ts
 const theta = u * Math.PI * 0.49;
@@ -39,49 +42,124 @@ const y = r * Math.sin(angle);
 const z = centreZ - radius * Math.cos(theta);
 ```
 
-The angle stops just short of a hemisphere. The demo begins with the same vertex rows flattened into a disc; **Bend the mesh** restores their depth. Turn off the triangles to see the surface. The retina does not flatten and inflate like this: we are watching a mesh-construction step.
+Sweeping concentric rings from the back pole forwards builds the curved shell in millimetres, leaving a small opening on the nose-facing (nasal) side where the optic nerve will exit. We will keep this same mesh as we layer on the rest of the eye.
+
+## Material and landmarks
+
+With the bare mesh in place, we can build up the recognisable features of the back of the eye one step at a time: first its colour, then the central foveal pit, and finally the blood vessels and optic nerve.
+
+### Colour and macula
+
+The living neural retina is nearly transparent. The familiar orange-red glow seen through an ophthalmoscope comes from light filtering through blood in the deeper layers and pigment in the **retinal pigment epithelium (RPE)** behind the photoreceptors, then scattering back from the outer wall. This produces a darker central patch, the **macula**, whose exact shade varies with pigmentation and lighting (Clinical Methods, 1990, *The Funduscopic Examination*).
+
+To bring that finish to our cup, we replace the wireframe with a matte surface and shade the darker macula across the back pole:
+
+```ts
+// One linear-RGB triplet per vertex to shade the macula against the fundus.
+geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+const material = new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.9,
+});
+```
 
 <InteractiveViewer>
-  <div slot="preview"><RetinaCup client:visible /></div>
-  <div slot="code"><SourceFiles files={retinaSources.cup} /></div>
+  <div slot="preview"><RetinaSurface stage="mesh" client:visible /></div>
+  <div slot="code"><SourceFiles files={retinaSources.surface} /></div>
 </InteractiveViewer>
 
-The vertices stay in the same GPU buffer. Moving the slider changes their positions, after which we update the normals and bounding sphere. There is no need to create and discard a new geometry on every frame.
+### The foveal pit
 
-The warm tint makes the surface visible; it is not a prediction of fundus colour. This shell gives us position and curvature. It has not yet given us a single light-sensitive cell.
+At the very centre of the macula sits the **fovea**, a tiny dip where our sharpest vision happens. In a real eye it lies slightly off-centre temporally by about $5^\circ$ (known as **angle $\alpha$**), but for symmetry our model places it directly on the optical axis.
+
+We sculpt the dip by nudging only the inner retinal surface outwards with a smooth bell curve while keeping the outer RPE boundary fixed. Because a $0.10\ \text{mm}$ depression is subtle at whole-eye scale, the inset magnifies its profile with equal scales on both axes:
+
+```ts
+const innerRadius = CUP_RADIUS
+  + PIT_DEPTH * Math.exp(-((distance / PIT_WIDTH) ** 2));
+```
+
+<InteractiveViewer>
+  <div slot="preview"><RetinaSurface stage="fovea" client:visible /></div>
+  <div slot="code"><SourceFiles files={retinaSources.surface} /></div>
+</InteractiveViewer>
+
+### Blood vessels and the optic disc
+
+Towards the nasal side, nerve fibres gather and leave the eye through the pale **optic disc**, carrying the **optic nerve** out behind the globe. The main retinal arteries and veins emerge from this same opening and arch around the central macula, leaving the fovea itself clear of vessels.
+
+To draw them, we project smooth curves onto the curved inner wall, sweep tapered tubes along each path, and blend finer procedural capillaries into the background texture:
+
+```ts
+// RetinalVesselCurve projects each curve sample onto retinalPoint(x, y).
+const curve = new RetinalVesselCurve(points, radius + 0.008);
+const vessel = new THREE.Mesh(
+  new THREE.TubeGeometry(curve, 80, radius, 6, false),
+  material,
+);
+```
+
+<InteractiveViewer>
+  <div slot="preview"><RetinaSurface stage="vessels" client:visible /></div>
+  <div slot="code"><SourceFiles files={retinaSources.surface} /></div>
+</InteractiveViewer>
+
+## Give the cup its supporting coats
+
+The retina does not float on its own. Wrapping the back of the RPE is the **choroid**, a dark, blood-rich layer that nourishes the outer retina and even changes thickness dynamically during focus and eye growth (Nickla & Wallman, 2010; Ostrin et al., 2023). Outside the choroid sits the tough, collagen-rich **sclera**, the white of the eye.
+
+We build all three coats as nested shells that share their inner and outer boundaries so there are no gaps between them: $0.30\ \text{mm}$ for the retina, $0.40\ \text{mm}$ for the choroid and $0.70\ \text{mm}$ for the sclera. Each shell keeps the same nasal canal open for the optic nerve and tapers forwards as the retina ends at the **ora serrata**, the choroid meets the ciliary body, and the sclera reaches the corneal limbus.
+
+```ts
+// Shared boundaries, in mm: chosen construction dimensions.
+const rpeRadius = CUP_RADIUS + RETINAL_WALL;
+const choroidInner = rpeRadius;
+const choroidOuter = choroidInner + CHOROID_WALL;
+const scleraInner = choroidOuter;
+const scleraOuter = scleraInner + SCLERAL_WALL;
+// For each sampled unit direction from the dome:
+const innerPoint = direction.clone().multiplyScalar(choroidInner).add(centre);
+const outerPoint = direction.clone().multiplyScalar(choroidOuter).add(centre);
+```
+
+Slicing the model in half reveals how the three nested shells and the optic nerve fit together:
+
+<InteractiveViewer>
+  <div slot="preview"><RetinaSurface stage="coats" client:visible /></div>
+  <div slot="code"><SourceFiles files={retinaSources.surface} /></div>
+</InteractiveViewer>
+
+Zooming in behind the RPE reveals the vascular architecture of the choroid itself: the fine **choriocapillaris** lies right beside Bruch's membrane, backed by the medium and large vessels of Sattler's and Haller's layers (Nickla & Wallman, 2010). Switching to **Visible choroidal pattern** shows fundus tessellation, a normal anatomical variation where deeper choroidal vessels show through a lightly pigmented RPE (Yan et al., 2015).
+
+<InteractiveViewer>
+  <div slot="preview"><RetinaChoroid client:visible /></div>
+  <div slot="code"><SourceFiles files={retinaSources.choroid} /></div>
+</InteractiveViewer>
 
 ## Turn the surface into a tissue
 
-Light arrives from the **vitreous**, the gel-filled space behind the lens. In the vertebrate retina, rods and cones lie towards the outer side, close to the **retinal pigment epithelium**, or RPE. Light generally crosses the inner neural layers before reaching their light-sensitive outer segments.
+To turn this surface into tissue, we need to follow light arriving from the **vitreous**, the gel-filled space behind the lens. In the vertebrate retina, rods and cones sit towards the outer side near the retinal pigment epithelium (RPE), so light generally crosses the inner neural layers and couples into the photoreceptor inner segments before reaching their light-sensitive outer segments.
 
-The RPE supports photoreceptors: among its jobs are absorbing stray light, participating in the visual cycle, and phagocytosing shed outer-segment material. Behind it lies the vascular **choroid**. The neural retina and its pigment epithelium are closely associated, but they are not interchangeable names for one layer (Kolb, *Simple Anatomy of the Retina*).
+The RPE supports these photoreceptors by absorbing stray light, participating in the visual cycle and clearing away and recycling shed outer-segment material, with the vascular choroid lying behind it. Although closely associated, the neural retina and pigment epithelium are distinct tissues (Kolb, *Simple Anatomy of the Retina*).
 
-The section below groups the tissue into seven readable bands. **Nuclear layers** contain cell bodies; **plexiform layers** contain many of the synaptic connections. It is a map of the main compartments, not the complete conventional layer count. The nerve-fibre and ganglion-cell layers are grouped together, and limiting membranes are omitted.
+The cross-section below maps the retinal wall across the fovea into seven readable bands: photoreceptor and interneuron cell bodies sit in the **nuclear layers**, output cell bodies sit in the **ganglion-cell layer**, and synaptic connections lie in the **plexiform layers**. Towards the centre, the inner layers thin and sweep aside while tightly packed central cones elongate, sending long axons (the **Henle fibre layer**) laterally to displaced bipolar and ganglion cells. Because the outer retina is nourished by the choroid beneath it, this vessel-free centre remains fully supplied (Provis et al., 2013).
 
 <InteractiveViewer>
   <div slot="preview"><RetinaLayers client:visible /></div>
   <div slot="code"><SourceFiles files={retinaSources.layers} /></div>
 </InteractiveViewer>
 
-Use **Separate bands** to inspect the stack. Those gaps are a drawing aid, not spaces between the tissues. The arrows distinguish incoming light from the overall route of the neural signal back towards ganglion cells; photons do not turn around and travel through the nerves.
+Within the bands, icons locate rods and cones, bipolar and ganglion cells, lateral horizontal and amacrine connections, and supporting Müller cells spanning between the **inner limiting membrane (ILM)** and **external limiting membrane (ELM)** (Kolb, *Simple Anatomy of the Retina*). Arrows distinguish incoming light from the overall direction of signalling.
 
-## A pit with a purpose: The fovea
+In a living eye, we can inspect this foveal depth profile directly with **Optical Coherence Tomography (OCT)**, a cross-section scan taken with light instead of ultrasound using low-coherence interferometry (Huang et al., 1991). While an OCT B-scan reveals the foveal contour clearly, its bright and dark bands reflect tissue scattering rather than coloured anatomical sheets (Spaide & Curcio, 2011).
 
-Now turn on **Show fovea**. The inner layers thin out towards the centre while the outer bands remain. In a typical fovea, inner retinal tissue is displaced away from the centre; tightly packed central cones become narrow and elongated. The central region is also free of retinal blood vessels. The pit, cone specialisation and vascular arrangement are related features, rather than a hole punched through the retina (Provis et al., 2013).
+## Zoom into a receptor patch: Rods and cones
 
-Our profile captures that change in organisation, with exaggerated vertical dimensions. It does not reproduce individual variation, Henle-fibre trajectories or measured layer thicknesses. Nor does pit depth alone determine visual acuity: central cone specialisation can occur even when a conventional pit is absent.
+At the cellular scale, a whole retina is too large for us to draw every photoreceptor in a lightweight browser demo. Curcio et al. (1990) reported averages of roughly **4.6 million cones and 92 million rods per retina** in their histological sample, with substantial variation between eyes.
 
-**OCT** gives us a way to inspect retinal depth in a living eye. It uses [low-coherence interferometry](https://pubmed.ncbi.nlm.nih.gov/1957169/) to resolve backscattered light with depth. A cross-sectional B-scan often makes the foveal contour immediately recognisable. But an OCT image is not a photograph of seven painted sheets. Bright and dark bands depend on tissue scattering and the imaging system, and their anatomical interpretation requires care. Spaide and Curcio (2011), for example, examined how outer-retinal OCT bands correspond to photoreceptor structures.
+Where these cells sit matters as much as their total number. Cone density peaks sharply near the foveal centre and falls away from it, while rods are absent from the very centre (the rod-free zone) and abundant beyond it, with density varying across the retina. Neither occurs at the optic disc, where ganglion-cell axons leave the eye, giving us the physiological blind spot.
 
-The diagram above is an anatomical sketch, **not a simulated OCT scan**. Its colours label compartments; its brightness says nothing about OCT reflectivity.
-
-## Populate the mesh: Rods and cones
-
-A real retina contains far too many photoreceptors to draw each one in a lightweight browser demo. In their histological sample, Curcio et al. (1990) reported averages of roughly **4.6 million cones and 92 million rods per retina**, with substantial variation between eyes. These are measured study averages, not a fixed specification for every human eye.
-
-The distribution matters as much as the totals. Cone density peaks sharply near the foveal centre and falls away from it. Rods are absent from the central rod-free zone and abundant outside it; their density also varies across the retina. The optic disc, where ganglion-cell axons leave the eye, has no rods or cones and corresponds to the physiological blind spot.
-
-We will draw a small set of **enlarged photoreceptor icons**. A cone and a rod each need one geometry and material; `InstancedMesh` repeats them at different positions with relatively few draw calls.
+We can explore this distribution with a small set of **enlarged photoreceptor icons**, giving a cone and a rod one geometry and material each. `InstancedMesh` then repeats them at different positions with relatively few draw calls:
 
 ```ts
 const cells = new THREE.InstancedMesh(geometry, material, capacity);
@@ -91,94 +169,110 @@ cells.setMatrixAt(index, transform.matrix);
 cells.instanceMatrix.needsUpdate = true;
 ```
 
+In the mosaic viewer below, the two equal-area patches show a denser, cone-only **Foveal centre** beside an **Illustrative mixed patch** combining cones and rods. **Show cell shapes** tilts both to reveal the narrower, longer central cones. These magnified local patches use illustrative spacing; the mixed patch stands for no particular eccentricity, as composition and spacing change continuously across the retina.
+
 <InteractiveViewer>
   <div slot="preview"><RetinaMosaic client:visible /></div>
   <div slot="code"><SourceFiles files={retinaSources.mosaic} /></div>
 </InteractiveViewer>
 
-Switch between the **Foveal centre** and **Away from centre** presets. The first is cone-only; the second intersperses cones among rods. Central cone icons are narrower and longer. These are qualitative arrangements, not samples from a measured density map. The regularised spacing makes the construction legible; real mosaics contain spatial irregularity. We omit nuclei, synapses and supporting cells here.
-
-Rods support very sensitive vision in dim conditions. Cones support daylight vision and colour discrimination. The S-, M- and L-cone classes have broad, overlapping spectral sensitivities: they are not red, green and blue screen pixels arranged in repeating triplets (Stockman & Sharpe, 2000). Our gold colour identifies *cones as a group*; the demo does not assign cone classes or simulate colour vision.
+The cell types also differ in function: rods support very sensitive vision in dim conditions, while cones support daylight vision and colour discrimination. **S-, M- and L-cones** (short-, medium- and long-wavelength-sensitive) have broad, overlapping spectral sensitivities, quite unlike red, green and blue screen pixels in repeating triplets (Stockman & Sharpe, 2000). The mosaic above colours the three cone classes individually by default, revealing the sparse S-cone distribution and the **S-cone-free central foveola**; toggling **Spectral classes (L/M/S)** off groups all cones in gold.
 
 ## Sampling: More detail is not always more information
 
-Imagine projecting fine stripes onto a row of receptors. If the stripes become finer than that row can distinguish, two different patterns can produce the same samples. This is **aliasing**: detail can become ambiguous, rather than simply disappearing into a blur.
+Now imagine projecting fine stripes onto a row of these receptors. As the stripes become too fine for the row to distinguish, different patterns can produce the same samples. This ambiguity is **aliasing**, where fine detail turns into a false pattern instead of simply fading into blur.
 
-To isolate the idea, leave the anatomy aside for a moment. The next demo uses equally spaced **point samples in one dimension**. Frequency is measured in cycles across the panel, not cycles per degree of visual angle. With $N$ samples across that interval, its Nyquist boundary is $N/2$ cycles per interval. At the boundary itself, phase can make the signal disappear from the samples; unique reconstruction requires appropriate band-limiting below it.
+In the sampling viewer below, we set the anatomy aside and use equally spaced **point samples in one dimension**. Here frequency means cycles across the panel, not per degree of visual angle, and $N$ samples give a Nyquist boundary of $N/2$ cycles per interval. At the boundary itself, phase can make the signal vanish from the samples, so unique reconstruction requires the signal to be strictly band-limited below the Nyquist boundary ($f < N/2$).
 
 <InteractiveViewer>
   <div slot="preview"><RetinaSampling client:visible /></div>
   <div slot="code"><SourceFiles files={retinaSources.sampling} /></div>
 </InteractiveViewer>
 
-Start with 16 samples and increase the stripes beyond 8 cycles. The bottom row shows a lower-frequency pattern that agrees at the sample positions. Add more samples and the boundary moves. **Shift ¼ cycle** changes where the stripes fall relative to the receptors; at certain settings, every sample can land on the same grey.
+Start with 16 samples and increase the stripes beyond 8 cycles to reveal a lower-frequency pattern in the bottom row that agrees at every sample position. Adding samples moves the boundary, while **Shift ¼ cycle** changes where the stripes fall relative to the receptors. At certain settings, every sample lands on the same grey.
 
-This is a sampling experiment, not a retinal-image or perception simulator. Receptors have finite collecting areas, ocular optics filter the incoming pattern, and neural circuitry, adaptation and eye movements also matter. Human foveal aliasing has been demonstrated experimentally under carefully controlled conditions (Williams, 1985); our regular one-dimensional row is a way to understand the ambiguity, not a way to calculate somebody's visual acuity.
+This brings us back to [Part II](/blog/webgl-eye-02-pupil/): the pupil and ocular optics filter the image reaching the retina before it is sampled. In the fovea, the eye's **modulation transfer function (MTF)** rolls off near the 55–60 cycles/deg **achromatic (L+M)** foveal cone Nyquist limit (with the sparser chromatic submosaics having lower limits), protecting central vision from aliasing under normal viewing. In peripheral vision, by contrast, **resolution** is sampling-limited (primarily by **retinal ganglion cell** spacing), while simple detection remains optically limited. To observe human foveal aliasing directly, Williams (1985) therefore used **laser interferometry** to project fine fringes onto the retina and bypass the eye's optics.
+
+Our regular one-dimensional row isolates that sampling ambiguity, while a real retina adds further layers. Because cones point toward the eye's exit pupil and act as directional optical waveguides, they produce pupil-plane directional apodization (the **Stiles–Crawford effect of the first kind (SCE-I)** from Part II), while at the retinal plane their finite guided-mode aperture gently low-pass filters high-frequency contrast. Meanwhile, the quasi-hexagonal disorder of the 2D cone mosaic turns supra-Nyquist aliasing into irregular, mottled moiré distortion instead of clean parallel stripes: toggle **2D mosaic** above to compare a regular square grid directly against a jittered quasi-hexagonal cone mosaic, before neural circuitry, adaptation and eye movements shape perception further.
 
 ## The retina is already doing computation
 
-An absorbed photon initiates a biochemical cascade. In rods and cones, the light response **hyperpolarises** the cell and reduces glutamate release. That change is the beginning of a neural message, not a tiny electrical photograph.
+Sampling is only the beginning of the retinal response. Unlike most neurons, photoreceptors release the neurotransmitter glutamate continuously in the dark: absorbing a photon triggers a biochemical cascade that **hyperpolarises** the rod or cone and turns *down* that chemical output, starting a neural message instead of recording a tiny electrical photograph.
 
-Bipolar cells pass signals towards ganglion cells; horizontal and amacrine cells contribute lateral interactions and other processing. ON and OFF pathways respond differently to light increments and decrements. Ganglion-cell axons form the optic nerve, carrying action potentials onwards. The real circuitry includes multiple cell types and parallel routes, not a single cone-to-wire connection (Kolb, *How the Retina Works*).
+In cone pathways, the retina immediately splits every light change into two opposite channels at the first synapse: one excited by brightening (ON) and one by darkening (OFF). ON bipolar cells read that drop in glutamate as a "turn on" signal via sign-inverting metabotropic **mGluR6** receptors (depolarising in light), whereas OFF bipolar cells read it as a "turn off" signal via sign-conserving ionotropic **AMPA/kainate** receptors (hyperpolarising). Photoreceptors and bipolar cells communicate through smooth, **graded membrane potentials**; along the way, horizontal cells mediate lateral feedback in the outer plexiform layer and amacrine cells shape inner-retinal processing in the inner plexiform layer, before retinal ganglion cells convert the signal into all-or-none **action potentials** travelling down the optic nerve (Euler et al., 2014). This circuitry combines many cell types into parallel routes, far beyond a single cone-to-wire connection (Kolb, *How the Retina Works*).
 
-There is also a link back to Part 2. Melanopsin-expressing **ipRGCs** are ganglion cells: they can respond intrinsically to light and also receive rod/cone input. The retina's contribution to the pupil light reflex therefore is not confined to one kind of photoreceptor.
+We can make one consequence visible with a **centre–surround receptive field**: the effect of light depends on where it falls relative to the cell's field. In a classical ON-centre arrangement, a bright central spot tends to increase the response, while light in the surrounding region opposes it. An OFF-centre arrangement has the opposite polarity. Kuffler's (1953) recordings established this spatial antagonism in cat retinal ganglion cells; it is a useful starting point, even though it does not describe every ganglion-cell type.
 
-Our meshes show where some of these structures belong. They do not implement phototransduction, receptive fields or spike trains. That is a different layer of modelling, and it deserves more than an animated arrow.
+In the receptive-field viewer below, leave the position at zero and compare **Bright spot** with **Ring** (annulus): the ON and OFF bars change sign. Now move the spot sideways across the smooth Difference-of-Gaussians (DoG) sensitivity heatmap and its Mexican-hat cross-section profile. The same spot can drive a different response because it illuminates different parts of the field. A **Dark spot** reverses the contrast, while **Uniform light** cancels in this deliberately balanced model.
+
+<InteractiveViewer>
+  <div slot="preview"><RetinaReceptiveField client:visible /></div>
+  <div slot="code"><SourceFiles files={retinaSources.receptive} /></div>
+</InteractiveViewer>
+
+The calculation subtracts a broad Gaussian-weighted average of image contrast from a narrow one, comparing the small centre against the average of the surrounding ring to create an antagonistic centre–surround spatial band-pass filter. We normalise each set of weights to sum to one, so a uniform input gives zero difference. The two bars show idealised opposite-polarity **changes in drive** relative to the background (negative means less drive). Real ON and OFF pathways differ in more than their sign, surrounds need not exactly balance their centres, and this purely spatial filter contains no adaptation or temporal response.
+
+This helps separate two ideas. The sampling experiment asked which images give identical receptor samples; a receptive field describes how inputs from a region are combined. Retinal circuits create multiple parallel channels from those inputs, including different spatial and temporal responses. Bipolar cells already help build that diversity, transforming the photoreceptor signal from the very first synapse (Euler et al., 2014).
+
+The pupil reflex from Part II provides another example of parallel output: melanopsin-expressing **intrinsically photosensitive retinal ganglion cells (ipRGCs)** respond directly to light as well as receiving rod and cone input (Do & Yau, 2010). The retina therefore sends more than one kind of message onwards through the optic nerve.
 
 ## Put the receiving surface behind the optics
 
-We can now place the cup behind the cornea, iris and lens from the earlier articles. Their coordinate systems must agree. Here are the dimensions of the assembled, relaxed model, in millimetres:
+With the receiving tissue in place, we can position the cup behind the cornea, iris and lens from the earlier articles. Aligning their coordinate systems gives the following dimensions for the assembled, relaxed model, in millimetres:
 
 | Measurement | Endpoints in this model | Value |
 | --- | --- | ---: |
 | Central corneal thickness (CCT) | Anterior to posterior cornea, on axis | 0.55 |
 | Internal anterior chamber depth (ACD) | Posterior cornea to anterior lens | 3.35 |
 | Lens thickness (LT) | Anterior to posterior lens | 4.00 |
+| Posterior lens to RPE (VCD + retina) | Posterior lens to the boundary representing the RPE | 16.40 |
 | Axial length (AXL) | Anterior cornea to the boundary representing the RPE | 24.30 |
 
-These are **chosen dimensions**, not measurements from a person or a validated schematic optical eye. We retain the anterior parts from Part 3; we have not fitted their shape and spacing to a common biometric dataset. Optical biometry commonly defines axial length to the RPE, so that is the endpoint used here (Ostrin et al., 2023). The corneal apex is at $z=5.6\ \text{mm}$ and our RPE boundary at $z=-18.70\ \text{mm}$. The distance to the inner retina is different. We use **internal** ACD, excluding the corneal thickness.
+We retain the anterior parts from Part III, place the retinal cup's centre at $z = -7.6\ \text{mm}$, and taper its rim towards the schematic ora serrata behind the ciliary body. The outer envelope is about **24.4 mm wide and high** and **25.4 mm long**; this last distance includes the posterior coats beyond the RPE and is therefore longer than AXL.
 
-The receiving surface needs a supporting wall. Outside the retina and RPE sits the **choroid**, a vascular coat that supplies the outer retina, including the photoreceptors (Kolb). Outside that is the **sclera**, the opaque, collagen-rich coat that gives the globe mechanical support and meets the cornea at the limbus (Watson & Young, 2004).
+The endpoints matter. Because the shared coordinate origin $z = 0$ sits inside the relaxed lens, AXL runs from the corneal apex at $z = 5.60\ \text{mm}$ to the RPE boundary at $z = -18.70\ \text{mm}$ ($0.55 + 3.35 + 4.00 + 16.40 = 24.30\ \text{mm}$), following the common optical-biometry convention (Ostrin et al., 2023). That $16.40\ \text{mm}$ span comprises a true foveal vitreous chamber depth (VCD) of $16.20\ \text{mm}$ to the inner retinal surface plus $0.20\ \text{mm}$ of foveal retina, while internal ACD excludes the cornea. Keeping these definitions explicit lets us compare dimensions without confusing the inner retinal surface, the RPE and the outside of the eye.
 
-The **optic nerve** is the exit route. Ganglion-cell axons converge at the **optic disc**, nasal to the fovea, then pass through the scleral canal. The disc has no rods or cones: this is the anatomical basis of the blind spot. It is not the fovea, and the nerve should not emerge from the centre of our foveal drawing.
+We reuse the coats from the first construction, storing complete and sectioned meshes so changing views does not rebuild them. The outer white has a restrained ivory tint and fine superficial vessels over the anterior surface, illustrating conjunctival and episcleral vasculature separate from the retinal vessels inside and clipped with the cutaway. The sclera reaches the limbus, where it meets the cornea (Watson & Young, 2004).
 
-For the model, build nested walls with a shared, offset opening and attach a short nerve segment. Each wall has an inner surface, an outer surface and edges joining them. Their triangle winding must face out of the tissue on both sides: into the vitreous on the inner surface, away from it on the outer surface. Inside the canal, the nerve follows the same axis and opening radius; its bend begins outside the sclera. We cache both the closed and sectioned meshes, including the cut faces, so switching views does not rebuild geometry.
-
-The **macula** surrounds the fovea; a roughly $5.5\ \text{mm}$ diameter is a common clinical description, with boundaries depending on the definition (Webvision, *The Architecture of the Human Fovea*). For this drawing we mark that region with a muted tint. We deform the inner surface with a shallow Gaussian depression for the **foveal pit**, leaving the outer RPE boundary in place. Its $0.10\ \text{mm}$ depth is a model parameter, not a universal foveal measurement. At whole-eye scale this should look subtle: the earlier layer view was magnified.
-
-The major **retinal vessels** leave the disc and curve above and below the central macula, avoiding the foveal centre (Kolb; Provis et al., 2013). We sketch those routes as curves, then build small tubes whose centres follow the same retinal surface. Their arrangement and visible calibres are stylised; the capillary network and the exact foveal avascular-zone boundary are not modelled.
+The landmarks follow the construction above: a darker macula, a shallow foveal pit and vessel arcades around its centre. We use a roughly $5.5\ \text{mm}$ macular diameter, a common clinical description whose boundaries depend on definition (Webvision, *The Architecture of the Human Fovea*), and a **model pit depth of $0.10\ \text{mm}$**. Unlike the enlarged layer diagram, the pit remains subtle at whole-eye scale. The disc opening and nerve exit sit beside it, not at its centre.
 
 <InteractiveViewer>
   <div slot="preview"><RetinaAssembly client:visible /></div>
   <div slot="code"><SourceFiles files={retinaSources.assembly} /></div>
 </InteractiveViewer>
 
-Choose **Retinal view** to expose the numbered fovea, macula and nasal optic disc. Open **Layers and reset** for **Reset view** and the layer switches. Open the **Section** to look inside, then switch **Choroid**, **Sclera** and **Optic nerve** on or off to inspect their relationships. Pink marks the retina, dark red the choroid, ivory the sclera and gold the nerve within a simplified sheath. Rotate the closed view to see where the nerve leaves the back of the eye.
+Switch between **Cutaway** to inspect the internal coats and anterior segment, or **Whole eye** to examine the sclera and optic nerve exit. When shifting gaze to a near object, the visual system triggers the **near triad**: lens accommodation, binocular convergence (omitted in this single-eye view) and cortically driven near pupil constriction (miosis), distinct from the subcortical ipRGC light reflex. Here accommodation and near miosis animate together using the shared Part III construction, with a **`0.88` steady-state accommodative gain**.
 
-For this visualisation, wall thicknesses, colours, the disc offset and the short nerve segment are drawing parameters. The scleral rim meets the earlier corneal mesh; the anterior joins are schematic. We retain only the posterior retina and omit capillaries, the detailed lamina cribrosa, individual axons and meningeal layers. The layer diagram and receptor mosaic remain separate magnified views, not millimetre-sized cells added to this eye.
+The assembly confirms the coat ordering, nasal nerve exit and geometric continuity between neighbouring surfaces, while leaving the RPE as a boundary, the choroid as one grouped band, and the nerve as a short segment without lamina cribrosa or individual axons. The layer diagram and receptor mosaic remain separate magnified views, keeping cellular detail out of the millimetre-scale eye.
 
-We now have the main anatomical pieces of an eye model. Putting them in one scene does not yet make a complete optical or neural simulation. To predict a retinal image we would have to couple and validate the surfaces, refractive indices and distances; to predict vision we would need to model what the retina and brain do with that image too.
+We now have the main anatomical pieces in one scene, though predicting a retinal image would still require us to couple and validate their surfaces, refractive indices and distances. Predicting vision would go further, modelling how the retina and brain use that image as well.
 
-For now, the construction has reached a useful milestone: light has a surface to reach, cells to sample it, and a reason that “more polygons” and “more visual information” are different things.
+For now, the construction gives light a surface to reach and cells to sample it, showing why adding more polygons does not necessarily add more visual information.
 
-<PublishedPost id="webgl-eye-05-models">
+<PublishedPost id="webgl-eye-05-motility">
 
-Continue with [Part 5: Models and populations](/blog/webgl-eye-05-models): compare this assembly with Navarro and Atchison, then vary its dimensions.
+Continue with [Part V: Extraocular muscles and motility](/blog/webgl-eye-05-motility/): give the assembled eye a way to turn towards a target.
 
 </PublishedPost>
 
 ## References
 
 1. **Atchison, D. A., et al. (2004).** [*Eye shape in emmetropia and myopia*](https://pubmed.ncbi.nlm.nih.gov/15452039/). Investigative Ophthalmology & Visual Science, 45, 3380–3386.
-2. **Kolb, H.** [*Simple Anatomy of the Retina*](https://www.ncbi.nlm.nih.gov/books/NBK11533/). Webvision, NCBI Bookshelf.
-3. **Provis, J. M., Dubis, A. M., Maddess, T., & Carroll, J. (2013).** [*Adaptation of the central retina for high acuity vision: cones, the fovea and the avascular zone*](https://pmc.ncbi.nlm.nih.gov/articles/PMC3658155/). Progress in Retinal and Eye Research, 35, 63–81.
-4. **Spaide, R. F., & Curcio, C. A. (2011).** [*Anatomical correlates to the bands seen in the outer retina by optical coherence tomography*](https://pmc.ncbi.nlm.nih.gov/articles/PMC3619110/). Retina, 31, 1609–1619.
-5. **Curcio, C. A., Sloan, K. R., Kalina, R. E., & Hendrickson, A. E. (1990).** [*Human photoreceptor topography*](https://pubmed.ncbi.nlm.nih.gov/2324310/). Journal of Comparative Neurology, 292, 497–523.
-6. **Stockman, A., & Sharpe, L. T. (2000).** [*The spectral sensitivities of the middle- and long-wavelength-sensitive cones derived from measurements in observers of known genotype*](https://pubmed.ncbi.nlm.nih.gov/10814758/). Vision Research, 40, 1711–1737.
-7. **Williams, D. R. (1985).** [*Aliasing in human foveal vision*](https://pubmed.ncbi.nlm.nih.gov/4013088/). Vision Research, 25, 195–205.
-8. **Kolb, H.** [*How the Retina Works*](https://www.ncbi.nlm.nih.gov/books/NBK610611/). Webvision, NCBI Bookshelf.
-
-9. **Watson, P. G., & Young, R. D. (2004).** [*Scleral structure, organisation and disease. A review*](https://pubmed.ncbi.nlm.nih.gov/15106941/). Experimental Eye Research, 78, 609–623.
-
-10. **Ostrin, L. A., et al. (2023).** [*IMI—The Dynamic Choroid: New Insights, Challenges, and Potential Significance for Human Myopia*](https://pmc.ncbi.nlm.nih.gov/articles/PMC10153586/). Investigative Ophthalmology & Visual Science, 64(6), 4. Axial-length endpoints and choroidal contributions.
-11. **Webvision.** [*The Architecture of the Human Fovea*](https://www.ncbi.nlm.nih.gov/books/NBK554706/). NCBI Bookshelf. Macular and foveal terminology.
+2. **Atchison, D. A., et al. (2005).** [*Shape of the retinal surface in emmetropia and myopia*](https://pubmed.ncbi.nlm.nih.gov/16043841/). Investigative Ophthalmology & Visual Science, 46, 2698–2707.
+3. **Clinical Methods (1990).** [*The Funduscopic Examination*](https://www.ncbi.nlm.nih.gov/books/NBK221/). NCBI Bookshelf.
+4. **Nickla, D. L., & Wallman, J. (2010).** [*The multifunctional choroid*](https://pmc.ncbi.nlm.nih.gov/articles/PMC2913695/). Progress in Retinal and Eye Research, 29, 144–168.
+5. **Ostrin, L. A., et al. (2023).** [*IMI: The Dynamic Choroid: New Insights, Challenges, and Potential Significance for Human Myopia*](https://pmc.ncbi.nlm.nih.gov/articles/PMC10153586/). Investigative Ophthalmology & Visual Science, 64(6), 4.
+6. **Kolb, H.** [*Simple Anatomy of the Retina*](https://www.ncbi.nlm.nih.gov/books/NBK11533/). Webvision, NCBI Bookshelf.
+7. **Yan, Y. N., et al. (2015).** [*Fundus Tessellation: Prevalence and Associated Factors: The Beijing Eye Study 2011*](https://doi.org/10.1016/j.ophtha.2015.05.031). Ophthalmology, 122, 1873–1880.
+8. **Provis, J. M., Dubis, A. M., Maddess, T., & Carroll, J. (2013).** [*Adaptation of the central retina for high acuity vision: cones, the fovea and the avascular zone*](https://pmc.ncbi.nlm.nih.gov/articles/PMC3658155/). Progress in Retinal and Eye Research, 35, 63–81.
+9. **Huang, D., et al. (1991).** [*Optical coherence tomography*](https://pubmed.ncbi.nlm.nih.gov/1957169/). Science, 254, 1178–1181.
+10. **Spaide, R. F., & Curcio, C. A. (2011).** [*Anatomical correlates to the bands seen in the outer retina by optical coherence tomography*](https://pmc.ncbi.nlm.nih.gov/articles/PMC3619110/). Retina, 31, 1609–1619.
+11. **Curcio, C. A., Sloan, K. R., Kalina, R. E., & Hendrickson, A. E. (1990).** [*Human photoreceptor topography*](https://pubmed.ncbi.nlm.nih.gov/2324310/). Journal of Comparative Neurology, 292, 497–523.
+12. **Stockman, A., & Sharpe, L. T. (2000).** [*The spectral sensitivities of the middle- and long-wavelength-sensitive cones derived from measurements in observers of known genotype*](https://pubmed.ncbi.nlm.nih.gov/10814758/). Vision Research, 40, 1711–1737.
+13. **Williams, D. R. (1985).** [*Aliasing in human foveal vision*](https://pubmed.ncbi.nlm.nih.gov/4013088/). Vision Research, 25, 195–205.
+14. **Euler, T., Haverkamp, S., Schubert, T., & Baden, T. (2014).** [*Retinal bipolar cells: elementary building blocks of vision*](https://doi.org/10.1038/nrn3783). Nature Reviews Neuroscience, 15, 507–519.
+15. **Kolb, H.** [*How the Retina Works*](https://www.ncbi.nlm.nih.gov/books/NBK610611/). Webvision, NCBI Bookshelf.
+16. **Kuffler, S. W. (1953).** [*Discharge patterns and functional organization of mammalian retina*](https://doi.org/10.1152/jn.1953.16.1.37). Journal of Neurophysiology, 16, 37–68.
+17. **Do, M. T. H., & Yau, K.-W. (2010).** [*Intrinsically photosensitive retinal ganglion cells*](https://pubmed.ncbi.nlm.nih.gov/20935241/). Physiological Reviews, 90, 1547–1581.
+18. **Watson, P. G., & Young, R. D. (2004).** [*Scleral structure, organisation and disease. A review*](https://pubmed.ncbi.nlm.nih.gov/15106941/). Experimental Eye Research, 78, 609–623.
+19. **Webvision.** [*The Architecture of the Human Fovea*](https://www.ncbi.nlm.nih.gov/books/NBK554706/). NCBI Bookshelf.
