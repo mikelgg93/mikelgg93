@@ -20,16 +20,16 @@ import CourtLineupOptimizer from "@/components/supermanager/CourtLineupOptimizer
 import SeasonTrajectoryChart from "@/components/supermanager/SeasonTrajectoryChart";
 import LeaderboardPercentileExplorer from "@/components/supermanager/LeaderboardPercentileExplorer";
 
-I grew up watching Spain's Liga Endesa, stressing over every San Pablo Burgos fourth quarter, and overthinking my Friday-night transfers in **SuperManager ACB**. If you have never played it, the hook is simple: you manage a ten-player roster on a tight salary cap, score points straight from real weekend box scores, and try to grow your budget (**Bróker**) against roughly 180,000 other managers.
+I grew up watching Spain's Liga Endesa, stressing over every San Pablo Burgos fourth quarter, and overthinking my Friday-night transfers in **SuperManager ACB**. If you have never played it, the hook is simple: you manage a ten-player roster on a tight salary cap, score points straight from real weekend box scores, and try to grow your budget (**Bróker**) against **97,926 registered teams** in the Classic leaderboard (93,683 actively scoring).
 
-This 2026–27 season, my team **EsoEsAntideportiva** sits at **#11,145** overall through Round 12, comfortably inside the **Top 6%** of the Classic leaderboard. That gave me a concrete benchmark and a weekend obsession: *can an AI beat you (and me) at SuperManager?*
+This 2026–27 season, my team **EsoEsAntideportiva** sits at **#11,145** overall through Round 12 (**Top 11.4%**, just 14.4 points shy of the official Top 10%). That gave me a concrete benchmark and a weekend obsession: *can an AI beat you (and me) at SuperManager?*
 
 <StatCalloutBand
   items={[
     {
-      value: "Top 6%",
+      value: "Top 11.4%",
       label: "My human benchmark (#11,145)",
-      detail: "EsoEsAntideportiva · 2,023.2 pts through J12 (~180k teams)",
+      detail: "EsoEsAntideportiva · 2,023.2 pts through J12 (97,926 teams)",
       accent: true,
     },
     {
@@ -181,6 +181,6 @@ Below you can explore all three views with animated transitions: cumulative pace
 
 ## What I learned
 
-Building an AI for SuperManager ACB reinforces a lesson that holds across most applied machine learning: the biggest gains rarely come from an exotic model, but from respecting the problem's real structure (DNP zeros, the +20% kink, exact optimization, and leakage-free prices). That alone is enough to match a Top 6% human manager and capture nearly two-thirds of the theoretical oracle ceiling.
+Building an AI for SuperManager ACB reinforces a lesson that holds across most applied machine learning: the biggest gains rarely come from an exotic model, but from respecting the problem's real structure (DNP zeros, the +20% kink, exact optimization, and leakage-free prices). That alone is enough to match a Top 11% human manager across nearly 100,000 squads and capture nearly two-thirds of the theoretical oracle ceiling.
 
 What still separates the machine from #1 overall (those extra 11 percentage points toward the ideal team) does not live in historical box scores. It lives in Friday-afternoon noise: late injury rumors, coach press conferences, and spotting which backup guard is about to play 28 minutes before a single stat hits the database. Next up is running this upgraded CatBoost pipeline every week on a home server, hash-sealing its four transfers before Saturday lock, and letting it play me head-to-head in public.

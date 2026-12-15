@@ -1,17 +1,22 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 
 interface LeaderboardPercentileExplorerProps {
 	lang?: "en" | "es";
 }
 
+type FieldMode = "all" | "scoring";
+
+const OFFICIAL_TOTAL = 97_926;
+const OFFICIAL_SCORING = 93_683;
+
 export default function LeaderboardPercentileExplorer({
 	lang = "en",
 }: LeaderboardPercentileExplorerProps) {
 	const es = lang === "es";
-	const sliderId = useId();
-	const [fieldSize, setFieldSize] = useState<number>(180_000);
+	const [fieldMode, setFieldMode] = useState<FieldMode>("all");
 
 	const locale = es ? "es-ES" : "en-US";
+	const fieldSize = fieldMode === "all" ? OFFICIAL_TOTAL : OFFICIAL_SCORING;
 	const myRank = 11_145;
 	const myPct = (myRank / fieldSize) * 100;
 
@@ -36,48 +41,92 @@ export default function LeaderboardPercentileExplorer({
 		},
 	];
 
+	const cutoffs = [
+		{ label: "#1", pts: 2357.6 },
+		{ label: "Top 1%", pts: 2190.4 },
+		{ label: "Top 5%", pts: 2099.4 },
+		{ label: "Top 10%", pts: fieldMode === "all" ? 2037.6 : 2042.0 },
+		{ label: "Top 25%", pts: fieldMode === "all" ? 1902.6 : 1911.8 },
+		{
+			label: es ? "Mediana 50%" : "Median 50%",
+			pts: fieldMode === "all" ? 1680.5 : 1702.2,
+		},
+	];
+
 	return (
 		<figure className="not-prose my-10 border-y border-border/60 py-7 space-y-7">
-			{/* Hero Big Stat + Field-Size Slider */}
+			{/* Hero Big Stat + Official Field Toggle (All vs Scoring >0 pts) */}
 			<div className="flex flex-wrap items-end justify-between gap-6">
 				<div>
 					<div className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground mb-1">
 						{es
-							? "Posición real en el Clásico · Hasta J12 (Dic 2026)"
-							: "Verified Classic Standing · Through Round 12 (Dec 2026)"}
+							? "Clasificación oficial verificada en API · Tras J12 (Dic 2026)"
+							: "API-Verified Classic Standing · Through Round 12 (Dec 2026)"}
 					</div>
 					<div className="flex items-baseline gap-4 flex-wrap">
 						<span className="font-sans text-5xl sm:text-6xl font-semibold tracking-tight tabular-nums text-[var(--sm-orange)] leading-none">
 							Top {myPct.toFixed(1)}%
 						</span>
 						<span className="font-mono text-xs text-muted-foreground tabular-nums">
-							#{myRank.toLocaleString(locale)} / {Math.round(fieldSize / 1_000)}
-							k {es ? "equipos" : "teams"} ·{" "}
-							{es ? "85,8 % del líder #1" : "85.8% of #1 leader"}
+							#{myRank.toLocaleString(locale)} /{" "}
+							{fieldSize.toLocaleString(locale)}{" "}
+							{fieldMode === "all"
+								? es
+									? "equipos"
+									: "teams"
+								: es
+									? "equipos con >0 pts"
+									: "scoring teams"}{" "}
+							· {es ? "85,8 % del líder #1" : "85.8% of #1 leader"}
 						</span>
 					</div>
 				</div>
 
-				<div className="flex flex-col gap-1.5 min-w-[220px]">
-					<div className="flex items-center justify-between gap-3 font-mono text-[11px] text-muted-foreground">
-						<label htmlFor={sliderId}>
-							{es ? "Tamaño estimado del Clásico" : "Est. Classic field size"}
-						</label>
-						<span className="text-foreground font-semibold tabular-nums">
-							{Math.round(fieldSize / 1_000)}k
-						</span>
-					</div>
-					<input
-						id={sliderId}
-						type="range"
-						min={100_000}
-						max={250_000}
-						step={10_000}
-						value={fieldSize}
-						onChange={(e) => setFieldSize(Number(e.target.value))}
-						className="w-full h-8 accent-[var(--sm-orange)] cursor-pointer"
-					/>
+				<div
+					role="tablist"
+					aria-label={es ? "Censo del Clásico" : "Classic field census"}
+					className="flex items-center gap-4 border-b border-border/50"
+				>
+					{(
+						[
+							["all", es ? "Todos (97.926)" : "All (97,926)"],
+							["scoring", es ? "Con puntos (93.683)" : "Scoring (93,683)"],
+						] as const
+					).map(([id, label]) => {
+						const active = fieldMode === id;
+						return (
+							<button
+								key={id}
+								type="button"
+								role="tab"
+								aria-selected={active}
+								onClick={() => setFieldMode(id)}
+								className={`pb-2 min-h-[36px] font-mono text-[11px] font-medium transition-colors cursor-pointer border-b-2 -mb-px ${
+									active
+										? "border-[var(--sm-orange)] text-foreground font-semibold"
+										: "border-transparent text-muted-foreground hover:text-foreground"
+								}`}
+							>
+								{label}
+							</button>
+						);
+					})}
 				</div>
+			</div>
+
+			{/* Official J12 Percentile Cutoffs Strip */}
+			<div className="grid grid-cols-3 sm:grid-cols-6 gap-3 pt-1">
+				{cutoffs.map((c) => (
+					<div
+						key={c.label}
+						className="border-t border-border/50 pt-2 font-mono tabular-nums"
+					>
+						<div className="text-[10px] text-muted-foreground">{c.label}</div>
+						<div className="text-xs font-semibold text-foreground mt-0.5">
+							{c.pts.toLocaleString(locale, { minimumFractionDigits: 1 })}
+						</div>
+					</div>
+				))}
 			</div>
 
 			{/* Unified 0–100% Oracle Track (J1–J7) */}
@@ -95,12 +144,10 @@ export default function LeaderboardPercentileExplorer({
 
 				<div className="relative h-8 flex items-center">
 					<div className="w-full h-1.5 rounded-full bg-muted/60" />
-					{/* Fill to CatBoost */}
 					<div
 						className="absolute left-0 h-1.5 rounded-full bg-[var(--sm-orange)]/75"
 						style={{ width: "64.4%" }}
 					/>
-					{/* Markers */}
 					{oracleMarks.map((m) => (
 						<div
 							key={m.label}
@@ -113,7 +160,6 @@ export default function LeaderboardPercentileExplorer({
 							/>
 						</div>
 					))}
-					{/* 100% oracle tick */}
 					<div className="absolute right-0 top-1 bottom-1 w-0.5 bg-border" />
 				</div>
 
@@ -132,7 +178,7 @@ export default function LeaderboardPercentileExplorer({
 				</div>
 			</div>
 
-			{/* Clean Borderless Standings Table (separating verified J12 vs J1–J7 replay) */}
+			{/* Clean Borderless Standings Table */}
 			<div className="overflow-x-auto pt-2">
 				<table className="w-full text-left border-collapse text-xs">
 					<thead>
@@ -140,9 +186,7 @@ export default function LeaderboardPercentileExplorer({
 							<th className="py-2 pr-4 font-medium">
 								{es ? "Referencia" : "Benchmark"}
 							</th>
-							<th className="py-2 px-3 text-right font-medium">
-								{es ? "J1–J7" : "J1–J7"}
-							</th>
+							<th className="py-2 px-3 text-right font-medium">J1–J7</th>
 							<th className="py-2 px-3 text-right font-medium">
 								{es ? "J1–J12 (oficial)" : "J1–J12 (official)"}
 							</th>
@@ -180,8 +224,7 @@ export default function LeaderboardPercentileExplorer({
 						</tr>
 						<tr>
 							<td className="py-2.5 pr-4 font-sans font-medium text-[var(--sm-orange)]">
-								Direct Staged CatBoost (
-								{es ? "simulación J1–J7" : "J1–J7 replay"})
+								{es ? "CatBoost Directo (IA)" : "Direct CatBoost (AI)"}
 							</td>
 							<td className="py-2.5 px-3 text-right text-[var(--sm-orange)] font-semibold">
 								{(1237.8).toLocaleString(locale, { minimumFractionDigits: 1 })}
@@ -190,18 +233,12 @@ export default function LeaderboardPercentileExplorer({
 								—
 							</td>
 							<td className="py-2.5 pl-3 text-right text-muted-foreground">
-								{es ? "Solo J1–J7" : "J1–J7 only"}
+								{es ? "Solo simulación J1–J7" : "J1–J7 replay only"}
 							</td>
 						</tr>
 					</tbody>
 				</table>
 			</div>
-
-			<figcaption className="font-mono text-[11px] text-muted-foreground leading-relaxed">
-				{es
-					? "CatBoost solo se evaluó en simulación hasta la J7 (donde igualó mi ritmo humano con +2,0 pts); no extrapolamos un puesto oficial en J12 para la IA."
-					: "CatBoost was only evaluated in replay through J7 (where it matched my human pace by +2.0 pts); no official J12 rank is extrapolated for the AI."}
-			</figcaption>
 		</figure>
 	);
 }

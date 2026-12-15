@@ -195,11 +195,36 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 		);
 
 	const dotColor = (tag: ModelRow["tag"]) => {
-		if (tag === "winner") return "bg-[var(--sm-orange)]";
-		if (tag === "human") return "bg-foreground";
-		if (tag === "challenger") return "bg-muted-foreground/75";
-		return "bg-muted-foreground/45";
+		if (tag === "winner") return "text-[var(--sm-orange)]";
+		if (tag === "human") return "text-foreground";
+		if (tag === "challenger") return "text-muted-foreground/80";
+		return "text-muted-foreground/50";
 	};
+
+	const BasketballMark = ({
+		size,
+		className,
+	}: {
+		size: number;
+		className?: string;
+	}) => (
+		<svg
+			width={size}
+			height={size}
+			viewBox="0 0 24 24"
+			fill="none"
+			className={className}
+			aria-hidden="true"
+		>
+			<circle cx="12" cy="12" r="10" fill="currentColor" />
+			<path
+				d="M2.5 12h19M12 2.5v19M5.2 5.2c3.2 2.4 3.2 11.2 0 13.6M18.8 5.2c-3.2 2.4-3.2 11.2 0 13.6"
+				stroke="var(--background)"
+				strokeWidth="1.7"
+				strokeLinecap="round"
+			/>
+		</svg>
+	);
 
 	const paretoPoints = J1_J7_MODELS.filter((m) => m.wealth !== undefined);
 
@@ -284,11 +309,11 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 					<div className="flex flex-wrap items-center justify-between gap-3 mb-4 text-[11px] font-mono text-muted-foreground">
 						<div className="flex flex-wrap items-center gap-4">
 							<span className="inline-flex items-center gap-1.5">
-								<span className="w-2.5 h-2.5 rounded-full bg-[var(--sm-orange)] inline-block" />
+								<BasketballMark size={13} className="text-[var(--sm-orange)]" />
 								{es ? "Mejor IA" : "Best AI"}
 							</span>
 							<span className="inline-flex items-center gap-1.5">
-								<span className="w-2.5 h-2.5 rounded-full bg-foreground inline-block" />
+								<BasketballMark size={13} className="text-foreground" />
 								{es ? "Mi equipo" : "My team"}
 							</span>
 							<span>{es ? "Líder #1: 1.446,6" : "#1 Leader: 1,446.6"}</span>
@@ -344,16 +369,16 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 												aria-hidden="true"
 											/>
 										)}
-										{/* Dot */}
+										{/* Basketball marker */}
 										<div
-											className={`absolute -translate-x-1/2 rounded-full transition-all duration-700 ease-out ${dotColor(row.tag)} ${
-												highlight ? "w-3 h-3 ring-2 ring-background" : "w-2 h-2"
-											}`}
+											className={`absolute -translate-x-1/2 flex items-center justify-center transition-all duration-700 ease-out ${dotColor(row.tag)}`}
 											style={{
 												left: `${revealed ? left : 0}%`,
 												transitionDelay: `${idx * 35}ms`,
 											}}
-										/>
+										>
+											<BasketballMark size={highlight ? 16 : 12} />
+										</div>
 									</div>
 									<div
 										className={`font-mono text-xs tabular-nums sm:text-right ${

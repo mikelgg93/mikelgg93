@@ -20,16 +20,16 @@ import CourtLineupOptimizer from "@/components/supermanager/CourtLineupOptimizer
 import SeasonTrajectoryChart from "@/components/supermanager/SeasonTrajectoryChart";
 import LeaderboardPercentileExplorer from "@/components/supermanager/LeaderboardPercentileExplorer";
 
-Crecí viendo la Liga Endesa, sufriendo cada final apretado del San Pablo Burgos y dándole mil vueltas cada viernes por la noche a mis cambios del **SuperManager ACB**. Si no has jugado nunca, la premisa engancha rápido: tienes un presupuesto ajustado para montar un equipo de diez jugadores, sumas puntos según las actas reales del fin de semana e intentas hacer crecer tu dinero (el famoso **Bróker**) mientras compites contra unos 180.000 mánagers.
+Crecí viendo la Liga Endesa, sufriendo cada final apretado del San Pablo Burgos y dándole mil vueltas cada viernes por la noche a mis cambios del **SuperManager ACB**. Si no has jugado nunca, la premisa engancha rápido: tienes un presupuesto ajustado para montar un equipo de diez jugadores, sumas puntos según las actas reales del fin de semana e intentas hacer crecer tu dinero (el famoso **Bróker**) mientras compites contra **97.926 equipos** inscritos en el Clásico (93.683 con puntuación activa).
 
-Esta temporada 2026–27 mi equipo **EsoEsAntideportiva** marcha en el puesto **#11.145** de la general tras la Jornada 12, cómodamente instalado en el **Top 6 %** del Clásico. Con ese listón encima de la mesa, me picó la curiosidad: *¿puede una IA ganarte (y ganarme) al SuperManager?*
+Esta temporada 2026–27 mi equipo **EsoEsAntideportiva** marcha en el puesto **#11.145** de la general tras la Jornada 12 (**Top 11,4 %**, a solo 14,4 puntos del Top 10 % oficial). Con ese listón encima de la mesa, me picó la curiosidad: *¿puede una IA ganarte (y ganarme) al SuperManager?*
 
 <StatCalloutBand
   items={[
     {
-      value: "Top 6%",
+      value: "Top 11,4%",
       label: "Mi referencia humana (#11.145)",
-      detail: "EsoEsAntideportiva · 2.023,2 pts hasta J12 (~180k equipos)",
+      detail: "EsoEsAntideportiva · 2.023,2 pts hasta J12 (97.926 equipos)",
       accent: true,
     },
     {
@@ -181,6 +181,6 @@ En la gráfica de abajo puedes ver las tres perspectivas juntas y animadas: el r
 
 ## Qué me llevo de todo esto
 
-Construir una IA para el SuperManager ACB confirma algo que se repite en casi todo el machine learning aplicado: el salto gordo rara vez viene de un modelo más exótico, sino de respetar la estructura del problema (ceros DNP, quiebro del +20 %, optimización exacta y cero fugas de precios). Con eso basta para igualar el ritmo de un equipo Top 6 % y capturar casi dos tercios del techo teórico perfecto.
+Construir una IA para el SuperManager ACB confirma algo que se repite en casi todo el machine learning aplicado: el salto gordo rara vez viene de un modelo más exótico, sino de respetar la estructura del problema (ceros DNP, quiebro del +20 %, optimización exacta y cero fugas de precios). Con eso basta para igualar el ritmo de un equipo Top 11 % entre casi cien mil plantillas y capturar casi dos tercios del techo teórico perfecto.
 
 Lo que todavía separa a la máquina del número uno del ranking (esos 11 puntos porcentuales extra hacia el equipo ideal) no está en las actas pasadas, sino en el ruido del viernes por la tarde: partes médicos de última hora, ruedas de prensa de entrenadores y intuir qué base suplente va a jugar 28 minutos antes de que exista un solo dato en la tabla. El siguiente paso es dejar correr este CatBoost mejorado cada semana en un servidor doméstico, sellar con hash sus cambios antes del cierre del sábado y medirme contra él jornada a jornada sin red.
