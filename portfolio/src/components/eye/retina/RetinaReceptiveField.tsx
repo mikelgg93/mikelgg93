@@ -184,7 +184,7 @@ export default function RetinaReceptiveField({
 									cx={response.x}
 									cy="0"
 									r="0.28"
-									fill={pattern === "dark" ? "#0b1a18" : "#f0f7f6"}
+									fill={pattern === "dark" ? "#16181b" : "#f0f7f6"}
 									stroke={pattern === "dark" ? "#9cb8b3" : "#ffffff"}
 									strokeWidth="0.03"
 								/>
@@ -248,7 +248,7 @@ export default function RetinaReceptiveField({
 								y={PROFILE_ZERO_Y - 5}
 								width={(0.56 / 4) * PROFILE_W}
 								height="10"
-								fill={pattern === "dark" ? "#0b1a18" : "#f0f7f6"}
+								fill={pattern === "dark" ? "#16181b" : "#f0f7f6"}
 								fillOpacity={pattern === "dark" ? "0.75" : "0.55"}
 								stroke={pattern === "dark" ? "#9cb8b3" : "none"}
 								strokeWidth="0.8"

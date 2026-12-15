@@ -81,7 +81,7 @@ export default function RetinaSampling({
 		}
 		ctx.save();
 		ctx.scale(dpr, dpr);
-		ctx.fillStyle = "#061e20";
+		ctx.fillStyle = "#141619";
 		ctx.fillRect(0, 0, width, height);
 
 		const panelW = 256;
@@ -129,7 +129,7 @@ export default function RetinaSampling({
 		ctx.beginPath();
 		ctx.rect(leftX, panelY, panelW, panelH);
 		ctx.clip();
-		ctx.fillStyle = "#041416";
+		ctx.fillStyle = "#101214";
 		ctx.fillRect(leftX, panelY, panelW, panelH);
 		const sqRows = Math.ceil(panelH / step);
 		for (let r = 0; r < sqRows; r++) {
@@ -159,7 +159,7 @@ export default function RetinaSampling({
 		ctx.beginPath();
 		ctx.rect(rightX, panelY, panelW, panelH);
 		ctx.clip();
-		ctx.fillStyle = "#041416";
+		ctx.fillStyle = "#101214";
 		ctx.fillRect(rightX, panelY, panelW, panelH);
 		const hexDx = step / Math.sqrt(Math.sqrt(3) / 2);
 		const hexDy = hexDx * (Math.sqrt(3) / 2);

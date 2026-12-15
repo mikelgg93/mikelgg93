@@ -22,7 +22,7 @@
 .lens-demo .lens-scene {
 	position: relative;
 	height: 420px;
-	background: radial-gradient(ellipse at center, #123e3d 0%, #061e20 72%);
+	background: radial-gradient(ellipse at center, #1e2126 0%, #141619 72%);
 	cursor: grab;
 }
 .lens-demo .lens-orientation {
@@ -31,8 +31,8 @@
 	bottom: 10px;
 	padding: 4px 8px;
 	border-radius: 6px;
-	background: #061e20e6;
-	color: #dce9e7;
+	background: #141619e6;
+	color: #e2e4e8;
 	font-size: 12px;
 	pointer-events: none;
 }
@@ -46,8 +46,8 @@
 	justify-content: center;
 	gap: 8px 20px;
 	padding: 12px 16px;
-	background: #061e20;
-	color: #dce9e7;
+	background: #141619;
+	color: #e2e4e8;
 	font-size: 12px;
 }
 .lens-demo .lens-key::before {
@@ -185,7 +185,7 @@
 	display: block;
 	width: 100%;
 	height: auto;
-	background: #061e20;
+	background: #141619;
 }
 @media (max-width: 767px) {
 	.lens-demo .lens-scene {
@@ -228,7 +228,7 @@
 .lens-demo .lens-motion-pause { pointer-events: auto; padding: .25rem 0; background: transparent; border: 0; text-decoration: underline; text-underline-offset: 3px; }
 .lens-demo .lens-map-divider { position: absolute; top: 0; bottom: 0; width: 44px; padding: 0; transform: translateX(-50%); border: 0; border-radius: 0; background: transparent; cursor: ew-resize; touch-action: none; }
 .lens-demo .lens-map-divider::before { content: ''; position: absolute; top: 5.5rem; bottom: 4rem; left: 50%; width: 1px; background: #90aaa880; pointer-events: none; }
-.lens-demo .lens-map-divider > span { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); background: #092a2a; border: 1px solid #90aaa8; width: 28px; height: 28px; display: grid; place-items: center; color: #dce9e7; font-size: 15px; }
+.lens-demo .lens-map-divider > span { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); background: #15171a; border: 1px solid #525866; width: 28px; height: 28px; display: grid; place-items: center; color: #e2e4e8; font-size: 15px; }
 .lens-demo .lens-map-divider:focus-visible { outline: 1px solid var(--primary); outline-offset: -2px; }
 .lens-animation-note { padding: 0 1rem 1rem; }
 @media (prefers-reduced-motion: reduce) { .lens-demo .lens-motion-pause { display: none; } }
@@ -236,7 +236,7 @@
 
 .lens-demo .lens-motion-pause[aria-pressed] { background: transparent; color: #dce9e7; border: 0; border-radius: 0; }
 
-.lens-animation-footer { display: flex; justify-content: flex-end; padding: 0 1rem; background: #061e20; }
+.lens-animation-footer { display: flex; justify-content: flex-end; padding: 0 1rem; background: #141619; }
 .lens-comparison-labels { position: absolute; inset: .75rem 1rem auto; display: flex; justify-content: space-between; pointer-events: none; font-size: .7rem; color: #b1c5c3; }
 .lens-surface-comparison .lens-map-divider::before { top: 2rem; bottom: 1rem; }
 .lens-demo .lens-map-divider:focus-visible { outline: none; }

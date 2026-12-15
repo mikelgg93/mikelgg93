@@ -28,7 +28,7 @@ export function createLensScene(
 	container.appendChild(renderer.domElement);
 	const scene = new THREE.Scene();
 	// Transmission samples the WebGL background, not the CSS behind the canvas.
-	const background = new THREE.Color(0x092a2a);
+	const background = new THREE.Color(0x15171a);
 	scene.background = background;
 	scene.environmentIntensity = 0.45;
 	// Original procedural studio reflections; no photographic environment assets.
@@ -122,7 +122,7 @@ export function createLensScene(
 		scene.userData.theme = dark ? "dark" : "light";
 		background.set(
 			dark
-				? "#092a2a"
+				? "#15171a"
 				: getComputedStyle(root).getPropertyValue("--background").trim(),
 		);
 		invalidate();
