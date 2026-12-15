@@ -1,0 +1,183 @@
+---
+title: "¿Puede una IA ganarme en el SuperManager ACB?"
+published: false
+description: "Construí un sistema sin fugas de futuro y un optimizador lineal entero exacto para retar a mi propio equipo Top 6% del SuperManager ACB."
+date: 2026-12-16
+author: "Miguel García"
+image: "/images/blog/supermanager-banner.webp"
+imageAlt: "Un entrenador robot con traje levantando un trofeo de baloncesto dorado en el centro de una pista iluminada"
+tags: ["ai", "machine learning", "basketball", "acb", "optimization", "data science"]
+lang: "es"
+---
+
+import StatCalloutBand from "@/components/supermanager/StatCalloutBand.astro";
+import ScoringKinkDiagram from "@/components/supermanager/ScoringKinkDiagram.astro";
+import FeatureImpactChart from "@/components/supermanager/FeatureImpactChart.astro";
+import PipelineCourtDiagram from "@/components/supermanager/PipelineCourtDiagram";
+import ModelArenaChart from "@/components/supermanager/ModelArenaChart";
+import CourtLineupOptimizer from "@/components/supermanager/CourtLineupOptimizer";
+import SeasonTrajectoryChart from "@/components/supermanager/SeasonTrajectoryChart";
+import LeaderboardPercentileExplorer from "@/components/supermanager/LeaderboardPercentileExplorer";
+
+Crecí viendo la Liga Endesa, sufriendo cada final apretado del San Pablo Burgos y dándole mil vueltas cada viernes por la noche a mis cambios del **SuperManager ACB**. Si no has jugado nunca, la premisa engancha rápido: tienes un presupuesto ajustado para montar un equipo de diez jugadores, sumas puntos según las actas reales del fin de semana e intentas hacer crecer tu dinero (el famoso **Bróker**) mientras compites contra unos 180.000 mánagers.
+
+Esta temporada 2026–27 mi equipo **EsoEsAntideportiva** marcha en el puesto **#11.145** de la general tras la Jornada 12, cómodamente instalado en el **Top 6 %** del Clásico. Con ese listón encima de la mesa, me picó la curiosidad: *¿sería capaz de construir una IA que juegue al SuperManager mejor que yo?*
+
+<StatCalloutBand
+  items={[
+    {
+      value: "Top 6%",
+      label: "Mi referencia humana (#11.145)",
+      detail: "EsoEsAntideportiva · 2.023,2 pts hasta J12 (~180k equipos)",
+      accent: true,
+    },
+    {
+      value: "64,4%",
+      label: "Del equipo ideal (oráculo)",
+      detail: "CatBoost Directo en J1–J7 (1.237,8 vs 1.921,6 pts ideales)",
+    },
+    {
+      value: "+40,0 pts",
+      label: "Prueba real congelada J8 vs. mantener",
+      detail: "Modelo anterior context-v3 · sellado con hash antes del cierre",
+    },
+  ]}
+  caption="Tres formas honestas de mirar el marcador: mi puesto real tras J12, cuánto se acerca la IA al equipo ideal en J1–J7 y una prueba congelada en vivo en la J8."
+/>
+
+La respuesta corta es que **sí, una IA puede jugar de tú a tú contra un buen mánager humano**, pero solo cuando dejas de pedirle consejos a un chatbot. Un LLM genérico juega fatal al SuperManager porque no tiene los precios vivos del mercado, no sabe quién se pegó 35 minutos el jueves en Euroliga y se salta las restricciones de plantilla a la primera de cambio.
+
+Lo que funciona de verdad es partir el problema en dos piezas muy claras. Primero, un modelo estadístico estima cuántos puntos realistas hará cada jugador este fin de semana (empezando por si siquiera va a saltar a pista). Segundo, un optimizador matemático recibe esas previsiones y elige en menos de un segundo la mejor plantilla legal de diez jugadores.
+
+## Por qué el baloncesto fantasy engaña a los modelos simples
+
+En la ACB todo gira alrededor de la **valoración (PIR)**, un número que condensa el acta entera: suma puntos, rebotes, asistencias, robos, tapones y faltas recibidas, y resta tiros fallados, pérdidas y faltas cometidas. Hasta ahí parece una regresión estándar, pero el SuperManager mete dos giros que rompen cualquier modelo ingenuo.
+
+El primero es el **pico de ceros**: si un jugador está lesionado o el entrenador no le saca ni un segundo, su puntuación es exactamente cero. El segundo es un **bonus asimétrico del +20 % por victoria**: si el equipo gana *y* el jugador acaba en valoración positiva, su nota se multiplica por 1,2; pero si termina en negativo, ganar no multiplica el castigo.
+
+$$
+\text{Puntos}_{i,t} =
+\begin{cases}
+0 & \text{si el jugador } i \text{ no juega (DNP)} \\
+V_{i,t} + 0{,}2 \cdot \max(V_{i,t}, 0) \cdot \mathbb{1}[\text{victoria}_{i,t}] & \text{en caso contrario}
+\end{cases}
+$$
+
+<ScoringKinkDiagram lang="es" />
+
+Y puntuar es solo la mitad del puzle. Con las reglas actuales del Clásico de diez jugadores tienes que cuadrar exactamente **2 Bases, 4 Aleros y 4 Pívots**, mantener al menos **4 cupos nacionales**, no pasarte de **2 extracomunitarios**, hacer como máximo **4 cambios por jornada** y vivir dentro de un presupuesto que cambia cada lunes.
+
+Ese presupuesto depende del **Bróker**. Cada jugador tiene una valoración de mantenimiento: si la supera, su precio puede subir hasta un +15 %; si se queda corto, cae hasta un -15 %. Cada semana caminas sobre la misma cuerda floja: fichar puntos para este domingo o comprar barato para tener más dinero dentro de un mes. En jerga de ciencia de datos, esto es predicción probabilística tabular acoplada a un **Programa Lineal Entero (ILP)**.
+
+<PipelineCourtDiagram client:visible lang="es" />
+
+## De dónde salen los datos y las tres trampas que casi arruinan el proyecto
+
+Antes de entrenar un solo árbol necesitaba una base de datos histórica completamente limpia y, sobre todo, **sin fugas del futuro**. Monté una ingesta reproducible en SQLite que cruza tres fuentes abiertas a lo largo de diez temporadas completas (de 2016–17 a 2025–26) más la campaña actual 2026–27: las actas oficiales de `acb.com` (renderizadas en servidor con minutos, estadísticas completas y fecha exacta de salto inicial), el histórico de precios, posiciones y cupos del SuperManager ACB, y casi mil ochocientas actas europeas de Euroliga, EuroCup y BCL para saber quién llega fundido tras jugar entre semana.
+
+<StatCalloutBand
+  items={[
+    { value: "3.175", label: "Partidos oficiales ACB", detail: "75.317 registros de actas" },
+    { value: "87.749", label: "Filas jugador-partido", detail: "Marcas estrictas pre-cierre" },
+    { value: "1.747", label: "Actas europeas", detail: "Euroliga, EuroCup y BCL" },
+    { value: "87", label: "Variables causales base", detail: "Hasta 108 en challengers" },
+  ]}
+  caption="Cada fila se reconstruye exactamente al cierre del sábado usando solo partidos, precios y rotaciones terminados antes del salto inicial."
+/>
+
+Cruzar la liga doméstica con Europa permite medir cosas que cualquier mánager mira de reojo: cuántos minutos lleva encima un jugador en los últimos 3, 7 y 14 días, cuántos días ha descansado, cómo reparte minutos su entrenador en los últimos veinte partidos, la fuerza del rival según Elo y cuántos minutos quedan libres cuando se lesiona un compañero de puesto.
+
+Pero lo más útil de ensuciarse las manos con los datos fue descubrir tres trampas silenciosas. La primera: en los ficheros históricos, `playerPrice` guarda el precio *posterior* a la jornada, así que usarlo para fichar cuela el resultado del domingo en el presupuesto del sábado. La segunda: un precio de 0 no es ninguna ganga, simplemente es un dato ausente. Y la tercera: el campo oficial `bonusVictory` ya trae el +20 % incluido; si lo sumas otra vez, inflas un 20 % extra a cada ganador. Además, el pipeline nunca confunde "falta un acta europea" con "fatiga cero": lo desconocido se trata explícitamente como desconocido.
+
+## Qué modelos probé, cómo se entrena y por qué ganó CatBoost por etapas
+
+No di con la tecla a la primera. Puse a competir distintas familias sobre las siete primeras jornadas de 2026–27 con exactamente el mismo presupuesto y las mismas reglas, y el orden final dejó lecciones muy claras.
+
+| Familia / Modelo | Qué hace en esencia | Puntos J1–J7 | Por qué ganó o perdió |
+| --- | --- | ---: | --- |
+| **Control por precio** | Ordena por precio de mercado excluyendo bajas | 899,6 | El mercado reacciona tarde a lesiones y rotaciones |
+| **Forma reciente (Recent-5)** | Media de los últimos 5 partidos | 993,4 | Persigue rachas ya pasadas; gana dinero pero pierde puntos |
+| **Ridge / ExtraTrees / LightGBM / XGBoost** | Regresión directa de puntuación en un solo paso | ~7,496 RMSE | Error casi idéntico entre sí, pero mezclan ceros DNP con el quiebro del +20 % |
+| **CatBoost YetiRank + isotónica** | Aprende a ordenar jugadores cada jornada y calibra a puntos | 1.103,4 | Ordenar bien arriba no garantiza precisión exacta en euros por punto |
+| **ILP a 3 jornadas** | Planifica fichajes con horizonte de 3 semanas | 1.164,4 | El ruido a 3 semanas vista destruye el valor del plan |
+| **Direct Staged CatBoost (elegido)** | 4 submodelos encadenados + ILP exacto a 1 jornada | **1.237,8** | Separa jugar, minutos, valoración bruta y bonus positivo sin sobreajustar |
+
+Para entrenar sin hacerse trampas al solitario usé **validación cronológica en ventana expansiva**: cuando el modelo predice la jornada $t$, solo ha visto partidos cerrados antes del salto inicial de $t$, con validación fuera de muestra sobre dos temporadas enteras (2024–25 y 2025–26, corte fijo en julio de 2026) y ventanas de calibración separadas.
+
+Elegí **CatBoost** con una configuración deliberadamente conservadora (200 árboles, profundidad 5, tasa de aprendizaje 0,04 y regularización fuerte L2 = 20) por dos razones prácticas. Maneja de forma nativa las variables categóricas del baloncesto (equipo, rival, entrenador, posición) sin disparar la dimensionalidad, y sus árboles simétricos aguantan mucho mejor el ruido de un partido aislado de 40 de valoración que modelos más agresivos.
+
+### Dividir el problema en cuatro etapas
+
+Lo que de verdad marcó la diferencia frente a LightGBM, XGBoost o un ranker puro no fue cambiar de librería, sino respetar la física del juego dividiendo la predicción en **cuatro submodelos CatBoost encadenados**:
+
+$$
+\mathbb{E}[\text{Puntos}_i] = \widehat{P}(\text{jugar}_i) \cdot \Big(\widehat{\mathbb{E}}[V_i \mid \text{juega}] + 0{,}2 \cdot \widehat{P}(\text{victoria}_i) \cdot \widehat{\mathbb{E}}[V_i^+ \mid \text{juega}]\Big)
+$$
+
+Primero, un clasificador calcula la probabilidad de jugar para evitar fichar lesionados o descartes. Después, un regresor estima los minutos condicionales con un tope máximo de 200 minutos por equipo. Por último, dos regresores predicen la valoración bruta $V_i$ y su parte positiva $V_i^+ = \max(V_i, 0)$, combinadas con la probabilidad de victoria que saca el modelo Elo con factor cancha. *(Al tratar $V_i^+$ y la victoria como independientes se infraestima ligeramente el +20 % porque un jugador suele valorar más cuando su equipo gana, pero el sesgo es pequeño y conservador.)*
+
+<FeatureImpactChart lang="es" />
+
+Con las previsiones sobre la mesa, un **ILP exacto a una jornada** elige la mejor combinación legal entre los 272 jugadores activos:
+
+$$
+\max_{x \in \{0,1\}^{272}} \sum_{i=1}^{272} \widehat{\text{Puntos}}_i \, x_i
+\quad \text{s.a.} \quad
+\begin{cases}
+\sum_i p_i x_i \le C_{t-1} + \sum_{i \in S_{t-1}} p_i \\
+\text{posiciones} = (2, 4, 4),\; \text{cupos} \ge 4,\; \text{extras} \le 2 \\
+\sum_{i \notin S_{t-1}} x_i \le 4
+\end{cases}
+$$
+
+El solver **PuLP / CBC** resuelve esta mochila binaria hasta el óptimo exacto en menos de un segundo, con **pérdida por optimización de 0,0** en todas las jornadas. Eso deja el diagnóstico cristalino: si el equipo falla una semana, la culpa es siempre de la predicción, nunca de haberse dejado una combinación mejor en el tintero.
+
+<ModelArenaChart client:visible lang="es" />
+
+## La paradoja del Bróker y el equipo de la IA jornada a jornada
+
+Reproducir la fórmula oficial del Bróker con un margen de un solo euro en 53.910 de 53.911 pares históricos destapó una paradoja que cualquier jugador veterano reconocerá al instante: el dinero fácil suele engañar.
+
+<StatCalloutBand
+  items={[
+    {
+      value: "9,16 M€",
+      label: "Riqueza final en J7 de Recent-5",
+      detail: "El equipo más rico de toda la comparativa",
+    },
+    {
+      value: "−244,4 pts",
+      label: "Por detrás de CatBoost en puntos",
+      detail: "993,4 pts vs 1.237,8 pts · perseguir subidas de precio costó puntos reales",
+      accent: true,
+    },
+  ]}
+/>
+
+El modelo ingenuo de rachas recientes (*Recent-5*) construyó el equipo más rico del experimento, pero terminó penúltimo en puntos. En cambio, CatBoost directo se centró en maximizar puntos esperados, cerró con 8,59 M€ y superó a todas las demás estrategias.
+
+En la pizarra de abajo puedes recorrer **el equipo de la IA jornada a jornada (J1–J8)**, pulsar **Animar J1→J8** para ver cómo rota los cuatro cambios semanales y comprobar en cada jornada a cuántos puntos se queda del **equipo ideal (oráculo perfecto)** de ese fin de semana.
+
+<CourtLineupOptimizer client:visible lang="es" />
+
+## El marcador real y cuánto falta hasta el equipo ideal
+
+Para no engañarme con una sola foto favorable, sometí el sistema a tres pruebas distintas.
+
+En la **simulación de desarrollo J1–J7**, CatBoost directo sumó **1.237,8 puntos**, un **64,4 % del equipo ideal perfecto** (1.921,6 puntos, el techo teórico eligiendo la plantilla con el periódico del lunes). Eso le bastó para superar por 2,0 puntos a mi equipo real EsoEsAntideportiva (1.235,8; 64,3 % del ideal), aunque todavía lejos del líder #1 SHORTS INFINITS (1.446,6; 75,3 %). Como esa ventana se inspeccionó varias veces durante el desarrollo, hice una comprobación incómoda: arrancar CatBoost desde la misma plantilla inicial que el control estadístico (1.140,2) redujo su ventaja de +97,6 a +22,8 puntos. El equipo de partida pesa muchísimo.
+
+La segunda prueba fue el fuego real: **una jornada congelada en vivo (J8, 12 de noviembre de 2026)**. Antes del cierre del sábado sellé con hash el paquete del modelo activo entonces (*context-v3*). Hizo cuatro cambios, sumó **129,8 puntos** (+40,0 frente a quedarse quieto con 89,8, y 10,2 por detrás de mis 140,0 reales) y, lo más valioso de todo, destapó un fallo de producción que en retrospectiva era obvio. Para forzar que los minutos de un equipo sumaran 200 (cinco jugadores por cuarenta minutos), el posprocesador escalaba al alza a los sanos cuando faltaban varios lesionados. El resultado fue cómico: proyectó 37,4 minutos a Justin Robinson (jugó 15,1) y 38,0 a Andrés Feliz (jugó 24,0). La corrección fue inmediata: tope máximo de 200 minutos por equipo y prohibido inflar al alza. *(Pausé las pruebas en vivo entre J9 y J12 mientras reconstruía los cuatro submodelos de CatBoost y corregía ese normalizador.)*
+
+La tercera prueba fue la **validación pura fuera de muestra** sobre las temporadas 2024–25 y 2025–26 completas, incluyendo ceros DNP. Ahí el modelo de 87 variables mejoró a la referencia estadística tanto en error medio (MAE de 5,903 a 5,866 puntos por jugador) como en puntuación probabilística (CRPS de 4,186 a 4,168), clavando además la calibración del intervalo del 80 % en un 79,8 % real.
+
+En la gráfica de abajo puedes ver las tres perspectivas juntas y animadas: el ritmo acumulado frente al equipo ideal y los percentiles del Clásico, la **brecha exacta por jornada contra el equipo ideal**, y la evolución en percentiles.
+
+<SeasonTrajectoryChart client:visible lang="es" />
+
+<LeaderboardPercentileExplorer client:visible lang="es" />
+
+## Qué me llevo de todo esto
+
+Construir una IA para el SuperManager ACB confirma algo que se repite en casi todo el machine learning aplicado: el salto gordo rara vez viene de un modelo más exótico, sino de respetar la estructura del problema (ceros DNP, quiebro del +20 %, optimización exacta y cero fugas de precios). Con eso basta para igualar el ritmo de un equipo Top 6 % y capturar casi dos tercios del techo teórico perfecto.
+
+Lo que todavía separa a la máquina del número uno del ranking (esos 11 puntos porcentuales extra hacia el equipo ideal) no está en las actas pasadas, sino en el ruido del viernes por la tarde: partes médicos de última hora, ruedas de prensa de entrenadores y intuir qué base suplente va a jugar 28 minutos antes de que exista un solo dato en la tabla. El siguiente paso es dejar correr este CatBoost mejorado cada semana en un servidor doméstico, sellar con hash sus cambios antes del cierre del sábado y medirme contra él jornada a jornada sin red.

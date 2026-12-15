@@ -1,0 +1,111 @@
+---
+interface Props {
+	lang?: "en" | "es";
+}
+
+const es = (Astro.props.lang ?? "en") === "es";
+---
+
+<figure class="not-prose my-9 border-y border-border/60 py-6">
+	<div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+		<span class="font-sans text-sm font-medium text-foreground">
+			{es
+				? "Por qué no basta una sola regresión: el quiebro asimétrico de puntuación"
+				: "Why a single regression fails: the asymmetric scoring kink"}
+		</span>
+		<span class="font-mono text-[11px] text-muted-foreground">
+			{es ? "Valoración bruta V → Puntos SuperManager" : "Raw valoración V → SuperManager pts"}
+		</span>
+	</div>
+
+	<svg
+		viewBox="0 0 640 215"
+		class="w-full h-auto block"
+		role="img"
+		aria-label={es
+			? "Gráfico de la función de puntuación del SuperManager con masa en cero por DNP y pendiente 1,2x solo en valoraciones positivas con victoria"
+			: "SuperManager piecewise scoring function showing DNP zero mass and 1.2x win bonus slope only for positive valoración"}
+	>
+		<!-- Subtle gridlines -->
+		<line x1="64" y1="150" x2="600" y2="150" stroke="var(--border)" stroke-width="1" />
+		<line x1="205" y1="24" x2="205" y2="182" stroke="var(--border)" stroke-width="1" />
+
+		<!-- Loss curve (1.0x across full range) -->
+		<line
+			x1="92"
+			y1="178"
+			x2="560"
+			y2="58"
+			stroke="var(--muted-foreground)"
+			stroke-width="1.75"
+			stroke-dasharray="5 4"
+			opacity="0.7"
+		/>
+
+		<!-- Win curve: 1.0x for V <= 0, 1.2x kink for V > 0 -->
+		<path
+			d="M 92 178 L 205 150 L 560 32"
+			fill="none"
+			stroke="var(--sm-orange)"
+			stroke-width="2.5"
+			stroke-linejoin="round"
+		/>
+
+		<!-- Shaded +20% bonus wedge -->
+		<polygon
+			points="205,150 560,32 560,58"
+			fill="var(--sm-orange)"
+			opacity="0.14"
+		/>
+
+		<!-- DNP point mass spike at V = 0 -->
+		<circle cx="205" cy="150" r="6" fill="var(--background)" stroke="var(--foreground)" stroke-width="2.2" />
+		<circle cx="205" cy="150" r="2.2" fill="var(--foreground)" />
+
+		<!-- Labels -->
+		<text x="64" y="198" fill="var(--muted-foreground)" font-size="11" font-family="var(--font-mono)">
+			V = −10
+		</text>
+		<text x="195" y="198" fill="var(--foreground)" font-size="11" font-family="var(--font-mono)" font-weight="600">
+			0
+		</text>
+		<text x="382" y="198" fill="var(--muted-foreground)" font-size="11" font-family="var(--font-mono)">
+			V = +15
+		</text>
+		<text x="536" y="198" fill="var(--muted-foreground)" font-size="11" font-family="var(--font-mono)">
+			V = +30
+		</text>
+
+		<!-- DNP callout -->
+		<line x1="205" y1="142" x2="205" y2="104" stroke="var(--foreground)" stroke-width="1" stroke-dasharray="2 2" opacity="0.55" />
+		<text x="213" y="114" fill="var(--foreground)" font-size="11.5" font-family="var(--font-sans)" font-weight="500">
+			{es ? "Masa en 0 (DNP / no juega)" : "Zero-mass spike (DNP / sits out)"}
+		</text>
+		<text x="213" y="129" fill="var(--muted-foreground)" font-size="10.5" font-family="var(--font-mono)">
+			{es ? "Modelado por cabeza P(jugar)" : "Modelled by P(play) head"}
+		</text>
+
+		<!-- Negative region label -->
+		<text x="86" y="138" fill="var(--muted-foreground)" font-size="10.5" font-family="var(--font-mono)">
+			{es ? "V ≤ 0: sin bonus" : "V ≤ 0: no win bonus"}
+		</text>
+		<text x="86" y="152" fill="var(--muted-foreground)" font-size="10.5" font-family="var(--font-mono)">
+			1.0× V
+		</text>
+
+		<!-- Win +20% label -->
+		<text x="415" y="34" fill="var(--sm-orange)" font-size="11.5" font-family="var(--font-sans)" font-weight="600">
+			{es ? "Victoria: 1,2× V (solo si V > 0)" : "Team win: 1.2× V (only if V > 0)"}
+		</text>
+		<!-- Loss label -->
+		<text x="448" y="88" fill="var(--muted-foreground)" font-size="11" font-family="var(--font-sans)">
+			{es ? "Derrota: 1,0× V" : "Team loss: 1.0× V"}
+		</text>
+	</svg>
+
+	<figcaption class="mt-3 font-mono text-[11px] text-muted-foreground leading-relaxed">
+		{es
+			? "El +20 % por victoria nunca se aplica a valoraciones negativas. Separar la probabilidad de jugar P(jugar) y la valoración positiva V⁺ evita regalar bonus fantasma a jugadores en negativo o lesionados."
+			: "The +20% win bonus never amplifies negative scores. Splitting P(play) and positive-only valoración V⁺ prevents the model from awarding phantom bonuses to negative or benched players."}
+	</figcaption>
+</figure>

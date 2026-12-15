@@ -1,0 +1,183 @@
+---
+title: "Can an AI Beat Me at SuperManager ACB?"
+published: false
+description: "I built a leakage-free forecasting pipeline and an exact integer linear optimizer to challenge my own Top 6% SuperManager ACB fantasy basketball team."
+date: 2026-12-16
+author: "Miguel García"
+image: "/images/blog/supermanager-banner.webp"
+imageAlt: "An AI coach in a suit raising a golden basketball trophy at center court under arena spotlights"
+tags: ["ai", "machine learning", "basketball", "acb", "optimization", "data science"]
+lang: "en"
+---
+
+import StatCalloutBand from "@/components/supermanager/StatCalloutBand.astro";
+import ScoringKinkDiagram from "@/components/supermanager/ScoringKinkDiagram.astro";
+import FeatureImpactChart from "@/components/supermanager/FeatureImpactChart.astro";
+import PipelineCourtDiagram from "@/components/supermanager/PipelineCourtDiagram";
+import ModelArenaChart from "@/components/supermanager/ModelArenaChart";
+import CourtLineupOptimizer from "@/components/supermanager/CourtLineupOptimizer";
+import SeasonTrajectoryChart from "@/components/supermanager/SeasonTrajectoryChart";
+import LeaderboardPercentileExplorer from "@/components/supermanager/LeaderboardPercentileExplorer";
+
+I grew up watching Spain's Liga Endesa, stressing over every San Pablo Burgos fourth quarter, and overthinking my Friday-night transfers in **SuperManager ACB**. If you have never played it, the hook is simple: you manage a ten-player roster on a tight salary cap, score points straight from real weekend box scores, and try to grow your budget (**Bróker**) against roughly 180,000 other managers.
+
+This 2026–27 season, my team **EsoEsAntideportiva** sits at **#11,145** overall through Round 12, comfortably inside the **Top 6%** of the Classic leaderboard. That gave me a concrete benchmark and a weekend obsession: *can I build an AI that plays SuperManager better than I do?*
+
+<StatCalloutBand
+  items={[
+    {
+      value: "Top 6%",
+      label: "My human benchmark (#11,145)",
+      detail: "EsoEsAntideportiva · 2,023.2 pts through J12 (~180k teams)",
+      accent: true,
+    },
+    {
+      value: "64.4%",
+      label: "Of the ideal round team (oracle)",
+      detail: "Direct CatBoost in J1–J7 (1,237.8 vs 1,921.6 ideal pts)",
+    },
+    {
+      value: "+40.0 pts",
+      label: "Frozen J8 live trial vs. holding",
+      detail: "Earlier context-v3 model · hash-sealed before lock",
+    },
+  ]}
+  caption="Three honest lenses on the scoreboard: my official J12 rank, how close the AI gets to the ideal team in J1–J7, and one hash-frozen live trial in J8."
+/>
+
+The short answer is **yes, an AI can match a strong human manager**, provided you stop treating the game like a chatbot prompt. A generic LLM plays terrible SuperManager because it does not know live market prices, misses who just logged 35 minutes in EuroLeague on Thursday night, and routinely hallucinates illegal rosters.
+
+What actually works is splitting the job into two clean pieces. First, a statistical model estimates realistic weekend points for every player, starting with whether they will step onto the court at all. Second, an exact mathematical optimizer takes those forecasts and picks the best legal ten-player squad in under a second.
+
+## Why fantasy basketball breaks naive regressions
+
+Everything in ACB starts with **valoración (PIR)**, a single box-score index adding points, rebounds, assists, steals, blocks, and fouls drawn while subtracting missed shots, turnovers, and fouls committed. On paper that looks like a standard regression target, until SuperManager adds two nonlinear kinks.
+
+First comes **zero inflation**: an injured player or a healthy scratch scores exactly zero, piling up a huge spike at 0. Second comes an **asymmetric +20% victory bonus**: if a player's team wins *and* their raw PIR is positive, their score is multiplied by 1.2; if they finish negative, winning does not amplify the penalty.
+
+$$
+\text{Points}_{i,t} =
+\begin{cases}
+0 & \text{if player } i \text{ does not play (DNP)} \\
+V_{i,t} + 0.2 \cdot \max(V_{i,t}, 0) \cdot \mathbb{1}[\text{win}_{i,t}] & \text{otherwise}
+\end{cases}
+$$
+
+<ScoringKinkDiagram lang="en" />
+
+Scoring is only half the puzzle. Under the current ten-player Classic rules, every roster must carry exactly **2 Guards, 4 Wings, and 4 Bigs**, keep at least **4 domestic cupos**, use at most **2 non-EU extras**, make no more than **4 transfers per round**, and stay inside a budget that shifts every Monday.
+
+That budget is driven by **Bróker**. Every player has a maintenance threshold: beat it and their price can climb up to +15%; miss it and it drops up to -15%. Every week you are balancing Sunday's points against next month's buying power. In data-science terms, it is tabular probabilistic forecasting coupled to an **Integer Linear Program (ILP)**.
+
+<PipelineCourtDiagram client:visible lang="en" />
+
+## Where the data comes from and three traps that nearly ruined everything
+
+Before training a single tree, I needed a chronological database with **zero future leakage**. I built a reproducible SQLite ingestion pipeline joining three public sources across ten full seasons (2016–17 through 2025–26) plus the live 2026–27 campaign: official server-rendered match sheets from `acb.com`, weekly SuperManager market prices, positions, and cupo/extra flags, and 1,747 European box scores from EuroLeague, EuroCup, and BCL to track mid-week fatigue.
+
+<StatCalloutBand
+  items={[
+    { value: "3,175", label: "Official ACB games", detail: "75,317 box-score records" },
+    { value: "87,749", label: "Player-game rows", detail: "Strict pre-lock timestamps" },
+    { value: "1,747", label: "European box scores", detail: "EuroLeague, EuroCup & BCL" },
+    { value: "87", label: "Causal baseline features", detail: "Up to 108 in challengers" },
+  ]}
+  caption="Every feature is reconstructed strictly at Saturday lock using only games, prices, and coach rotations completed before tip-off."
+/>
+
+Joining domestic ACB sheets with European games lets the model measure what attentive managers watch every week: combined minutes over the past 3, 7, and 14 days, rest days, a coach's 20-game rotation habits, opponent Elo strength, and vacant minutes whenever a teammate at the same position sits out.
+
+Cleaning that raw data surfaced three silent traps. First, the historical `playerPrice` column stores the *post-round* price, so buying with it leaks Sunday's result into Saturday's wallet. Second, a price of 0 means missing data, never a free bargain. Third, the official `bonusVictory` field already includes the +20% multiplier; adding it a second time inflates every winner by another 20%. The pipeline also keeps unknown states distinct from healthy ones: a missing European box score is never silently treated as zero fatigue.
+
+## Which models I tested, how training works, and why staged CatBoost won
+
+I did not land on the winning model on the first try. I ran several model families head-to-head across the opening seven rounds of 2026–27 under identical rules and budgets, and the gap between them was instructive.
+
+| Model family | What it does | J1–J7 pts | Why it won or lost |
+| --- | --- | ---: | --- |
+| **Price-only control** | Ranks by market price excluding confirmed outs | 899.6 | Market prices lag injuries and sudden rotation shifts |
+| **Recent-5 form** | Rolling 5-game average | 993.4 | Chases yesterday's streaks; builds cash while bleeding points |
+| **Ridge / ExtraTrees / LightGBM / XGBoost** | Single-stage direct regression | ~7.496 RMSE | Nearly identical global error, but blurs DNP zeros with the +20% kink |
+| **CatBoost YetiRank + isotonic** | Weekly listwise ranking calibrated to points | 1,103.4 | Good top-end ordering still lacks exact points-per-euro calibration |
+| **3-Round rolling ILP** | Plans transfers across a 3-week horizon | 1,164.4 | Three-week forecast noise outweighs multi-round planning |
+| **Direct Staged CatBoost (selected)** | 4 chained CatBoost heads + exact 1-round ILP | **1,237.8** | Separates playing, minutes, raw PIR, and positive bonus without overfitting |
+
+Every model is trained with **chronological expanding-window validation**: when predicting round $t$, it sees only games finished before round $t$'s lock, evaluated out-of-sample on two full unseen seasons (2024–25 and 2025–26, July 2026 cutoff) with disjoint calibration windows.
+
+I picked **CatBoost** with deliberately conservative hyperparameters (200 trees, depth 5, learning rate 0.04, strong L2 regularization of 20) for two practical reasons. It handles basketball's categorical structure (team, opponent, coach, position) natively without blowing up feature dimensionality, and its symmetric oblivious trees resist memorizing a fluke 40-PIR explosion far better than deeper, greedier trees.
+
+### Four chained stages instead of one blurry target
+
+The real breakthrough over LightGBM, XGBoost, and ranking models came from matching the scoring physics with **four chained CatBoost heads**:
+
+$$
+\mathbb{E}[\text{Points}_i] = \widehat{P}(\text{play}_i) \cdot \Big(\widehat{\mathbb{E}}[V_i \mid \text{play}] + 0.2 \cdot \widehat{P}(\text{win}_i) \cdot \widehat{\mathbb{E}}[V_i^+ \mid \text{play}]\Big)
+$$
+
+First, a classifier estimates playing probability so the roster avoids zeros. Second, a regressor predicts conditional minutes under a strict 200-minute team cap. Third and fourth, two regressors forecast raw PIR $V_i$ and positive-part PIR $V_i^+ = \max(V_i, 0)$, combined with team win probability from the Elo plus home-court model. *(Treating $V_i^+$ and winning as conditionally independent slightly understates the +20% bonus because players tend to post higher PIR in wins, keeping the forecast modestly conservative.)*
+
+<FeatureImpactChart lang="en" />
+
+Once forecasts are ready, an **exact single-round ILP** picks the best legal squad across all 272 active players:
+
+$$
+\max_{x \in \{0,1\}^{272}} \sum_{i=1}^{272} \widehat{\text{Points}}_i \, x_i
+\quad \text{s.t.} \quad
+\begin{cases}
+\sum_i p_i x_i \le C_{t-1} + \sum_{i \in S_{t-1}} p_i \\
+\text{positions} = (2, 4, 4),\; \text{cupos} \ge 4,\; \text{extras} \le 2 \\
+\sum_{i \notin S_{t-1}} x_i \le 4
+\end{cases}
+$$
+
+Solved with **PuLP / CBC** to global optimality in under a second, **solver regret was 0.0 in every round**. That cleanly separates optimization error (zero) from forecast error: whenever the squad misses, the fault lies purely in the predictions.
+
+<ModelArenaChart client:visible lang="en" />
+
+## The Bróker paradox and the AI's roster round by round
+
+Reproducing the official Bróker formula within €1 on 53,910 out of 53,911 historical player-round pairs revealed a counterintuitive lesson every veteran manager learns the hard way: chasing budget growth is not the same as chasing points.
+
+<StatCalloutBand
+  items={[
+    {
+      value: "€9.16M",
+      label: "Recent-5 final squad wealth at J7",
+      detail: "The richest roster in the entire benchmark",
+    },
+    {
+      value: "−244.4 pts",
+      label: "Behind CatBoost on actual points",
+      detail: "993.4 pts vs 1,237.8 pts · chasing price surges cost real points",
+      accent: true,
+    },
+  ]}
+/>
+
+Chasing five-game hot streaks built the richest squad in the experiment, yet finished near the bottom in points. Direct CatBoost focused on expected points, finished with €8.59M in Bróker, and beat every rival policy.
+
+Below you can step through **the AI's roster round by round (J1–J8)**, hit **Play J1→J8** to watch its weekly four-transfer rotations unfold on the half-court, and see exactly how far each round's AI lineup lands from the **ideal hindsight team** of that weekend.
+
+<CourtLineupOptimizer client:visible lang="en" />
+
+## The scoreboard and the distance to the ideal team
+
+To keep myself honest, I judged the system across three separate tests.
+
+In the **J1–J7 development replay**, Direct CatBoost scored **1,237.8 points**, capturing **64.4% of the ideal hindsight team** (1,921.6 points, the theoretical ceiling knowing Sunday's box scores in advance). That edged my real team EsoEsAntideportiva by 2.0 points (1,235.8; 64.3% of ideal), while still trailing #1 overall leader SHORTS INFINITS (1,446.6; 75.3%). Because J1–J7 was inspected repeatedly during development, I ran a sobering check: starting CatBoost from the statistical control's opening squad (1,140.2) shrank its lead from +97.6 to +22.8 points. Opening-week roster selection carries enormous weight.
+
+The second test was real-world fire: **one hash-frozen live round (J8, November 12, 2026)**. Before Saturday lock I sealed the recommendation from the earlier active model (*context-v3*). It made four swaps, scored **129.8 points** (+40.0 over holding the J7 roster at 89.8, and 10.2 behind my actual 140.0), and caught a real production bug. To keep team minutes summing to 200 (five players times 40 minutes), the post-processor scaled healthy players upward whenever injuries dragged the raw total near 100. That pushed Justin Robinson from 20.0 to 37.4 projected minutes (he played 15.1) and Andrés Feliz from 18.6 to 38.0 (he played 24.0). The fix was simple: cap teams at 200 minutes and never inflate upward. *(I paused frozen live trials during J9–J12 while rebuilding the four CatBoost heads and fixing that normalizer.)*
+
+The third test was **pure out-of-sample validation** across the full unseen 2024–25 and 2025–26 seasons including DNPs. The 87-feature CatBoost model improved over the statistical control in both mean absolute error (5.903 down to 5.866 points per player) and probabilistic CRPS (4.186 down to 4.168), with 80% prediction-interval coverage landing right on target at 79.8%.
+
+Below you can explore all three views with animated transitions: cumulative pace against the ideal team and Classic percentiles, the **per-round gap to the ideal team**, and percentile trajectory.
+
+<SeasonTrajectoryChart client:visible lang="en" />
+
+<LeaderboardPercentileExplorer client:visible lang="en" />
+
+## What I learned
+
+Building an AI for SuperManager ACB reinforces a lesson that holds across most applied machine learning: the biggest gains rarely come from an exotic model, but from respecting the problem's real structure (DNP zeros, the +20% kink, exact optimization, and leakage-free prices). That alone is enough to match a Top 6% human manager and capture nearly two-thirds of the theoretical oracle ceiling.
+
+What still separates the machine from #1 overall (those extra 11 percentage points toward the ideal team) does not live in historical box scores. It lives in Friday-afternoon noise: late injury rumors, coach press conferences, and spotting which backup guard is about to play 28 minutes before a single stat hits the database. Next up is running this upgraded CatBoost pipeline every week on a home server, hash-sealing its four transfers before Saturday lock, and letting it play me head-to-head in public.

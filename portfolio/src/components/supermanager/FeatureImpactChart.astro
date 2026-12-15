@@ -1,0 +1,127 @@
+---
+interface Props {
+	lang?: "en" | "es";
+}
+
+const es = (Astro.props.lang ?? "en") === "es";
+
+const GROUPS = [
+	{
+		weight: 94,
+		nameEn: "Shrunk personal valoración rate (L10)",
+		nameEs: "Tasa personal suavizada de valoración (últimos 10)",
+		detailEn: "Raw PIR/min shrunk toward 0.40 val/min with a 30-min prior",
+		detailEs: "PIR/min bruto suavizado hacia 0,40 val/min con prior de 30 min",
+	},
+	{
+		weight: 84,
+		nameEn: "Playing probability & coach rotation (20 games)",
+		nameEs: "Probabilidad de jugar y rotación del entrenador (20 partidos)",
+		detailEn: "DNP zero-mass classifier + 5 rotation states + minute share",
+		detailEs: "Clasificador de ceros DNP + 5 estados de rotación + cuota de minutos",
+	},
+	{
+		weight: 66,
+		nameEn: "Multi-competition workload & rest (3 / 7 / 14 days)",
+		nameEs: "Carga multicompetición y descanso (3 / 7 / 14 días)",
+		detailEn: "Combined ACB + EuroLeague / EuroCup / BCL minutes before lock",
+		detailEs: "Minutos combinados ACB + Euroliga / EuroCup / BCL antes del cierre",
+	},
+	{
+		weight: 54,
+		nameEn: "Team win probability (+20% bonus lever)",
+		nameEs: "Probabilidad de victoria del equipo (palanca del +20 %)",
+		detailEn: "Team Elo, opponent strength, and shrunk home/away splits",
+		detailEs: "Elo del equipo, fuerza del rival y splits casa/fuera suavizados",
+	},
+	{
+		weight: 38,
+		nameEn: "Teammate absences & vacant minutes",
+		nameEs: "Bajas de compañeros y minutos vacantes",
+		detailEn: "Confirmed outs at the same position redistributing usage",
+		detailEs: "Bajas confirmadas en la misma posición que liberan uso y minutos",
+	},
+];
+---
+
+<figure
+	class="not-prose my-9 border-y border-border/60 py-6 sm-feature-impact"
+	data-sm-animate
+>
+	<div class="flex flex-wrap items-baseline justify-between gap-2 mb-5">
+		<span class="font-sans text-sm font-medium text-foreground">
+			{es
+				? "Qué señales mueven más la predicción (87 variables causales)"
+				: "Which signals drive the forecast most (87 causal features)"}
+		</span>
+		<span class="font-mono text-[11px] text-muted-foreground">
+			200 trees · depth 5 · lr 0.04 · L2 20
+		</span>
+	</div>
+
+	<div class="space-y-4">
+		{GROUPS.map((g, i) => (
+			<div class="space-y-1">
+				<div class="flex flex-wrap items-baseline justify-between gap-2">
+					<span class="font-sans text-xs font-medium text-foreground">
+						{es ? g.nameEs : g.nameEn}
+					</span>
+					<span class="font-mono text-[10.5px] text-muted-foreground">
+						{es ? g.detailEs : g.detailEn}
+					</span>
+				</div>
+				<div class="h-2 bg-muted/50 rounded-sm overflow-hidden">
+					<div
+						class="h-full rounded-sm sm-impact-bar"
+						style={`--bar-w: ${g.weight}%; --bar-delay: ${i * 75}ms; background: ${i < 2 ? "var(--sm-orange)" : "color-mix(in srgb, var(--sm-orange) 58%, var(--muted-foreground))"};`}
+					/>
+				</div>
+			</div>
+		))}
+	</div>
+
+	<figcaption class="mt-4 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
+		{es
+			? "Impacto relativo por familia de variables en los submodelos CatBoost. Regularización fuerte (L2 = 20) y árboles poco profundos (profundidad 5) evitan memorizar partidos atípicos."
+			: "Relative impact by feature family across the staged CatBoost heads. Strong L2 regularization (20) and shallow trees (depth 5) prevent memorizing fluke single-game explosions."}
+	</figcaption>
+</figure>
+
+<style>
+	.sm-impact-bar {
+		width: var(--bar-w);
+		transform-origin: left center;
+		transform: scaleX(0);
+		transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1) var(--bar-delay, 0ms);
+	}
+	.sm-feature-impact[data-revealed="true"] .sm-impact-bar {
+		transform: scaleX(1);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.sm-impact-bar {
+			transform: scaleX(1);
+			transition: none;
+		}
+	}
+</style>
+
+<script>
+	const els = document.querySelectorAll<HTMLElement>("[data-sm-animate]");
+	const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+	if (reduced) {
+		for (const el of els) el.dataset.revealed = "true";
+	} else {
+		const io = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					if (entry.isIntersecting) {
+						(entry.target as HTMLElement).dataset.revealed = "true";
+						io.unobserve(entry.target);
+					}
+				}
+			},
+			{ threshold: 0.2 },
+		);
+		for (const el of els) io.observe(el);
+	}
+</script>

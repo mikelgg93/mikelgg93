@@ -121,6 +121,9 @@
   --sidebar-accent-foreground: hsl(169.9 100% 10%);
   --sidebar-border: #d6cdbc;
   --sidebar-ring: hsl(169.9 100% 15.1%);
+
+  /* Basketball-leather orange scoped to SuperManager article visuals */
+  --sm-orange: #EB270F;
 }
 
 .dark {
@@ -174,6 +177,9 @@
   --sidebar-accent-foreground: #f2f3f5;
   --sidebar-border: #2a2d32;
   --sidebar-ring: #a88874;
+
+  /* Basketball-leather orange scoped to SuperManager article visuals */
+  --sm-orange: #EB270F;
 }
 
 @layer base {
