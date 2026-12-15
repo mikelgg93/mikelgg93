@@ -169,6 +169,7 @@ interface CourtPlayer {
 	price: number;
 	pts: number;
 	swappedIn?: boolean;
+	replacedNick?: string;
 	noteEn: string;
 	noteEs: string;
 }
@@ -336,6 +337,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 615_000,
 				pts: 20.4,
 				swappedIn: true,
+				replacedNick: "Rubio",
 				noteEn: "Swapped in for fresh legs and home matchup.",
 				noteEs: "Fichado por descanso limpio y partido en casa.",
 			},
@@ -364,6 +366,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 670_000,
 				pts: 17.4,
 				swappedIn: true,
+				replacedNick: "López-A.",
 				noteEn: "Swapped in for cupo compliance and home win odds.",
 				noteEs: "Entra como cupo aprovechando el factor cancha.",
 			},
@@ -410,6 +413,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 590_000,
 				pts: 18.6,
 				swappedIn: true,
+				replacedNick: "Kuath",
 				noteEn: "Swapped in on free-throw rate and minutes stability.",
 				noteEs: "Fichado por estabilidad de minutos y tiros libres.",
 			},
@@ -458,6 +462,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 820_000,
 				pts: 24.0,
 				swappedIn: true,
+				replacedNick: "Ennis",
 				noteEn: "Swapped in as shrunk L10 PIR/min spikes.",
 				noteEs: "Entra al dispararse su tasa personal suavizada.",
 			},
@@ -477,6 +482,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 660_000,
 				pts: 13.8,
 				swappedIn: true,
+				replacedNick: "Brizuela",
 				noteEn: "Swapped in as steady domestic wing.",
 				noteEs: "Entra como alero cupo muy regular.",
 			},
@@ -505,6 +511,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 790_000,
 				pts: 22.8,
 				swappedIn: true,
+				replacedNick: "Hlinason",
 				noteEn: "Swapped in on elite per-minute paint efficiency.",
 				noteEs: "Fichado por eficiencia interior élite por minuto.",
 			},
@@ -524,6 +531,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 620_000,
 				pts: 14.8,
 				swappedIn: true,
+				replacedNick: "Pustovyi",
 				noteEn: "Swapped in for rebounding volume and home odds.",
 				noteEs: "Entra por volumen reboteador y factor cancha.",
 			},
@@ -563,6 +571,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 840_000,
 				pts: 16.8,
 				swappedIn: true,
+				replacedNick: "Bell-Haynes",
 				noteEn: "Swapped in on high home win probability.",
 				noteEs: "Entra por alta probabilidad de victoria local.",
 			},
@@ -627,6 +636,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 645_000,
 				pts: 17.4,
 				swappedIn: true,
+				replacedNick: "Sulejmanovic",
 				noteEn: "Swapped in as domestic anchor under €650k.",
 				noteEs: "Entra como pívot cupo por debajo de 650k €.",
 			},
@@ -667,6 +677,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 860_000,
 				pts: 22.8,
 				swappedIn: true,
+				replacedNick: "Huertas",
 				noteEn: "Swapped in on strong L10 rate + home win odds.",
 				noteEs: "Entra por tasa L10 sólida y favorito en casa.",
 			},
@@ -713,6 +724,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 845_000,
 				pts: 19.2,
 				swappedIn: true,
+				replacedNick: "Guy",
 				noteEn: "Re-enters on favorable matchup Elo.",
 				noteEs: "Vuelve a entrar por cruce favorable según Elo.",
 			},
@@ -723,6 +735,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 830_000,
 				pts: 21.6,
 				swappedIn: true,
+				replacedNick: "Tomic",
 				noteEn: "Re-enters with top defensive-rebound projection.",
 				noteEs: "Vuelve por proyección líder en rebote defensivo.",
 			},
@@ -790,6 +803,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 870_000,
 				pts: 18.6,
 				swappedIn: true,
+				replacedNick: "Shorts",
 				noteEn: "Re-enters with home favorite bonus.",
 				noteEs: "Regresa con bonus de favorito en casa.",
 			},
@@ -818,6 +832,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 660_000,
 				pts: 17.4,
 				swappedIn: true,
+				replacedNick: "Fernández",
 				noteEn: "Swapped in after Barça wing injury opened 25+ min.",
 				noteEs: "Entra tras baja en el Barça que abre +25 min.",
 			},
@@ -828,6 +843,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 910_000,
 				pts: 18.0,
 				swappedIn: true,
+				replacedNick: "Ennis",
 				noteEn: "Swapped in for perimeter scoring ceiling.",
 				noteEs: "Entra por techo de anotación exterior.",
 			},
@@ -930,6 +946,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 875_000,
 				pts: 18.6,
 				swappedIn: true,
+				replacedNick: "Parra",
 				noteEn: "Swapped in for home matchup bonus.",
 				noteEs: "Entra por partido en casa.",
 			},
@@ -977,6 +994,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 700_000,
 				pts: 13.0,
 				swappedIn: true,
+				replacedNick: "Oriola",
 				noteEn: "Swapped in for cupo compliance + home edge.",
 				noteEs: "Entra por cupo y factor cancha.",
 			},
@@ -1008,6 +1026,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 645_000,
 				pts: 8.4,
 				swappedIn: true,
+				replacedNick: "Laprovittola",
 				noteEn: "Projected 37.4 min due to the 200-min bug; played 15.1.",
 				noteEs: "Proyectado a 37,4 min por el fallo de los 200 min; jugó 15,1.",
 			},
@@ -1018,6 +1037,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 580_000,
 				pts: 10.8,
 				swappedIn: true,
+				replacedNick: "Huertas",
 				noteEn: "Projected 38.0 min by the same bug; actually played 24.0.",
 				noteEs: "Proyectado a 38,0 min por el mismo fallo; jugó 24,0.",
 			},
@@ -1046,6 +1066,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 540_000,
 				pts: 9.6,
 				swappedIn: true,
+				replacedNick: "Pérez",
 				noteEn: "Budget cupo transfer freeing €817k in cash.",
 				noteEs: "Fichaje cupo económico que liberó 817k € en caja.",
 			},
@@ -1083,6 +1104,7 @@ const AI_ROUNDS: AiRoundSnapshot[] = [
 				price: 720_000,
 				pts: 13.8,
 				swappedIn: true,
+				replacedNick: "Birutis",
 				noteEn: "Bought for cupo compliance plus home victory bonus.",
 				noteEs: "Fichado por cupo y bonus de victoria en casa.",
 			},
@@ -1116,17 +1138,18 @@ function PlayerTile({
 	onSelect: () => void;
 }) {
 	const media = PLAYER_MEDIA[pl.nick];
-	return (
-		<button
-			type="button"
-			onClick={onSelect}
-			className={`group relative flex flex-col items-center rounded-md bg-background/95 dark:bg-[#191b1f]/95 shadow-sm transition-all duration-200 cursor-pointer overflow-hidden border ${
+	const outMedia = pl.replacedNick ? PLAYER_MEDIA[pl.replacedNick] : undefined;
+	const hasTransfer = Boolean(pl.swappedIn && outMedia);
+
+	const cardInner = (
+		<div
+			className={`relative z-10 w-full flex flex-col items-center rounded-md bg-background/95 dark:bg-[#191b1f]/95 shadow-sm transition-all duration-200 overflow-hidden border ${
 				selected
 					? "border-foreground ring-1 ring-foreground/60 -translate-y-0.5"
 					: pl.swappedIn
-						? "border-[var(--sm-orange)]/80 hover:border-[var(--sm-orange)]"
+						? "border-[var(--sm-orange)] shadow-md"
 						: "border-border/70 hover:border-foreground/50"
-			}`}
+			} ${hasTransfer ? "translate-x-1 translate-y-1" : ""}`}
 		>
 			{/* Portrait container */}
 			<div className="relative w-full aspect-[5/5.2] bg-muted/30 overflow-hidden">
@@ -1200,6 +1223,34 @@ function PlayerTile({
 				style={{ background: POS_BAR[pl.pos] }}
 				aria-hidden="true"
 			/>
+		</div>
+	);
+
+	return (
+		<button
+			type="button"
+			onClick={onSelect}
+			className="group relative w-full cursor-pointer text-left"
+		>
+			{/* Outgoing player card stacked underneath when swapped */}
+			{hasTransfer && outMedia && (
+				<div
+					aria-hidden="true"
+					className="absolute inset-0 -translate-x-1.5 -translate-y-1.5 rounded-md overflow-hidden border border-border/70 bg-muted/60 dark:bg-[#121417] opacity-75 pointer-events-none transition-transform duration-200 group-hover:-translate-x-2.5 group-hover:-translate-y-2.5"
+				>
+					<img
+						src={playerPhotoUrl(outMedia.photo)}
+						alt=""
+						loading="lazy"
+						decoding="async"
+						className="w-full h-full object-cover object-top grayscale opacity-60"
+					/>
+					<span className="absolute top-0.5 left-1 font-mono text-[8px] font-semibold text-muted-foreground bg-background/85 px-1 rounded-[2px]">
+						−{pl.replacedNick}
+					</span>
+				</div>
+			)}
+			{cardInner}
 		</button>
 	);
 }
@@ -1599,6 +1650,29 @@ export default function CourtLineupOptimizer({
 						<p className="font-sans text-xs text-muted-foreground leading-relaxed mt-2.5 m-0">
 							{es ? selectedPlayer.noteEs : selectedPlayer.noteEn}
 						</p>
+						{selectedPlayer.swappedIn &&
+							selectedPlayer.replacedNick &&
+							PLAYER_MEDIA[selectedPlayer.replacedNick] && (
+								<div className="mt-2.5 pt-2 border-t border-border/40 flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
+									<img
+										src={playerPhotoUrl(
+											PLAYER_MEDIA[selectedPlayer.replacedNick]!.photo,
+										)}
+										alt={selectedPlayer.replacedNick}
+										className="w-5 h-5 rounded-full object-cover object-top grayscale opacity-75"
+									/>
+									<span>
+										{es ? "Sale" : "Out"}{" "}
+										<span className="line-through">
+											{selectedPlayer.replacedNick}
+										</span>
+									</span>
+									<span className="text-[var(--sm-orange)]">→</span>
+									<span className="text-foreground font-semibold">
+										{es ? "Entra" : "In"} {selectedPlayer.nick}
+									</span>
+								</div>
+							)}
 					</div>
 
 					{/* ILP Constraints & Bróker */}

@@ -123,7 +123,7 @@
   --sidebar-ring: hsl(169.9 100% 15.1%);
 
   /* Basketball-leather orange scoped to SuperManager article visuals */
-  --sm-orange: #EB270F;
+  --sm-orange: #D94E08;
 }
 
 .dark {
@@ -179,7 +179,7 @@
   --sidebar-ring: #a88874;
 
   /* Basketball-leather orange scoped to SuperManager article visuals */
-  --sm-orange: #EB270F;
+  --sm-orange: #F97316;
 }
 
 @layer base {

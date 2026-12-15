@@ -13,6 +13,7 @@ lang: "en"
 import StatCalloutBand from "@/components/supermanager/StatCalloutBand.astro";
 import ScoringKinkDiagram from "@/components/supermanager/ScoringKinkDiagram.astro";
 import FeatureImpactChart from "@/components/supermanager/FeatureImpactChart.astro";
+import StagedCatBoost3D from "@/components/supermanager/StagedCatBoost3D";
 import PipelineCourtDiagram from "@/components/supermanager/PipelineCourtDiagram";
 import ModelArenaChart from "@/components/supermanager/ModelArenaChart";
 import CourtLineupOptimizer from "@/components/supermanager/CourtLineupOptimizer";
@@ -115,6 +116,8 @@ $$
 $$
 
 First, a classifier estimates playing probability so the roster avoids zeros. Second, a regressor predicts conditional minutes under a strict 200-minute team cap. Third and fourth, two regressors forecast raw PIR $V_i$ and positive-part PIR $V_i^+ = \max(V_i, 0)$, combined with team win probability from the Elo plus home-court model. *(Treating $V_i^+$ and winning as conditionally independent slightly understates the +20% bonus because players tend to post higher PIR in wins, keeping the forecast modestly conservative.)*
+
+<StagedCatBoost3D client:visible lang="en" />
 
 <FeatureImpactChart lang="en" />
 

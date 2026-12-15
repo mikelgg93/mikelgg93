@@ -13,6 +13,7 @@ lang: "es"
 import StatCalloutBand from "@/components/supermanager/StatCalloutBand.astro";
 import ScoringKinkDiagram from "@/components/supermanager/ScoringKinkDiagram.astro";
 import FeatureImpactChart from "@/components/supermanager/FeatureImpactChart.astro";
+import StagedCatBoost3D from "@/components/supermanager/StagedCatBoost3D";
 import PipelineCourtDiagram from "@/components/supermanager/PipelineCourtDiagram";
 import ModelArenaChart from "@/components/supermanager/ModelArenaChart";
 import CourtLineupOptimizer from "@/components/supermanager/CourtLineupOptimizer";
@@ -115,6 +116,8 @@ $$
 $$
 
 Primero, un clasificador calcula la probabilidad de jugar para evitar fichar lesionados o descartes. Después, un regresor estima los minutos condicionales con un tope máximo de 200 minutos por equipo. Por último, dos regresores predicen la valoración bruta $V_i$ y su parte positiva $V_i^+ = \max(V_i, 0)$, combinadas con la probabilidad de victoria que saca el modelo Elo con factor cancha. *(Al tratar $V_i^+$ y la victoria como independientes se infraestima ligeramente el +20 % porque un jugador suele valorar más cuando su equipo gana, pero el sesgo es pequeño y conservador.)*
+
+<StagedCatBoost3D client:visible lang="es" />
 
 <FeatureImpactChart lang="es" />
 
