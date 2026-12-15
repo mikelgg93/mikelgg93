@@ -1143,13 +1143,15 @@ function PlayerTile({
 
 	const cardInner = (
 		<div
-			className={`relative z-10 w-full flex flex-col items-center rounded-md bg-background/95 dark:bg-[#191b1f]/95 shadow-sm transition-all duration-200 overflow-hidden border ${
+			className={`relative z-10 flex flex-col items-center rounded-md bg-background/95 dark:bg-[#191b1f]/95 transition-all duration-200 overflow-hidden border ${
+				hasTransfer ? "w-[74%] ml-auto mt-6 shadow-lg" : "w-full shadow-sm"
+			} ${
 				selected
 					? "border-foreground ring-1 ring-foreground/60 -translate-y-0.5"
 					: pl.swappedIn
-						? "border-[var(--sm-orange)] shadow-md"
+						? "border-[var(--sm-orange)]"
 						: "border-border/70 hover:border-foreground/50"
-			} ${hasTransfer ? "translate-x-1 translate-y-1" : ""}`}
+			}`}
 		>
 			{/* Portrait container */}
 			<div className="relative w-full aspect-[5/5.2] bg-muted/30 overflow-hidden">
@@ -1169,7 +1171,7 @@ function PlayerTile({
 
 				{/* Top-left points badge */}
 				<span
-					className={`absolute top-1 left-1 px-1 py-0.5 rounded-[3px] font-mono text-[9px] font-semibold leading-none tabular-nums ${
+					className={`absolute top-1 left-1 px-1 py-0.5 rounded-[3px] font-mono text-[8.5px] font-semibold leading-none tabular-nums ${
 						pl.swappedIn
 							? "bg-[var(--sm-orange)] text-white"
 							: "bg-background/85 text-foreground"
@@ -1182,7 +1184,7 @@ function PlayerTile({
 				{media?.cupo && (
 					<span
 						title="Cupo"
-						className="absolute top-1 right-1 w-3.5 h-3.5 rounded-full overflow-hidden ring-1 ring-black/20 flex flex-col"
+						className="absolute top-1 right-1 w-3 h-3 rounded-full overflow-hidden ring-1 ring-black/20 flex flex-col"
 					>
 						<span className="h-[28%] bg-[#c60b1e]" />
 						<span className="h-[44%] bg-[#ffc400]" />
@@ -1192,15 +1194,19 @@ function PlayerTile({
 				{media?.extra && (
 					<span
 						title="Extracomunitario"
-						className="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-[#2563eb] ring-1 ring-white/80 flex items-center justify-center"
+						className="absolute top-1 right-1 w-3 h-3 rounded-full bg-[#2563eb] ring-1 ring-white/80 flex items-center justify-center"
 					>
-						<span className="w-2.5 h-[1.5px] bg-white -rotate-45 block" />
+						<span className="w-2 h-[1.5px] bg-white -rotate-45 block" />
 					</span>
 				)}
 
 				{/* Bottom-left team shield circle */}
 				{media && (
-					<span className="absolute bottom-1 left-1 w-6 h-6 rounded-full bg-white shadow-sm ring-1 ring-black/10 p-0.5 flex items-center justify-center overflow-hidden">
+					<span
+						className={`absolute bottom-1 left-1 rounded-full bg-white shadow-sm ring-1 ring-black/10 p-0.5 flex items-center justify-center overflow-hidden ${
+							hasTransfer ? "w-4.5 h-4.5" : "w-6 h-6"
+						}`}
+					>
 						<img
 							src={teamLogoUrl(media.logo)}
 							alt={media.teamShort}
@@ -1213,8 +1219,12 @@ function PlayerTile({
 			</div>
 
 			{/* Player surname + official colored position bottom strip */}
-			<div className="w-full px-1 py-1 text-center bg-background/95 dark:bg-[#191b1f]">
-				<div className="font-sans text-[10.5px] font-semibold text-foreground truncate leading-tight">
+			<div className="w-full px-1 py-0.5 text-center bg-background/95 dark:bg-[#191b1f]">
+				<div
+					className={`font-sans font-semibold text-foreground truncate leading-tight ${
+						hasTransfer ? "text-[9.5px]" : "text-[10.5px]"
+					}`}
+				>
 					{pl.nick}
 				</div>
 			</div>
@@ -1232,22 +1242,29 @@ function PlayerTile({
 			onClick={onSelect}
 			className="group relative w-full cursor-pointer text-left"
 		>
-			{/* Outgoing player card stacked underneath when swapped */}
+			{/* Outgoing player card visibly stacked at top-left behind incoming card */}
 			{hasTransfer && outMedia && (
 				<div
 					aria-hidden="true"
-					className="absolute inset-0 -translate-x-1.5 -translate-y-1.5 rounded-md overflow-hidden border border-border/70 bg-muted/60 dark:bg-[#121417] opacity-75 pointer-events-none transition-transform duration-200 group-hover:-translate-x-2.5 group-hover:-translate-y-2.5"
+					className="absolute top-0 left-0 w-[68%] flex flex-col items-center rounded-md overflow-hidden border border-border/80 bg-muted/70 dark:bg-[#14161a] shadow-sm pointer-events-none transition-transform duration-200 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5"
 				>
-					<img
-						src={playerPhotoUrl(outMedia.photo)}
-						alt=""
-						loading="lazy"
-						decoding="async"
-						className="w-full h-full object-cover object-top grayscale opacity-60"
-					/>
-					<span className="absolute top-0.5 left-1 font-mono text-[8px] font-semibold text-muted-foreground bg-background/85 px-1 rounded-[2px]">
-						−{pl.replacedNick}
-					</span>
+					<div className="relative w-full aspect-[5/5.2] bg-muted/40 overflow-hidden">
+						<img
+							src={playerPhotoUrl(outMedia.photo)}
+							alt=""
+							loading="lazy"
+							decoding="async"
+							className="w-full h-full object-cover object-top grayscale opacity-75"
+						/>
+						<span className="absolute top-1 left-1 font-mono text-[8px] font-semibold text-white bg-black/75 px-1 py-0.5 rounded-[2px] leading-none">
+							OUT
+						</span>
+					</div>
+					<div className="w-full px-1 py-0.5 text-center bg-background/85 dark:bg-[#14161a]">
+						<div className="font-sans text-[8.5px] text-muted-foreground line-through truncate leading-tight">
+							{pl.replacedNick}
+						</div>
+					</div>
 				</div>
 			)}
 			{cardInner}
