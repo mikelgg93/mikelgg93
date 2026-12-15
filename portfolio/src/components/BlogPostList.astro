@@ -1,55 +1,364 @@
 ---
-import ArticleDates from "@/components/blog/ArticleDates.astro";
-import type { CollectionEntry } from "astro:content";
 import { Image } from "astro:assets";
+import type { CollectionEntry } from "astro:content";
+import ArticleDates from "@/components/blog/ArticleDates.astro";
 
 interface Props {
-  posts: CollectionEntry<"blog">[];
-  lang: "en" | "es";
+	posts: CollectionEntry<"blog">[];
+	lang: "en" | "es";
 }
 
 const { posts, lang } = Astro.props;
 const isEs = lang === "es";
+
+function eyePartNumber(id: string): number | null {
+	const clean = id.replace(/-es$/, "");
+	const match = clean.match(/^webgl-eye-0?(\d+)-/);
+	return match ? Number(match[1]) : null;
+}
+
+function seriesLabel(part: number | null): string | null {
+	if (part === null) return null;
+	const roman = ["", "I", "II", "III", "IV", "V", "VI", "VII"][part] ?? String(part);
+	return isEs ? `Ojo WebGL · Parte ${roman}` : `WebGL Eye · Part ${roman}`;
+}
+
+const enriched = posts.map((post, index) => {
+	const href = isEs
+		? `/es/blog/${post.id.replace(/-es$/, "")}`
+		: `/blog/${post.id}`;
+	const minutes = Math.max(
+		1,
+		Math.ceil((post.body || "").split(/\s+/).length / 200),
+	);
+	const part = eyePartNumber(post.id);
+	return { post, index, href, minutes, part, series: seriesLabel(part) };
+});
+
+const seriesCount = enriched.filter((item) => item.part !== null).length;
+const standaloneCount = enriched.length - seriesCount;
 ---
 
-<div class="divide-y divide-border/50">
-  {posts.map((post, index) => {
-    const href = isEs ? `/es/blog/${post.id.replace(/-es$/, "")}` : `/blog/${post.id}`;
-    const minutes = Math.max(1, Math.ceil((post.body || "").split(/\s+/).length / 200));
+<div class="index-root" data-blog-feed>
+	<div
+		class="index-bar"
+		role="group"
+		aria-label={isEs ? "Vista del blog" : "Blog view"}
+	>
+		<div class="index-views">
+			<button
+				type="button"
+				class="index-view-btn"
+				data-feed-view="latest"
+				aria-pressed="true"
+			>
+				{isEs ? "Recientes" : "Latest"}
+				<span class="index-n">{enriched.length}</span>
+			</button>
+			{seriesCount > 0 && (
+				<button
+					type="button"
+					class="index-view-btn"
+					data-feed-view="series"
+					aria-pressed="false"
+				>
+					{isEs ? "Ojo WebGL (I–IV)" : "WebGL Eye (I–IV)"}
+					<span class="index-n">{seriesCount}</span>
+				</button>
+			)}
+			{standaloneCount > 0 && (
+				<button
+					type="button"
+					class="index-view-btn"
+					data-feed-view="standalone"
+					aria-pressed="false"
+				>
+					{isEs ? "Otros" : "Other"}
+					<span class="index-n">{standaloneCount}</span>
+				</button>
+			)}
+		</div>
 
-    return (
-      <article class="py-8 md:py-10">
-        <a
-          href={href}
-          class={`group grid gap-6 md:gap-10 items-center focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-tertiary ${post.data.image ? "sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : ""}`}
-        >
-          {post.data.image && (
-            <Image
-              src={post.data.image}
-              alt=""
-              width={1200}
-              height={630}
-              class="w-full aspect-[1200/630] object-cover"
-              loading={index === 0 ? "eager" : "lazy"}
-              fetchpriority={index === 0 ? "high" : "auto"}
-            />
-          )}
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground mb-3">
-              <ArticleDates data={post.data} lang={lang} />
-              <span>{minutes} {isEs ? "min de lectura" : "min read"}</span>
-            </div>
-            <h2 class="text-2xl md:text-3xl font-serif font-bold leading-tight text-foreground group-hover:text-primary transition-colors">
-              {post.data.title}
-            </h2>
-            {post.data.description && (
-              <p class="mt-4 text-base text-muted-foreground leading-relaxed">
-                {post.data.description}
-              </p>
-            )}
-          </div>
-        </a>
-      </article>
-    );
-  })}
+		<a
+			href={isEs ? "/es/rss.xml" : "/rss.xml"}
+			class="index-rss"
+			title={isEs ? "Suscribirse por RSS" : "Subscribe via RSS"}
+		>
+			<svg
+				width="12"
+				height="12"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2.2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="M4 11a9 9 0 0 1 9 9" />
+				<path d="M4 4a16 16 0 0 1 16 16" />
+				<circle cx="5" cy="19" r="1.5" fill="currentColor" stroke="none" />
+			</svg>
+			<span>RSS</span>
+		</a>
+	</div>
+
+	<div class="index-list" data-feed-list>
+		{enriched.map(({ post, index, href, minutes, part, series }) => (
+			<article
+				class="index-row"
+				data-latest-order={index}
+				data-series-part={part ?? ""}
+			>
+				<a href={href} class="index-link group">
+					{post.data.image && (
+						<div class="index-thumb">
+							<Image
+								src={post.data.image}
+								alt=""
+								width={1200}
+								height={630}
+								class="index-thumb-img"
+								loading={index < 2 ? "eager" : "lazy"}
+								fetchpriority={index === 0 ? "high" : "auto"}
+							/>
+						</div>
+					)}
+
+					<div class="index-body">
+						<div class="index-meta">
+							{series && (
+								<>
+									<span class="index-series">{series}</span>
+									<span class="index-sep" aria-hidden="true">/</span>
+								</>
+							)}
+							<ArticleDates data={post.data} lang={lang} />
+							<span class="index-sep" aria-hidden="true">·</span>
+							<span>
+								{minutes} {isEs ? "min" : "min read"}
+							</span>
+						</div>
+
+						<h2 class="index-title">{post.data.title}</h2>
+
+						{post.data.description && (
+							<p class="index-desc">{post.data.description}</p>
+						)}
+					</div>
+				</a>
+			</article>
+		))}
+	</div>
 </div>
+
+<script>
+	function initBlogFeed() {
+		const root = document.querySelector<HTMLElement>("[data-blog-feed]");
+		if (!root || root.dataset.feedReady === "1") return;
+		root.dataset.feedReady = "1";
+
+		const list = root.querySelector<HTMLElement>("[data-feed-list]");
+		const buttons = Array.from(
+			root.querySelectorAll<HTMLButtonElement>("[data-feed-view]"),
+		);
+		const rows = Array.from(root.querySelectorAll<HTMLElement>(".index-row"));
+		if (!list) return;
+
+		const apply = (view: string) => {
+			for (const btn of buttons) {
+				btn.setAttribute(
+					"aria-pressed",
+					btn.dataset.feedView === view ? "true" : "false",
+				);
+			}
+
+			const ordered = [...rows].sort((a, b) => {
+				if (view === "series") {
+					return (
+						Number(a.dataset.seriesPart || 999) -
+						Number(b.dataset.seriesPart || 999)
+					);
+				}
+				return (
+					Number(a.dataset.latestOrder || 0) -
+					Number(b.dataset.latestOrder || 0)
+				);
+			});
+
+			for (const row of ordered) {
+				const isSeries = row.dataset.seriesPart !== "";
+				const show =
+					view === "latest" ||
+					(view === "series" && isSeries) ||
+					(view === "standalone" && !isSeries);
+				row.classList.toggle("hidden", !show);
+				list.appendChild(row);
+			}
+		};
+
+		for (const btn of buttons) {
+			btn.addEventListener("click", () => {
+				apply(btn.dataset.feedView || "latest");
+			});
+		}
+	}
+
+	document.addEventListener("astro:page-load", initBlogFeed);
+</script>
+
+<style>
+	.index-bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem 1.5rem;
+		padding: 0.9rem 0;
+		border-bottom: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+	}
+	.index-views {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 1.35rem;
+	}
+	.index-view-btn {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.35rem;
+		padding: 0.15rem 0;
+		border: 0;
+		background: transparent;
+		color: var(--muted-foreground);
+		font-size: 0.8125rem;
+		font-weight: 500;
+		cursor: pointer;
+		transition: color 140ms ease;
+	}
+	.index-view-btn:hover {
+		color: var(--foreground);
+	}
+	.index-view-btn[aria-pressed="true"] {
+		color: var(--foreground);
+		text-decoration: underline;
+		text-underline-offset: 6px;
+		text-decoration-thickness: 1.5px;
+	}
+	.index-n {
+		font-family: var(--font-mono, ui-monospace, monospace);
+		font-size: 0.7rem;
+		opacity: 0.55;
+		font-variant-numeric: tabular-nums;
+	}
+	.index-rss {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		color: var(--muted-foreground);
+		font-family: var(--font-mono, ui-monospace, monospace);
+		font-size: 0.75rem;
+		letter-spacing: 0.04em;
+		text-decoration: none;
+		transition: color 140ms ease;
+	}
+	.index-rss:hover {
+		color: var(--foreground);
+	}
+
+	.index-list {
+		display: flex;
+		flex-direction: column;
+	}
+	.index-row {
+		border-bottom: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+	}
+	.index-link {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 1.25rem;
+		align-items: center;
+		padding: 1.75rem 0;
+		text-decoration: none;
+	}
+	@media (min-width: 640px) {
+		.index-link {
+			grid-template-columns: 230px minmax(0, 1fr);
+			gap: 2.25rem;
+			padding: 2rem 0;
+		}
+	}
+
+	.index-thumb {
+		overflow: hidden;
+		background: #092b2b;
+		aspect-ratio: 1200 / 630;
+		border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+	}
+	.index-thumb-img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+		transition: opacity 200ms ease;
+	}
+	.index-link:hover .index-thumb-img {
+		opacity: 0.9;
+	}
+
+	.index-body {
+		min-width: 0;
+	}
+	.index-meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.45rem;
+		font-family: var(--font-mono, ui-monospace, monospace);
+		font-size: 0.72rem;
+		letter-spacing: 0.03em;
+		color: var(--muted-foreground);
+		font-variant-numeric: tabular-nums;
+		margin-bottom: 0.55rem;
+	}
+	.index-series {
+		color: var(--primary);
+		font-weight: 500;
+	}
+	.index-sep {
+		opacity: 0.4;
+	}
+
+	.index-title {
+		font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+		font-size: clamp(1.3rem, 2.1vw, 1.65rem);
+		font-weight: 500;
+		line-height: 1.24;
+		letter-spacing: -0.02em;
+		color: var(--foreground);
+		transition: color 150ms ease;
+	}
+	.index-link:hover .index-title {
+		color: var(--primary);
+	}
+	.index-desc {
+		margin-top: 0.55rem;
+		font-size: 0.9375rem;
+		line-height: 1.58;
+		color: var(--muted-foreground);
+		max-width: 60ch;
+	}
+
+	.index-link:focus-visible,
+	.index-view-btn:focus-visible,
+	.index-rss:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 4px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.index-thumb-img {
+			transition: none !important;
+		}
+	}
+</style>
