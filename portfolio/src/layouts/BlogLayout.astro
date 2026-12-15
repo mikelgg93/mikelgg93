@@ -68,6 +68,13 @@ const mobileHint = hasMobileModelControls
           crossorigin="anonymous"
         />
         <div class="absolute inset-0 bg-gradient-to-b from-transparent to-background z-10" />
+        {id?.startsWith("supermanager-acb-ai") && (
+          <img
+            src="/images/blog/supermanager-logo.svg"
+            alt="SuperManager ACB"
+            class="absolute top-20 right-5 sm:right-8 z-20 w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 drop-shadow-[0_6px_18px_rgba(0,0,0,0.65)] pointer-events-none select-none"
+          />
+        )}
       </div>
     )
   }
