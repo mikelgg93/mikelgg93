@@ -17,9 +17,11 @@ function eyePartNumber(id: string): number | null {
 	return match ? Number(match[1]) : null;
 }
 
+const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII"];
+
 function seriesLabel(part: number | null): string | null {
 	if (part === null) return null;
-	const roman = ["", "I", "II", "III", "IV", "V", "VI", "VII"][part] ?? String(part);
+	const roman = ROMAN[part] ?? String(part);
 	return isEs ? `Ojo WebGL · Parte ${roman}` : `WebGL Eye · Part ${roman}`;
 }
 
@@ -35,7 +37,12 @@ const enriched = posts.map((post, index) => {
 	return { post, index, href, minutes, part, series: seriesLabel(part) };
 });
 
-const seriesCount = enriched.filter((item) => item.part !== null).length;
+const seriesParts = enriched
+	.map((item) => item.part)
+	.filter((part): part is number => part !== null);
+const seriesCount = seriesParts.length;
+const maxPart = seriesParts.length > 0 ? Math.max(...seriesParts) : 0;
+const seriesRange = maxPart > 1 ? `I–${ROMAN[maxPart] ?? maxPart}` : "I";
 const standaloneCount = enriched.length - seriesCount;
 ---
 
@@ -62,7 +69,7 @@ const standaloneCount = enriched.length - seriesCount;
 					data-feed-view="series"
 					aria-pressed="false"
 				>
-					{isEs ? "Ojo WebGL (I–IV)" : "WebGL Eye (I–IV)"}
+					{isEs ? `Ojo WebGL (${seriesRange})` : `WebGL Eye (${seriesRange})`}
 					<span class="index-n">{seriesCount}</span>
 				</button>
 			)}
@@ -110,7 +117,7 @@ const standaloneCount = enriched.length - seriesCount;
 				data-latest-order={index}
 				data-series-part={part ?? ""}
 			>
-				<a href={href} class="index-link group">
+				<a href={href} class:list={["index-link group", !post.data.image && "no-thumb"]}>
 					{post.data.image && (
 						<div class="index-thumb">
 							<Image
@@ -287,11 +294,14 @@ const standaloneCount = enriched.length - seriesCount;
 			gap: 2.25rem;
 			padding: 2rem 0;
 		}
+		.index-link.no-thumb {
+			grid-template-columns: 1fr;
+		}
 	}
 
 	.index-thumb {
 		overflow: hidden;
-		background: #092b2b;
+		background: #15171a;
 		aspect-ratio: 1200 / 630;
 		border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
 	}
