@@ -124,56 +124,56 @@
 }
 
 .dark {
-  /* Darker teal background for dark mode */
-  --background: hsl(169.9 100% 6%);
-  /* Neutral text */
-  --foreground: hsl(180 11.1% 96.5%);
+  /* Elevated neutral charcoal (Linear / Retool / Superlogical) */
+  --background: #121315;
+  /* Crisp off-white text */
+  --foreground: #f2f3f5;
 
-  --card: hsl(169.9 50% 10%);
-  --card-foreground: hsl(180 11.1% 96.5%);
+  --card: #181a1d;
+  --card-foreground: #f2f3f5;
 
-  --popover: hsl(169.9 50% 10%);
-  --popover-foreground: hsl(180 11.1% 96.5%);
+  --popover: #181a1d;
+  --popover-foreground: #f2f3f5;
 
-  /* Primary: #004D40, maybe slightly lighter for contrast in dark mode */
-  --primary: hsl(169.9 60% 40%);
-  --primary-foreground: hsl(169.9 100% 8%);
+  /* Primary: warm dark-chocolate / umber accent on dark charcoal */
+  --primary: #a88874;
+  --primary-foreground: #121315;
 
-  /* Secondary: #455A64 */
-  --secondary: hsl(199.4 18.3% 45%);
-  --secondary-foreground: hsl(180 11.1% 96.5%);
+  /* Secondary: neutral slate */
+  --secondary: #525866;
+  --secondary-foreground: #f2f3f5;
 
-  /* Tertiary: #693527 */
-  --tertiary: hsl(12.7 45.8% 45%);
-  --tertiary-foreground: hsl(180 11.1% 96.5%);
+  /* Tertiary: roasted espresso chocolate */
+  --tertiary: #39281f;
+  --tertiary-foreground: #f2f3f5;
 
-  --muted: hsl(169.9 30% 15%);
-  --muted-foreground: hsl(180 10% 70%);
+  --muted: #202226;
+  --muted-foreground: #9ca1aa;
 
-  --accent: hsl(12.7 45.8% 45%);
-  --accent-foreground: hsl(180 11.1% 96.5%);
+  --accent: #39281f;
+  --accent-foreground: #f2f3f5;
 
   --destructive: hsl(0 62.8% 40.6%);
   --destructive-foreground: hsl(0 0% 98%);
 
-  --border: hsl(169.9 30% 20%);
-  --input: hsl(169.9 30% 20%);
-  --ring: hsl(169.9 60% 40%);
+  --border: #2a2d32;
+  --input: #2a2d32;
+  --ring: #a88874;
 
-  --chart-1: hsl(169.9 60% 40%);
-  --chart-2: hsl(199.4 18.3% 45%);
-  --chart-3: hsl(12.7 45.8% 45%);
+  --chart-1: #a88874;
+  --chart-2: #8a909e;
+  --chart-3: #39281f;
   --chart-4: hsl(280 65% 60%);
   --chart-5: hsl(340 75% 55%);
 
-  --sidebar-background: hsl(169.9 100% 6%);
-  --sidebar-foreground: hsl(180 11.1% 96.5%);
-  --sidebar-primary: hsl(169.9 60% 40%);
-  --sidebar-primary-foreground: hsl(169.9 100% 8%);
-  --sidebar-accent: hsl(169.9 30% 15%);
-  --sidebar-accent-foreground: hsl(180 11.1% 96.5%);
-  --sidebar-border: hsl(169.9 30% 20%);
-  --sidebar-ring: hsl(169.9 60% 40%);
+  --sidebar-background: #121315;
+  --sidebar-foreground: #f2f3f5;
+  --sidebar-primary: #a88874;
+  --sidebar-primary-foreground: #121315;
+  --sidebar-accent: #202226;
+  --sidebar-accent-foreground: #f2f3f5;
+  --sidebar-border: #2a2d32;
+  --sidebar-ring: #a88874;
 }
 
 @layer base {

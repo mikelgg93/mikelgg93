@@ -1,4 +1,4 @@
-import { Clock } from "lucide-react";
+import { ChevronUp, Clock } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import MobileArticleToc from "./MobileArticleToc";
 
@@ -112,7 +112,7 @@ export default function BlogFeatures() {
 					strokeDasharray="100"
 					strokeDashoffset={100 - scrollProgress}
 					strokeLinecap="round"
-					className="stroke-tertiary transition-all duration-75 ease-out opacity-80"
+					className="stroke-tertiary/80 transition-all duration-75 ease-out"
 				/>
 			</svg>
 
@@ -121,14 +121,14 @@ export default function BlogFeatures() {
 				className={`reading-line absolute inset-y-0 right-0 w-[3px] ${isIosSafari ? "" : "hidden"}`}
 			>
 				<div
-					className="h-full w-full origin-top rounded-full bg-tertiary opacity-80 transition-transform duration-75 ease-out motion-reduce:transition-none"
+					className="h-full w-full origin-top rounded-full bg-tertiary/80 transition-transform duration-75 ease-out motion-reduce:transition-none"
 					style={{ transform: `scaleY(${scrollProgress / 100})` }}
 				/>
 			</div>
 
 			<div
 				aria-hidden={!isReading}
-				className={`reading-time absolute bottom-3 right-[max(1.5rem,env(safe-area-inset-right,0px))] md:bottom-4 md:right-[max(2rem,env(safe-area-inset-right,0px))] bg-tertiary backdrop-blur-md shadow-lg rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 transition-all duration-500 motion-reduce:transition-none transform ${
+				className={`reading-time absolute bottom-3 right-[max(1.5rem,env(safe-area-inset-right,0px))] md:bottom-4 md:right-[max(2rem,env(safe-area-inset-right,0px))] bg-tertiary text-tertiary-foreground border border-white/10 backdrop-blur-md shadow-lg rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 transition-all duration-500 motion-reduce:transition-none transform ${
 					isReading
 						? "translate-y-0 opacity-100"
 						: "translate-y-10 opacity-0 pointer-events-none"
@@ -138,6 +138,7 @@ export default function BlogFeatures() {
 				<span className="text-[11px] font-mono font-semibold tracking-tight text-tertiary-foreground mt-px">
 					{remainingTime} min
 				</span>
+				<ChevronUp className="w-3.5 h-3.5 text-tertiary-foreground/80 md:hidden" />
 				<MobileArticleToc visible={isReading} remainingTime={remainingTime} />
 			</div>
 		</div>
