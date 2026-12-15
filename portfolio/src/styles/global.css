@@ -13,7 +13,7 @@
 }
 
 @theme inline {
-  --font-sans: "Inter", "Geist Sans Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Switzer", "Inter", "Geist Sans Fallback", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, SFMono-Regular, monospace;
   --font-serif: "DM Serif Display", "Playfair Display", "Noto Serif Display", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --font-display: "Optician Sans", ui-sans-serif, system-ui, sans-serif;
@@ -210,7 +210,7 @@
     @apply border border-border/40;
     @apply text-card-foreground;
   }
-  
+
   .markdown-alert:hover {
     @apply bg-card/40 dark:bg-card/30;
     @apply border-border/60;
@@ -222,7 +222,7 @@
   .markdown-alert-title {
     display: none !important;
   }
-  
+
   .markdown-alert-title + p:has(> strong:only-child),
   .markdown-alert-title + p:has(> em:only-child) {
     @apply block mt-0 mb-2 text-[17px] leading-snug font-serif italic text-primary border-b border-border/40 pb-1.5;
