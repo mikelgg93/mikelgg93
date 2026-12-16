@@ -33,9 +33,9 @@ This 2026–27 season, my team **EsoEsAntideportiva** sits at **#11,145** overal
       accent: true,
     },
     {
-      value: "57.2%",
+      value: "58.0%",
       label: "Of the J1–J12 ideal team (oracle)",
-      detail: "CatBoost + Early Bróker · 1,889.0 vs 3,305.2 ideal pts (all 12 medical bulletins)",
+      detail: "CatBoost + Early Bróker · 1,918.0 vs 3,305.2 ideal pts (~Top 23.3%)",
     },
     {
       value: "+40.0 pts",
@@ -96,13 +96,13 @@ I did not land on the winning model on the first try. I ran several model famili
 
 | Model family | What it does | J1–J12 pts | Why it won or lost |
 | --- | --- | ---: | --- |
-| **Price-only control** | Ranks by market price excluding confirmed outs | 868.4 | Market prices lag injuries and sudden rotation shifts |
-| **Anchored CatBoost** | Residual correction anchored to the statistical baseline | 1,677.2 | Anchoring too tightly slows down adaptation to sudden role shifts |
-| **Recent-5 form** | Rolling 5-game average | 1,765.8 | Chases yesterday's streaks; builds cash (€9.43M) while bleeding points |
-| **Opp + Personal rate (control)** | Bayesian shrinkage adjusted for opponent & minutes | 1,790.0 | Strong, stable baseline, but blind to nonlinear feature interactions |
+| **Price-only control** | Ranks by market price excluding confirmed outs | 1,071.6 | Market prices lag injuries and sudden rotation shifts |
+| **Direct Staged CatBoost (points only)** | 4 chained CatBoost heads + pure-points 1-round ILP | 1,831.8 | Separates playing, minutes, raw PIR, and +20%, but stalls on budget mid-season |
+| **Opp + Personal rate (control)** | Bayesian shrinkage adjusted for opponent & minutes | 1,858.2 | Strong, stable baseline, but blind to nonlinear feature interactions |
+| **Anchored CatBoost** | Residual correction anchored to the statistical baseline | 1,878.2 | Steady, but anchoring too tightly slows adaptation to role shifts |
 | **Ridge / ExtraTrees / LightGBM / XGBoost** | Single-stage direct regression | ~7.496 RMSE | Nearly identical global error, but blurs DNP zeros with the +20% kink |
-| **Direct Staged CatBoost (points only)** | 4 chained CatBoost heads + pure-points 1-round ILP | 1,822.0 | Separates playing, minutes, raw PIR, and +20%, but stalls on budget mid-season |
-| **Direct CatBoost + Early Bróker J1–J6 (selected)** | Same 4 heads + causal Bróker weight in J1–J6 | **1,889.0** | Builds early budget (€8.70M) and converts it into points in J7–J12 (~Top 26.5%) |
+| **Direct CatBoost + Early Bróker J1–J6 (selected)** | Same 4 heads + causal Bróker weight in J1–J6 | **1,918.0** | **1,223.0 pts in J1–J7** (~Top 15%) and finishes **~Top 23.3%** (€8.63M) |
+| **Recent-5 form** | Rolling 5-game average | 1,959.8 | Trailed by −182.6 pts in J1–J7, then its €9.64M Bróker war chest surged in J8–J12 |
 
 *(During earlier J1–J7 model selection I also ruled out CatBoost YetiRank with isotonic calibration and a 3-round rolling ILP: good top-end ordering still lacks exact points-per-euro calibration, and three-week forecast noise outweighs multi-round transfer planning.)*
 
@@ -147,22 +147,22 @@ Reproducing the official Bróker formula within €1 on 53,910 out of 53,911 his
 <StatCalloutBand
   items={[
     {
-      value: "€9.43M",
+      value: "€9.64M",
       label: "Recent-5 final squad wealth at J12",
-      detail: "The richest roster in the entire benchmark",
+      detail: "Nearly matching #1 leader (€9.78M) and +€1.01M over CatBoost",
     },
     {
-      value: "−123.2 pts",
-      label: "Behind CatBoost + Early Bróker on points",
-      detail: "1,765.8 pts vs 1,889.0 pts · chasing price surges blindly cost real points",
+      value: "−182.6 → +41.8",
+      label: "Recent-5 swing from J1–J7 to J12",
+      detail: "1,040.4 vs 1,223.0 in J1–J7, then compounding wealth surged to 1,959.8 by J12",
       accent: true,
     },
   ]}
 />
 
-Chasing five-game hot streaks built the richest squad in the experiment (€9.43M in Bróker), yet finished 123.2 points behind on actual score. By contrast, **weighting expected Bróker growth only during the opening six rounds (J1–J6)** using the exact causal formula and switching to pure points afterward lifted Direct CatBoost by **+67.0 points** over its points-only variant (from 1,822.0 to **1,889.0 pts**, growing wealth from €8.40M to €8.70M and landing just 13.6 points shy of the official Top 25%).
+Chasing five-game hot streaks (*Recent-5*) shows both sides of the Bróker paradox. Through the opening seven rounds it bled points badly (**1,040.4** vs **1,223.0** for CatBoost + Bróker, **−182.6 pts** behind), yet riding hot price movers built a **€9.64M** war chest (+€1.01M wealthier than CatBoost). Over J8–J12 that extra buying power let it afford €1M+ stars across the roster and surge to 1,959.8 points (~Top 18.6%). The lesson for any manager is clear: **in SuperManager, compounding early-season budget eventually weighs almost as heavily as pure single-round forecast accuracy**.
 
-Below you can step through **the AI's actual roster round by round (J1–J12)** generated by Direct Staged CatBoost + early Bróker on official ACB box scores, EuroLeague/EuroCup workload, and all 12 official `acb.com` Friday medical bulletins, hit **Play J1→J12** to watch its weekly transfers unfold (with the outgoing card stacked behind), and see how far each round lands from the **ideal hindsight team** of that weekend.
+Below you can step through **the AI's actual roster round by round (J1–J12)** generated by Direct Staged CatBoost + early Bróker on official ACB box scores, EuroLeague/EuroCup workload, postponed-game filtering, and all 12 official `acb.com` Friday medical bulletins, hit **Play J1→J12** to watch its weekly transfers unfold (with the outgoing card stacked behind), and see how far each round lands from the **ideal hindsight team** of that weekend.
 
 <CourtLineupOptimizer client:visible lang="en" />
 
@@ -170,7 +170,7 @@ Below you can step through **the AI's actual roster round by round (J1–J12)** 
 
 To keep myself honest, I judged the system across three separate tests.
 
-In the **full J1–J12 replay** using official ACB box scores, EuroLeague/EuroCup workload, and all **12 official `acb.com` Friday medical bulletins** (358 dated pre-lock observations, zero future leakage), adding the J7–J12 bulletins first lifted pure-points CatBoost by **+46.6 points** (to 1,822.0 pts, ~Top 34%), and adding early J1–J6 Bróker weighting pushed it to **1,889.0 points** (€8.70M Bróker, #1 among all AI models). That captures **57.2% of the 3,305.2 continuous legal oracle**, with round peaks of **70.0% in J3 (169.8 pts)** and **66.8% in J12 (179.2 pts)**, climbing steadily from Top 54% in J2 to **~Top 26.5% of all 97,926 Classic teams**. My human squad **EsoEsAntideportiva** still leads at **2,023.2 points** (Top 11.4%, 61.2% of the oracle), while #1 leader **SHORTS INFINITS** reaches **2,357.6 points** (71.3% of the oracle). I also tested aggressive anti-DNP filters (`p_play >= 0.80` or heavy `1 − p_play` penalties): even though they cut real DNPs from 5 down to 1, they **cost roughly 150 points** by screening out high-ceiling EuroLeague stars and returning players.
+In the **full J1–J12 replay** using official ACB box scores, EuroLeague/EuroCup workload, all **12 official `acb.com` Friday medical bulletins** (358 dated pre-lock observations), and realistic market rules (filtering postponed matches like J2's `JOV vs MBA` and players not yet registered in the market), **Direct CatBoost + early Bróker** breaks into the **official Top 25%** at **1,918.0 points** (€8.63M Bróker, **~Top 23.3%** of all 97,926 teams, and **1,223.0 pts in J1–J7**, peaking at Top 12.8% in J4). That captures **58.0% of the 3,305.2 continuous legal oracle**, with **only 2 real DNPs across 120 player-slots** (Balcerowski in J6 and Batemon in J9) and round peaks of **70.0% in J3** and **67.9% in J12 (182.2 pts)**. My human squad **EsoEsAntideportiva** still leads at **2,023.2 points** (Top 11.4%, 61.2% of the oracle), while #1 leader **SHORTS INFINITS** reaches **2,357.6 points** (71.3% of the oracle). I also tested aggressive anti-DNP filters (`p_play >= 0.80` or heavy `1 − p_play` penalties): even though they trim DNPs, they **cost roughly 150 points** by screening out high-ceiling EuroLeague stars and returning players.
 
 The second test was real-world fire: **one hash-frozen live round (J8, November 12, 2026)**. Before Saturday lock I sealed the recommendation from the earlier active model (*context-v3*). It made four swaps, scored **129.8 points** (+40.0 over holding the J7 roster at 89.8, and 10.2 behind my actual 140.0), and caught a real production bug. To keep team minutes summing to 200 (five players times 40 minutes), the post-processor scaled healthy players upward whenever injuries dragged the raw total near 100. That pushed Justin Robinson from 20.0 to 37.4 projected minutes (he played 15.1) and Andrés Feliz from 18.6 to 38.0 (he played 24.0). The fix was simple: cap teams at 200 minutes and never inflate upward. *(I paused frozen live trials during J9–J12 while rebuilding the four CatBoost heads and fixing that normalizer.)*
 

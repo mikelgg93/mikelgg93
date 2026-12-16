@@ -25,8 +25,8 @@ export default function LeaderboardPercentileExplorer({
 			label: es
 				? "CatBoost + Bróker J1–J6 (J1–J12)"
 				: "CatBoost + Early Bróker (J1–J12)",
-			pct: 57.2,
-			pts: "1,889.0",
+			pct: 58.0,
+			pts: "1,918.0",
 			tone: "bg-[var(--sm-orange)]",
 		},
 		{
@@ -231,13 +231,13 @@ export default function LeaderboardPercentileExplorer({
 									: "CatBoost + Early Bróker (AI)"}
 							</td>
 							<td className="py-2.5 px-3 text-right text-[var(--sm-orange)] font-semibold">
-								{(1111.2).toLocaleString(locale, { minimumFractionDigits: 1 })}
+								{(1223.0).toLocaleString(locale, { minimumFractionDigits: 1 })}
 							</td>
 							<td className="py-2.5 px-3 text-right text-[var(--sm-orange)] font-semibold">
-								{(1889.0).toLocaleString(locale, { minimumFractionDigits: 1 })}
+								{(1918.0).toLocaleString(locale, { minimumFractionDigits: 1 })}
 							</td>
 							<td className="py-2.5 pl-3 text-right text-muted-foreground">
-								~Top 26.5%
+								~Top 23.3%
 							</td>
 						</tr>
 					</tbody>

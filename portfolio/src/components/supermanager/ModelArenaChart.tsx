@@ -25,57 +25,57 @@ const J1_J12_MODELS: ModelRow[] = [
 		noteEs: "Mi equipo real hasta la J12 (#11.145 / 97.926 · 9,10 M€ Bróker).",
 	},
 	{
-		name: "Direct CatBoost + Bróker J1–J6",
-		points: 1889.0,
-		wealth: 8.7,
-		tag: "winner",
+		name: "Recent-5 form",
+		points: 1959.8,
+		wealth: 9.64,
+		tag: "baseline",
 		noteEn:
-			"Best AI policy over J1–J12: 57.2% of the 3,305.2 legal oracle (€8.70M Bróker, ~Top 26.5%).",
+			"Lagged CatBoost by −182.6 pts in J1–J7, then its €9.64M Bróker war chest surged in J8–J12 (~Top 18.6%).",
 		noteEs:
-			"Mejor IA en J1–J12: 57,2 % del oráculo legal de 3.305,2 (8,70 M€ Bróker, ~Top 26,5 %).",
+			"Iba −182,6 pts detrás en J1–J7, pero su Bróker de 9,64 M€ remontó en J8–J12 (~Top 18,6 %).",
 	},
 	{
-		name: "Direct CatBoost (points only)",
-		points: 1822.0,
-		wealth: 8.4,
+		name: "Direct CatBoost + Bróker J1–J6",
+		points: 1918.0,
+		wealth: 8.63,
+		tag: "winner",
+		noteEn:
+			"Best ML model over J1–J12 (1,223.0 in J1–J7 · 58.0% of legal oracle · €8.63M · ~Top 23.3%).",
+		noteEs:
+			"Mejor modelo ML en J1–J12 (1.223,0 en J1–J7 · 58,0 % del oráculo · 8,63 M€ · ~Top 23,3 %).",
+	},
+	{
+		name: "Anchored CatBoost",
+		points: 1878.2,
+		wealth: 8.48,
 		tag: "challenger",
 		noteEn:
-			"Pure-points objective (ew=0): 55.1% of the legal oracle (€8.40M Bróker, ~Top 34%).",
-		noteEs:
-			"Objetivo solo puntos (ew=0): 55,1 % del oráculo legal (8,40 M€ Bróker, ~Top 34 %).",
+			"Residual corrections around personal rate × minutes (€8.48M Bróker).",
+		noteEs: "Correcciones sobre tasa personal × minutos (8,48 M€ Bróker).",
 	},
 	{
 		name: "Opp + Personal rate (control)",
-		points: 1790.0,
-		wealth: 8.22,
+		points: 1858.2,
+		wealth: 7.98,
 		tag: "challenger",
 		noteEn: "Matched 80-feature opportunity control with shrunk raw PIR rate.",
 		noteEs:
 			"Control de 80 variables con tasa personal de valoración suavizada.",
 	},
 	{
-		name: "Recent-5 form",
-		points: 1765.8,
-		wealth: 9.43,
-		tag: "baseline",
-		noteEn:
-			"Richest squad (€9.43M Bróker), yet 123.2 pts behind Direct CatBoost + Bróker.",
-		noteEs:
-			"Equipo más rico (9,43 M€), pero 123,2 pts detrás de CatBoost + Bróker.",
-	},
-	{
-		name: "Anchored CatBoost",
-		points: 1677.2,
-		wealth: 7.96,
+		name: "Direct CatBoost (points only)",
+		points: 1831.8,
+		wealth: 8.38,
 		tag: "challenger",
 		noteEn:
-			"Residual corrections around personal rate × minutes; inconsistent.",
-		noteEs: "Correcciones sobre tasa personal × minutos; más irregular.",
+			"Pure-points objective (ew=0): 55.4% of the legal oracle (€8.38M Bróker).",
+		noteEs:
+			"Objetivo solo puntos (ew=0): 55,4 % del oráculo legal (8,38 M€ Bróker).",
 	},
 	{
 		name: "Price-only control",
-		points: 868.4,
-		wealth: 4.31,
+		points: 1071.6,
+		wealth: 4.69,
 		tag: "baseline",
 		noteEn: "Simple market-price proxy excluding confirmed outs.",
 		noteEs:
@@ -419,9 +419,9 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 							strokeWidth="1"
 						/>
 
-						{/* Grid ticks: X wealth 7.7M..9.6M, Y points 1620..2080 */}
+						{/* Grid ticks: X wealth 7.7M..9.8M, Y points 1780..2080 */}
 						{[8.0, 8.5, 9.0, 9.5].map((w) => {
-							const x = 68 + ((w - 7.7) / (9.6 - 7.7)) * 520;
+							const x = 68 + ((w - 7.7) / (9.8 - 7.7)) * 520;
 							return (
 								<g key={w}>
 									<line
@@ -446,8 +446,8 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 								</g>
 							);
 						})}
-						{[1700, 1850, 2000].map((p) => {
-							const y = 220 - ((p - 1620) / (2080 - 1620)) * 188;
+						{[1800, 1900, 2000].map((p) => {
+							const y = 220 - ((p - 1780) / (2080 - 1780)) * 188;
 							return (
 								<g key={p}>
 									<line
@@ -475,8 +475,8 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 
 						{/* Points */}
 						{paretoPoints.map((m) => {
-							const x = 68 + ((m.wealth! - 7.7) / (9.6 - 7.7)) * 520;
-							const y = 220 - ((m.points - 1620) / (2080 - 1620)) * 188;
+							const x = 68 + ((m.wealth! - 7.7) / (9.8 - 7.7)) * 520;
+							const y = 220 - ((m.points - 1780) / (2080 - 1780)) * 188;
 							const isWin = m.tag === "winner";
 							const isHuman = m.tag === "human";
 							const labelLeft = m.wealth! > 8.9;
