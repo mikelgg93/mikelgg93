@@ -33,9 +33,9 @@ Esta temporada 2026–27 mi equipo **EsoEsAntideportiva** marcha en el puesto **
       accent: true,
     },
     {
-      value: "55,1%",
+      value: "57,2%",
       label: "Del equipo ideal J1–J12 (oráculo)",
-      detail: "CatBoost Directo · 1.822,0 vs 3.305,2 pts ideales (12 partes médicos)",
+      detail: "CatBoost + Bróker J1–J6 · 1.889,0 vs 3.305,2 pts ideales (12 partes médicos)",
     },
     {
       value: "+40,0 pts",
@@ -101,7 +101,8 @@ No di con la tecla a la primera. Puse a competir distintas familias sobre las **
 | **Forma reciente (Recent-5)** | Media móvil de los últimos 5 partidos | 1.765,8 | Persigue rachas ya pasadas; gana mucho Bróker (9,43 M€) pero pierde puntos |
 | **Control estadístico (Opp + Personal)** | Media bayesiana ajustada por rival y minutos | 1.790,0 | Referencia sólida y estable, pero ciega a interacciones no lineales |
 | **Ridge / ExtraTrees / LightGBM / XGBoost** | Regresión directa de puntuación en un solo paso | ~7,496 RMSE | Error casi idéntico entre sí, pero mezclan ceros DNP con el quiebro del +20 % |
-| **Direct Staged CatBoost (elegido)** | 4 submodelos encadenados + ILP exacto a 1 jornada | **1.822,0** | Separa jugar, minutos, valoración bruta y bonus positivo sin sobreajustar |
+| **Direct Staged CatBoost (solo puntos)** | 4 submodelos encadenados + ILP exacto sin peso de Bróker | 1.822,0 | Separa jugar, minutos, valoración y +20 %, pero se atasca en presupuesto a mitad de temporada |
+| **Direct CatBoost + Bróker J1–J6 (elegido)** | Mismos 4 submodelos + peso de Bróker causal en J1–J6 | **1.889,0** | Construye capital al principio (8,70 M€) y lo convierte en puntos en J7–J12 (~Top 26,5 %) |
 
 *(En la fase previa de selección sobre J1–J7 también descarté CatBoost YetiRank con calibración isotónica y un optimizador ILP a 3 jornadas: ordenar bien arriba no garantiza euros por punto exactos, y el ruido a tres semanas vista destruye el valor del plan multi-jornada.)*
 
@@ -151,17 +152,17 @@ Reproducir la fórmula oficial del Bróker con un margen de un solo euro en 53.9
       detail: "El equipo más rico de toda la comparativa",
     },
     {
-      value: "−56,2 pts",
-      label: "Por detrás de CatBoost en puntos",
-      detail: "1.765,8 pts vs 1.822,0 pts · perseguir subidas de precio costó puntos reales",
+      value: "−123,2 pts",
+      label: "Por detrás de CatBoost + Bróker en puntos",
+      detail: "1.765,8 pts vs 1.889,0 pts · perseguir subidas de precio sin control costó puntos reales",
       accent: true,
     },
   ]}
 />
 
-El modelo ingenuo de rachas recientes (*Recent-5*) construyó el equipo más rico del experimento (9,43 M€ de Bróker, más de un millón por encima de CatBoost), pero terminó 56,2 puntos por detrás en la clasificación. En cambio, CatBoost directo se centró en maximizar puntos esperados, cerró en 8,40 M€ y ganó a todos los rivales de IA.
+El modelo ingenuo de rachas recientes (*Recent-5*) construyó el equipo más rico del experimento (9,43 M€ de Bróker), pero terminó 123,2 puntos por detrás en la clasificación. En cambio, **ponderar el Bróker esperado solo en las seis primeras jornadas (J1–J6)** con la fórmula oficial y pasar después a maximizar puntos puros le dio a CatBoost un salto de **+67,0 puntos** frente a su propia versión sin Bróker (de 1.822,0 a **1.889,0 pts**, subiendo el capital de 8,40 a 8,70 M€ y rozando el Top 25 % oficial).
 
-En la pizarra de abajo puedes recorrer **el equipo real de la IA jornada a jornada (J1–J12)** generado por Direct Staged CatBoost con las actas oficiales ACB, Euroliga/EuroCup y los 12 partes médicos oficiales de `acb.com`, pulsar **Animar J1→J12** para ver cómo rota los fichajes (con la tarjeta saliente apilada detrás) y comprobar en cada jornada a cuántos puntos se queda del **equipo ideal (oráculo perfecto)** de ese fin de semana.
+En la pizarra de abajo puedes recorrer **el equipo real de la IA jornada a jornada (J1–J12)** generado por Direct Staged CatBoost + Bróker temprano con las actas oficiales ACB, Euroliga/EuroCup y los 12 partes médicos oficiales de `acb.com`, pulsar **Animar J1→J12** para ver cómo rota los fichajes (con la tarjeta saliente apilada detrás) y comprobar en cada jornada a cuántos puntos se queda del **equipo ideal (oráculo perfecto)** de ese fin de semana.
 
 <CourtLineupOptimizer client:visible lang="es" />
 
@@ -169,7 +170,7 @@ En la pizarra de abajo puedes recorrer **el equipo real de la IA jornada a jorna
 
 Para no engañarme con una sola foto favorable, sometí el sistema a tres pruebas distintas.
 
-En el **replay completo J1–J12** con actas ACB, carga europea de Euroliga/EuroCup y los **12 partes médicos oficiales de los viernes en `acb.com`** (358 observaciones fechadas estrictamente antes del cierre, cero fugas del futuro), añadir los partes de J7–J12 impulsó a Direct Staged CatBoost en **+46,6 puntos** hasta cerrar en **1.822,0 puntos** (8,40 M€ de Bróker, #1 entre todos los modelos de IA). Eso supone capturar el **55,1 % del oráculo legal continuo de 3.305,2 puntos**, con picos de **77,2 % en la J3 (187,2 pts)**, **75,9 % en la J6 (207,6 pts)** y **69,8 % en la J7 (190,2 pts)**, y situarse en torno al **Top 34 % de los 97.926 equipos** del Clásico. Mi equipo humano **EsoEsAntideportiva** marcha por delante con **2.023,2 puntos** (Top 11,4 %, 61,2 % del oráculo) y el líder #1 **SHORTS INFINITS** alcanza **2.357,6 puntos** (71,3 % del oráculo). Como detalle importante de diagnóstico: en una prueba anterior donde arranqué CatBoost desde una plantilla inicial diferente, su ventaja sobre el control estadístico se redujo notablemente, confirmando cuánto pesan la primera semana y las bajas de última hora.
+En el **replay completo J1–J12** con actas ACB, carga europea de Euroliga/EuroCup y los **12 partes médicos oficiales de los viernes en `acb.com`** (358 observaciones fechadas estrictamente antes del cierre, cero fugas del futuro), añadir los partes de J7–J12 impulsó primero al CatBoost puro en **+46,6 puntos** (hasta 1.822,0 pts, ~Top 34 %) y sumar peso de Bróker en J1–J6 lo llevó hasta **1.889,0 puntos** (8,70 M€ de Bróker, #1 entre todos los modelos de IA). Eso supone capturar el **57,2 % del oráculo legal continuo de 3.305,2 puntos**, con picos del **70,0 % en la J3 (169,8 pts)** y **66,8 % en la J12 (179,2 pts)**, escalando desde el Top 54 % en J2 hasta **~Top 26,5 % de los 97.926 equipos** del Clásico (a solo 13,6 puntos del Top 25 % oficial). Mi equipo humano **EsoEsAntideportiva** sigue por delante con **2.023,2 puntos** (Top 11,4 %, 61,2 % del oráculo) y el líder #1 **SHORTS INFINITS** alcanza **2.357,6 puntos** (71,3 % del oráculo). También probé filtros duros anti-ceros (`p_play >= 0,80` o penalizar fuerte `1 − p_play`): aunque reducen los DNPs reales de 5 a 1, **hunden la puntuación en unos 150 puntos** porque descartan estrellas de Euroliga y retornos de lesión con mayor techo.
 
 La segunda prueba fue el fuego real: **una jornada congelada en vivo (J8, 12 de noviembre de 2026)**. Antes del cierre del sábado sellé con hash el paquete del modelo activo entonces (*context-v3*). Hizo cuatro cambios, sumó **129,8 puntos** (+40,0 frente a quedarse quieto con 89,8, y 10,2 por detrás de mis 140,0 reales) y, lo más valioso de todo, destapó un fallo de producción que en retrospectiva era obvio. Para forzar que los minutos de un equipo sumaran 200 (cinco jugadores por cuarenta minutos), el posprocesador escalaba al alza a los sanos cuando faltaban varios lesionados. El resultado fue cómico: proyectó 37,4 minutos a Justin Robinson (jugó 15,1) y 38,0 a Andrés Feliz (jugó 24,0). La corrección fue inmediata: tope máximo de 200 minutos por equipo y prohibido inflar al alza. *(Pausé las pruebas en vivo entre J9 y J12 mientras reconstruía los cuatro submodelos de CatBoost y corregía ese normalizador.)*
 

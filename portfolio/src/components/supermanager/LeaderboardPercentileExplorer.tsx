@@ -22,9 +22,11 @@ export default function LeaderboardPercentileExplorer({
 
 	const oracleMarks = [
 		{
-			label: es ? "CatBoost Directo (J1–J12)" : "Direct CatBoost (J1–J12)",
-			pct: 55.1,
-			pts: "1,822.0",
+			label: es
+				? "CatBoost + Bróker J1–J6 (J1–J12)"
+				: "CatBoost + Early Bróker (J1–J12)",
+			pct: 57.2,
+			pts: "1,889.0",
 			tone: "bg-[var(--sm-orange)]",
 		},
 		{
@@ -224,16 +226,18 @@ export default function LeaderboardPercentileExplorer({
 						</tr>
 						<tr>
 							<td className="py-2.5 pr-4 font-sans font-medium text-[var(--sm-orange)]">
-								{es ? "CatBoost Directo (IA)" : "Direct CatBoost (AI)"}
+								{es
+									? "CatBoost + Bróker J1–J6 (IA)"
+									: "CatBoost + Early Bróker (AI)"}
 							</td>
 							<td className="py-2.5 px-3 text-right text-[var(--sm-orange)] font-semibold">
-								{(1154.4).toLocaleString(locale, { minimumFractionDigits: 1 })}
+								{(1111.2).toLocaleString(locale, { minimumFractionDigits: 1 })}
 							</td>
 							<td className="py-2.5 px-3 text-right text-[var(--sm-orange)] font-semibold">
-								{(1822.0).toLocaleString(locale, { minimumFractionDigits: 1 })}
+								{(1889.0).toLocaleString(locale, { minimumFractionDigits: 1 })}
 							</td>
 							<td className="py-2.5 pl-3 text-right text-muted-foreground">
-								~Top 34%
+								~Top 26.5%
 							</td>
 						</tr>
 					</tbody>

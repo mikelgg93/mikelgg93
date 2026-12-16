@@ -47,7 +47,7 @@ const HUMAN_PCT = [
 	13.2, 12.7, 12.3, 10.2, 11.1, 12.1, 11.5, 12.1, 11.8, 11.6, 10.4, 11.4,
 ];
 const AI_REPLAY_PCT = [
-	28.0, 46.0, 31.0, 34.0, 33.0, 22.0, 20.5, 33.0, 35.0, 31.5, 35.5, 34.0,
+	39.5, 54.0, 45.1, 37.9, 36.6, 37.0, 35.3, 36.8, 35.9, 34.9, 30.4, 26.5,
 ];
 
 export default function SeasonTrajectoryChart({
@@ -634,12 +634,12 @@ export default function SeasonTrajectoryChart({
 					</text>
 					<text
 						x={W - padR + 8}
-						y={yPct(34.0) + 4}
+						y={yPct(26.5) + 4}
 						fill="var(--sm-orange)"
 						fontSize="10"
 						fontFamily="var(--font-mono)"
 					>
-						IA ~Top 34%
+						IA ~Top 26.5%
 					</text>
 				</svg>
 			)}
@@ -670,8 +670,8 @@ export default function SeasonTrajectoryChart({
 
 			<figcaption className="mt-4 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
 				{es
-					? "Datos reales J1–J12 de la API oficial y del replay completo de CatBoost (entrenado antes de julio de 2026 con actas ACB + Euroliga/EuroCup + los 12 partes médicos fechados de acb.com): 1.822,0 pts IA (~Top 34 %) vs 2.023,2 humano (#11.145) vs 2.357,6 líder (#1) vs 3.305,2 oráculo legal sobre 97.926 equipos."
-					: "Real J1–J12 data from the official API and full CatBoost replay (trained pre-July 2026 on ACB + EuroLeague/EuroCup boxes + all 12 dated acb.com medical bulletins): 1,822.0 AI (~Top 34%) vs 2,023.2 human (#11,145) vs 2,357.6 leader (#1) vs 3,305.2 legal oracle across 97,926 teams."}
+					? "Datos reales J1–J12 de la API oficial y del replay completo de CatBoost + Bróker temprano (entrenado antes de julio de 2026 con actas ACB + Euroliga/EuroCup + los 12 partes médicos fechados de acb.com): 1.889,0 pts IA (~Top 26,5 %) vs 2.023,2 humano (#11.145) vs 2.357,6 líder (#1) vs 3.305,2 oráculo legal sobre 97.926 equipos."
+					: "Real J1–J12 data from the official API and full CatBoost + early-Bróker replay (trained pre-July 2026 on ACB + EuroLeague/EuroCup boxes + all 12 dated acb.com medical bulletins): 1,889.0 AI (~Top 26.5%) vs 2,023.2 human (#11,145) vs 2,357.6 leader (#1) vs 3,305.2 legal oracle across 97,926 teams."}
 			</figcaption>
 		</figure>
 	);

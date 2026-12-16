@@ -25,14 +25,24 @@ const J1_J12_MODELS: ModelRow[] = [
 		noteEs: "Mi equipo real hasta la J12 (#11.145 / 97.926 · 9,10 M€ Bróker).",
 	},
 	{
-		name: "Direct Staged CatBoost",
-		points: 1822.0,
-		wealth: 8.4,
+		name: "Direct CatBoost + Bróker J1–J6",
+		points: 1889.0,
+		wealth: 8.7,
 		tag: "winner",
 		noteEn:
-			"Best AI policy over J1–J12: 55.1% of the 3,305.2 legal oracle (€8.40M Bróker).",
+			"Best AI policy over J1–J12: 57.2% of the 3,305.2 legal oracle (€8.70M Bróker, ~Top 26.5%).",
 		noteEs:
-			"Mejor IA en J1–J12: 55,1 % del oráculo legal de 3.305,2 (8,40 M€ Bróker).",
+			"Mejor IA en J1–J12: 57,2 % del oráculo legal de 3.305,2 (8,70 M€ Bróker, ~Top 26,5 %).",
+	},
+	{
+		name: "Direct CatBoost (points only)",
+		points: 1822.0,
+		wealth: 8.4,
+		tag: "challenger",
+		noteEn:
+			"Pure-points objective (ew=0): 55.1% of the legal oracle (€8.40M Bróker, ~Top 34%).",
+		noteEs:
+			"Objetivo solo puntos (ew=0): 55,1 % del oráculo legal (8,40 M€ Bróker, ~Top 34 %).",
 	},
 	{
 		name: "Opp + Personal rate (control)",
@@ -49,8 +59,9 @@ const J1_J12_MODELS: ModelRow[] = [
 		wealth: 9.43,
 		tag: "baseline",
 		noteEn:
-			"Richest squad (€9.43M Bróker), yet 56.2 pts behind Direct CatBoost.",
-		noteEs: "Equipo más rico (9,43 M€), pero 56,2 pts detrás de CatBoost.",
+			"Richest squad (€9.43M Bróker), yet 123.2 pts behind Direct CatBoost + Bróker.",
+		noteEs:
+			"Equipo más rico (9,43 M€), pero 123,2 pts detrás de CatBoost + Bróker.",
 	},
 	{
 		name: "Anchored CatBoost",
