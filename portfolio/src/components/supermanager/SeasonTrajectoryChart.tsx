@@ -370,7 +370,7 @@ export default function SeasonTrajectoryChart({
 					/>
 					<circle
 						cx={xOf(12)}
-						cy={yPts(1822.0)}
+						cy={yPts(AI_REPLAY_PTS[AI_REPLAY_PTS.length - 1]!)}
 						r="4.5"
 						fill="var(--sm-orange)"
 						stroke="var(--background)"
@@ -414,7 +414,7 @@ export default function SeasonTrajectoryChart({
 					</text>
 					<text
 						x={W - padR + 8}
-						y={yPts(2023.2) + 3}
+						y={yPts(2023.2) - 2}
 						fill="var(--foreground)"
 						fontSize="10.5"
 						fontFamily="var(--font-sans)"
@@ -424,13 +424,14 @@ export default function SeasonTrajectoryChart({
 					</text>
 					<text
 						x={W - padR + 8}
-						y={yPts(1822.0) + 4}
+						y={yPts(AI_REPLAY_PTS[AI_REPLAY_PTS.length - 1]!) + 8}
 						fill="var(--sm-orange)"
 						fontSize="10.5"
 						fontFamily="var(--font-sans)"
 						fontWeight="600"
 					>
-						IA · {fmtNum(1822.0)}
+						{es ? "IA" : "AI"} ·{" "}
+						{fmtNum(AI_REPLAY_PTS[AI_REPLAY_PTS.length - 1]!)}
 					</text>
 					<text
 						x={W - padR + 8}
