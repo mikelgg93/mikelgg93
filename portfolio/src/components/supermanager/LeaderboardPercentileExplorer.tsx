@@ -229,11 +229,11 @@ export default function LeaderboardPercentileExplorer({
 							<td className="py-2.5 px-3 text-right text-[var(--sm-orange)] font-semibold">
 								{(1237.8).toLocaleString(locale, { minimumFractionDigits: 1 })}
 							</td>
-							<td className="py-2.5 px-3 text-right text-muted-foreground">
-								—
+							<td className="py-2.5 px-3 text-right text-[var(--sm-orange)] font-semibold">
+								{(1775.4).toLocaleString(locale, { minimumFractionDigits: 1 })}
 							</td>
 							<td className="py-2.5 pl-3 text-right text-muted-foreground">
-								{es ? "Solo simulación J1–J7" : "J1–J7 replay only"}
+								{es ? "~Top 39% (sin bajas J8–J12)" : "~Top 39% (blind J8–J12)"}
 							</td>
 						</tr>
 					</tbody>

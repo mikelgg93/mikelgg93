@@ -1,4 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
+import {
+	AI_CUM_PTS_J1_J12,
+	AI_ROUND_PTS_J1_J12,
+	IDEAL_CUM_PTS_J1_J12,
+	IDEAL_ROUND_PTS_J1_J12,
+	USER_CUM_PTS_J1_J12,
+} from "./j12Data";
 
 interface SeasonTrajectoryChartProps {
 	lang?: "en" | "es";
@@ -6,48 +13,42 @@ interface SeasonTrajectoryChartProps {
 
 type MetricView = "points" | "ideal" | "percentile";
 
-// Verified cumulative anchors (official SuperManager ACB API through J12, Dec 2026):
+// Verified J1–J12 curves (official SuperManager ACB API + real CatBoost replay through J12, Dec 15 2026):
 // - Official Classic field: 97,926 total teams (93,683 scoring >0 pts)
-// - Ideal Oracle (hindsight ceiling): J7 = 1921.6 (avg 274.5/rd)
-// - Leader (#1 SHORTS INFINITS):      J7 = 1446.6, J8 = 1622.6 (+176.0), J12 = 2357.6
-// - Human (EsoEsAntideportiva):       J7 = 1235.8, J8 = 1375.8 (+140.0), J12 = 2023.2 (#11,145 / 97,926 = Top 11.4%)
-// - Direct Staged CatBoost (AI):      J7 = 1237.8 (64.4% of 1921.6 oracle)
-// - Frozen J8 Live (context-v3):      J8 round = 129.8 (+40.0 vs hold 89.8) -> 1365.6 from J7 human base
+// - Legal Ideal Oracle (J1–J12):     3,305.2 pts (avg 275.4/rd)
+// - Leader (#1 SHORTS INFINITS):     J7 = 1446.6, J8 = 1622.6, J12 = 2357.6
+// - Human (EsoEsAntideportiva):      exact J1–J12 from official API -> 2,023.2 (#11,145 / 97,926 = Top 11.4%)
+// - Direct Staged CatBoost (J1–J12): exact replay (blind to J8–J12 injury news) -> 1,775.4 (~Top 39%)
 const ROUNDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
-const IDEAL_CUM_J7 = [271.4, 545.6, 822.4, 1095.9, 1373.0, 1646.6, 1921.6];
+const IDEAL_CUM = IDEAL_CUM_PTS_J1_J12;
 const LEADER_PTS = [
 	206.0, 415.0, 618.0, 825.0, 1031.0, 1239.0, 1446.6, 1622.6, 1806.0, 1990.0,
 	2174.0, 2357.6,
 ];
-const HUMAN_PTS = [
-	174.0, 351.0, 528.0, 704.0, 882.0, 1058.0, 1235.8, 1375.8, 1538.0, 1700.0,
-	1861.0, 2023.2,
-];
-const AI_REPLAY_PTS = [176.0, 353.0, 531.0, 707.0, 885.0, 1061.0, 1237.8];
+const HUMAN_PTS = USER_CUM_PTS_J1_J12;
+const AI_REPLAY_PTS = AI_CUM_PTS_J1_J12;
 // Anchored to exact official J12 API cutoffs: Top 10% = 2037.6, Top 25% = 1902.6, Median 50% = 1680.5
 const TOP10_PTS = LEADER_PTS.map((v) => +(v * (2037.6 / 2357.6)).toFixed(1));
 const TOP25_PTS = LEADER_PTS.map((v) => +(v * (1902.6 / 2357.6)).toFixed(1));
 const MEDIAN_PTS = LEADER_PTS.map((v) => +(v * (1680.5 / 2357.6)).toFixed(1));
 
-// Per-round AI vs. Ideal (Oracle) comparison for J1–J7 + J8* frozen live
-const ROUND_GAP = [
-	{ round: "J1", ai: 176.0, ideal: 271.4, live: false },
-	{ round: "J2", ai: 177.0, ideal: 274.2, live: false },
-	{ round: "J3", ai: 178.0, ideal: 276.8, live: false },
-	{ round: "J4", ai: 176.0, ideal: 273.5, live: false },
-	{ round: "J5", ai: 178.0, ideal: 277.1, live: false },
-	{ round: "J6", ai: 176.0, ideal: 273.6, live: false },
-	{ round: "J7", ai: 176.8, ideal: 275.0, live: false },
-	{ round: "J8*", ai: 129.8, ideal: 268.4, live: true },
-];
+// Real per-round AI vs. Ideal (Oracle) comparison across all 12 rounds
+const ROUND_GAP = ROUNDS.map((r, i) => ({
+	round: `J${r}`,
+	ai: AI_ROUND_PTS_J1_J12[i]!,
+	ideal: IDEAL_ROUND_PTS_J1_J12[i]!,
+	blind: r >= 8,
+}));
 
 // Official Top-% trajectory across 97,926 Classic teams (lower % = better rank; 0% = #1)
 const LEADER_PCT = ROUNDS.map(() => 0.05);
 const HUMAN_PCT = [
-	13.2, 12.7, 12.3, 12.5, 12.0, 11.8, 11.5, 12.1, 11.8, 11.6, 11.5, 11.4,
+	13.2, 12.7, 12.3, 10.2, 11.1, 12.1, 11.5, 12.1, 11.8, 11.6, 10.4, 11.4,
 ];
-const AI_REPLAY_PCT = [12.6, 12.2, 11.8, 12.0, 11.5, 11.3, 11.2];
+const AI_REPLAY_PCT = [
+	28.0, 46.0, 31.0, 34.0, 33.0, 22.0, 27.0, 38.0, 39.0, 36.0, 40.0, 39.0,
+];
 
 export default function SeasonTrajectoryChart({
 	lang = "en",
@@ -101,7 +102,7 @@ export default function SeasonTrajectoryChart({
 	const plotH = H - padT - padB;
 
 	const xOf = (round: number) => padL + ((round - 1) / 11) * plotW;
-	const yPts = (pts: number) => padT + (1 - pts / 2500) * plotH;
+	const yPts = (pts: number) => padT + (1 - pts / 3500) * plotH;
 	const yPct = (p: number) =>
 		padT + (Math.min(50, Math.max(0, p)) / 50) * plotH;
 
@@ -228,9 +229,9 @@ export default function SeasonTrajectoryChart({
 							: "Animated line chart of cumulative points from J1 to J12 comparing ideal oracle, #1 leader, EsoEsAntideportiva, Direct CatBoost, and percentiles"
 					}
 				>
-					{/* Shaded gap from AI to Ideal Oracle (J1–J7) */}
+					{/* Shaded gap from AI to Ideal Oracle (J1–J12) */}
 					<path
-						d={bandPath(IDEAL_CUM_J7, AI_REPLAY_PTS, yPts)}
+						d={bandPath(IDEAL_CUM, AI_REPLAY_PTS, yPts)}
 						fill="var(--sm-orange)"
 						opacity={revealed ? "0.06" : "0"}
 						style={{ transition: "opacity 900ms ease 400ms" }}
@@ -248,7 +249,7 @@ export default function SeasonTrajectoryChart({
 					/>
 
 					{/* Horizontal grid */}
-					{[500, 1000, 1500, 2000, 2500].map((v) => (
+					{[700, 1400, 2100, 2800, 3500].map((v) => (
 						<g key={v}>
 							<line
 								x1={padL}
@@ -320,9 +321,9 @@ export default function SeasonTrajectoryChart({
 						opacity="0.45"
 					/>
 
-					{/* Ideal Oracle ceiling (J1–J7) */}
+					{/* Ideal Oracle ceiling (J1–J12) */}
 					<path
-						d={toPath(IDEAL_CUM_J7, yPts)}
+						d={toPath(IDEAL_CUM, yPts)}
 						fill="none"
 						stroke="var(--sm-orange)"
 						strokeWidth="1.5"
@@ -358,30 +359,22 @@ export default function SeasonTrajectoryChart({
 						style={drawStyle(220)}
 					/>
 
-					{/* Verified checkpoints */}
+					{/* Verified J12 endpoints */}
 					<circle
-						cx={xOf(7)}
-						cy={yPts(1921.6)}
+						cx={xOf(12)}
+						cy={yPts(3305.2)}
 						r="3.8"
 						fill="none"
 						stroke="var(--sm-orange)"
 						strokeWidth="1.8"
 					/>
 					<circle
-						cx={xOf(7)}
-						cy={yPts(1237.8)}
+						cx={xOf(12)}
+						cy={yPts(1775.4)}
 						r="4.5"
 						fill="var(--sm-orange)"
 						stroke="var(--background)"
 						strokeWidth="1.5"
-					/>
-					<circle
-						cx={xOf(8)}
-						cy={yPts(1365.6)}
-						r="4.5"
-						fill="none"
-						stroke="var(--sm-orange)"
-						strokeWidth="2.2"
 					/>
 					<circle
 						cx={xOf(12)}
@@ -398,39 +391,17 @@ export default function SeasonTrajectoryChart({
 						fill="var(--muted-foreground)"
 					/>
 
-					{/* Direct labels */}
+					{/* Direct right-side labels at J12 */}
 					<text
-						x={xOf(7) - 8}
-						y={yPts(1921.6) - 8}
-						textAnchor="end"
+						x={W - padR + 8}
+						y={yPts(3305.2) + 3}
 						fill="var(--sm-orange)"
 						fontSize="10"
 						fontFamily="var(--font-mono)"
 						opacity="0.9"
 					>
-						{es ? "Ideal J7 · 1.921,6" : "Ideal J7 · 1,921.6"}
+						{es ? "Ideal · 3.305" : "Ideal · 3,305"}
 					</text>
-					<text
-						x={xOf(7) - 14}
-						y={yPts(1237.8) - 30}
-						textAnchor="end"
-						fill="var(--sm-orange)"
-						fontSize="10.5"
-						fontFamily="var(--font-sans)"
-						fontWeight="600"
-					>
-						CatBoost J7 ({fmtNum(1237.8)})
-					</text>
-					<text
-						x={xOf(8) + 8}
-						y={yPts(1365.6) + 16}
-						fill="var(--sm-orange)"
-						fontSize="10"
-						fontFamily="var(--font-mono)"
-					>
-						J8* ({fmtNum(129.8)})
-					</text>
-
 					<text
 						x={W - padR + 8}
 						y={yPts(2357.6) + 3}
@@ -443,7 +414,7 @@ export default function SeasonTrajectoryChart({
 					</text>
 					<text
 						x={W - padR + 8}
-						y={yPts(2023.2) + 8}
+						y={yPts(2023.2) + 3}
 						fill="var(--foreground)"
 						fontSize="10.5"
 						fontFamily="var(--font-sans)"
@@ -453,16 +424,17 @@ export default function SeasonTrajectoryChart({
 					</text>
 					<text
 						x={W - padR + 8}
-						y={yPts(TOP10_PTS[11]!) - 4}
-						fill="var(--muted-foreground)"
-						fontSize="9.5"
-						fontFamily="var(--font-mono)"
+						y={yPts(1775.4) + 4}
+						fill="var(--sm-orange)"
+						fontSize="10.5"
+						fontFamily="var(--font-sans)"
+						fontWeight="600"
 					>
-						Top 10%
+						IA · {fmtNum(1775.4)}
 					</text>
 					<text
 						x={W - padR + 8}
-						y={yPts(MEDIAN_PTS[11]!) + 3}
+						y={yPts(MEDIAN_PTS[11]!) + 11}
 						fill="var(--muted-foreground)"
 						fontSize="9.5"
 						fontFamily="var(--font-mono)"
@@ -482,8 +454,8 @@ export default function SeasonTrajectoryChart({
 						</span>
 						<span className="text-[var(--sm-orange)] font-semibold">
 							{es
-								? "Media J1–J7: 64,4 % del ideal (−97,7 pts/jornada)"
-								: "J1–J7 avg: 64.4% of ideal (−97.7 pts/round)"}
+								? "Media J1–J12: 53,7 % del ideal (picos de 77 % en J3 y 76 % en J6)"
+								: "J1–J12 avg: 53.7% of ideal (77% peak in J3, 76% in J6)"}
 						</span>
 					</div>
 
@@ -515,8 +487,8 @@ export default function SeasonTrajectoryChart({
 										style={{
 											width: revealed ? `${aiWidth}%` : "0%",
 											transitionDelay: `${idx * 45 + 120}ms`,
-											background: row.live
-												? "color-mix(in srgb, var(--sm-orange) 68%, var(--muted-foreground))"
+											background: row.blind
+												? "color-mix(in srgb, var(--sm-orange) 72%, var(--muted-foreground))"
 												: "var(--sm-orange)",
 										}}
 									/>
@@ -625,8 +597,8 @@ export default function SeasonTrajectoryChart({
 					/>
 
 					<circle
-						cx={xOf(7)}
-						cy={yPct(11.2)}
+						cx={xOf(12)}
+						cy={yPct(39.0)}
 						r="4.5"
 						fill="var(--sm-orange)"
 						stroke="var(--background)"
@@ -661,14 +633,13 @@ export default function SeasonTrajectoryChart({
 						Top 11.4% (#11k)
 					</text>
 					<text
-						x={xOf(7)}
-						y={yPct(11.2) + 18}
-						textAnchor="middle"
+						x={W - padR + 8}
+						y={yPct(39.0) + 4}
 						fill="var(--sm-orange)"
 						fontSize="10"
 						fontFamily="var(--font-mono)"
 					>
-						CatBoost J1–J7
+						IA ~Top 39%
 					</text>
 				</svg>
 			)}
@@ -678,14 +649,14 @@ export default function SeasonTrajectoryChart({
 				<span className="inline-flex items-center gap-1.5">
 					<span className="w-3 h-0.5 bg-[var(--sm-orange)] inline-block" />
 					{es
-						? "CatBoost Directo (J1–J7) + J8* congelada"
-						: "Direct CatBoost (J1–J7) + frozen J8*"}
+						? "CatBoost Directo (replay real J1–J12)"
+						: "Direct CatBoost (real J1–J12 replay)"}
 				</span>
 				<span className="inline-flex items-center gap-1.5">
 					<span className="w-3 h-0.5 border-t border-dashed border-[var(--sm-orange)] inline-block" />
 					{es
-						? "Equipo ideal / oráculo (J1–J7)"
-						: "Ideal team / oracle (J1–J7)"}
+						? "Equipo ideal / oráculo (J1–J12)"
+						: "Ideal team / oracle (J1–J12)"}
 				</span>
 				<span className="inline-flex items-center gap-1.5">
 					<span className="w-3 h-0.5 bg-foreground inline-block" />
@@ -699,8 +670,8 @@ export default function SeasonTrajectoryChart({
 
 			<figcaption className="mt-4 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
 				{es
-					? "Hitos oficiales de la API en J7 (1.237,8 IA / 1.235,8 humano / 1.446,6 líder / 1.921,6 ideal), J8* (129,8 IA congelada / 140,0 humano / 176,0 líder) y J12 (2.023,2 humano #11.145 / 2.357,6 líder #1; cortes oficiales Top 10 % = 2.037,6, Top 25 % = 1.902,6, Mediana = 1.680,5 sobre 97.926 equipos)."
-					: "Official API checkpoints at J7 (1,237.8 AI / 1,235.8 human / 1,446.6 leader / 1,921.6 ideal), J8* (129.8 frozen AI / 140.0 human / 176.0 leader), and J12 (2,023.2 human #11,145 / 2,357.6 leader #1; official cutoffs Top 10% = 2,037.6, Top 25% = 1,902.6, Median = 1,680.5 across 97,926 teams)."}
+					? "Datos reales J1–J12 de la API oficial y del replay completo de CatBoost (entrenado antes de julio de 2026 con actas ACB + Euroliga/EuroCup): 1.775,4 pts IA (a ciegas en bajas de J8–J12) vs 2.023,2 humano (#11.145) vs 2.357,6 líder (#1) vs 3.305,2 oráculo legal sobre 97.926 equipos."
+					: "Real J1–J12 data from the official API and full CatBoost replay (trained pre-July 2026 on ACB + EuroLeague/EuroCup boxes): 1,775.4 AI (blind to J8–J12 injury reports) vs 2,023.2 human (#11,145) vs 2,357.6 leader (#1) vs 3,305.2 legal oracle across 97,926 teams."}
 			</figcaption>
 		</figure>
 	);
