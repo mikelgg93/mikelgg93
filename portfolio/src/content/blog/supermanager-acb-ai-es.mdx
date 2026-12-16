@@ -33,9 +33,9 @@ Esta temporada 2026–27 mi equipo **EsoEsAntideportiva** marcha en el puesto **
       accent: true,
     },
     {
-      value: "64,4%",
-      label: "Del equipo ideal (oráculo)",
-      detail: "CatBoost Directo en J1–J7 (1.237,8 vs 1.921,6 pts ideales)",
+      value: "55,1%",
+      label: "Del equipo ideal J1–J12 (oráculo)",
+      detail: "CatBoost Directo · 1.822,0 vs 3.305,2 pts ideales (12 partes médicos)",
     },
     {
       value: "+40,0 pts",
@@ -43,7 +43,7 @@ Esta temporada 2026–27 mi equipo **EsoEsAntideportiva** marcha en el puesto **
       detail: "Modelo anterior context-v3 · sellado con hash antes del cierre",
     },
   ]}
-  caption="Tres formas honestas de mirar el marcador: mi puesto real tras J12, cuánto se acerca la IA al equipo ideal en J1–J7 y una prueba congelada en vivo en la J8."
+  caption="Tres formas honestas de mirar el marcador: mi puesto real tras J12, cuánto se acerca la IA al equipo ideal en J1–J12 con los 12 partes médicos oficiales de acb.com, y una prueba congelada en vivo en la J8."
 />
 
 La respuesta corta es que **sí, una IA puede jugar de tú a tú contra un buen mánager humano**, pero solo cuando dejas de pedirle consejos a un chatbot. Un LLM genérico juega fatal al SuperManager porque no tiene los precios vivos del mercado, no sabe quién se pegó 35 minutos el jueves en Euroliga y se salta las restricciones de plantilla a la primera de cambio.
@@ -74,7 +74,7 @@ Ese presupuesto depende del **Bróker**. Cada jugador tiene una valoración de m
 
 ## De dónde salen los datos y las tres trampas que casi arruinan el proyecto
 
-Antes de entrenar un solo árbol necesitaba una base de datos histórica completamente limpia y, sobre todo, **sin fugas del futuro**. Monté una ingesta reproducible en SQLite que cruza tres fuentes abiertas a lo largo de diez temporadas completas (de 2016–17 a 2025–26) más la campaña actual 2026–27: las actas oficiales de `acb.com` (renderizadas en servidor con minutos, estadísticas completas y fecha exacta de salto inicial), el histórico de precios, posiciones y cupos del SuperManager ACB, y casi mil ochocientas actas europeas de Euroliga, EuroCup y BCL para saber quién llega fundido tras jugar entre semana.
+Antes de entrenar un solo árbol necesitaba una base de datos histórica completamente limpia y, sobre todo, **sin fugas del futuro**. Monté una ingesta reproducible en SQLite que cruza cuatro fuentes abiertas a lo largo de diez temporadas completas (de 2016–17 a 2025–26) más las doce jornadas disputadas de 2026–27: las actas oficiales de `acb.com` (renderizadas en servidor con minutos, estadísticas completas y fecha exacta de salto inicial), el histórico de precios, posiciones y cupos del SuperManager ACB, los **12 partes médicos oficiales de los viernes en `acb.com`** (358 observaciones fechadas estrictamente antes del cierre del sábado) y actas europeas de Euroliga y EuroCup para saber quién llega fundido tras jugar entre semana.
 
 <StatCalloutBand
   items={[
@@ -92,16 +92,18 @@ Pero lo más útil de ensuciarse las manos con los datos fue descubrir tres tram
 
 ## Qué modelos probé, cómo se entrena y por qué ganó CatBoost por etapas
 
-No di con la tecla a la primera. Puse a competir distintas familias sobre las siete primeras jornadas de 2026–27 con exactamente el mismo presupuesto y las mismas reglas, y el orden final dejó lecciones muy claras.
+No di con la tecla a la primera. Puse a competir distintas familias sobre las **doce jornadas completas de 2026–27 (J1–J12)** con exactamente el mismo presupuesto, los 12 partes médicos oficiales fechados antes del cierre y las mismas reglas, y el orden final dejó lecciones muy claras.
 
-| Familia / Modelo | Qué hace en esencia | Puntos J1–J7 | Por qué ganó o perdió |
+| Familia / Modelo | Qué hace en esencia | Puntos J1–J12 | Por qué ganó o perdió |
 | --- | --- | ---: | --- |
-| **Control por precio** | Ordena por precio de mercado excluyendo bajas | 899,6 | El mercado reacciona tarde a lesiones y rotaciones |
-| **Forma reciente (Recent-5)** | Media de los últimos 5 partidos | 993,4 | Persigue rachas ya pasadas; gana dinero pero pierde puntos |
+| **Control por precio** | Ordena por precio de mercado excluyendo bajas | 868,4 | El mercado reacciona tarde a lesiones y rotaciones |
+| **CatBoost anclado (Anchored)** | Predice corrección residual sobre el control estadístico | 1.677,2 | Encorsetarlo a un ancla rígida frena los cambios rápidos de rol |
+| **Forma reciente (Recent-5)** | Media móvil de los últimos 5 partidos | 1.765,8 | Persigue rachas ya pasadas; gana mucho Bróker (9,43 M€) pero pierde puntos |
+| **Control estadístico (Opp + Personal)** | Media bayesiana ajustada por rival y minutos | 1.790,0 | Referencia sólida y estable, pero ciega a interacciones no lineales |
 | **Ridge / ExtraTrees / LightGBM / XGBoost** | Regresión directa de puntuación en un solo paso | ~7,496 RMSE | Error casi idéntico entre sí, pero mezclan ceros DNP con el quiebro del +20 % |
-| **CatBoost YetiRank + isotónica** | Aprende a ordenar jugadores cada jornada y calibra a puntos | 1.103,4 | Ordenar bien arriba no garantiza precisión exacta en euros por punto |
-| **ILP a 3 jornadas** | Planifica fichajes con horizonte de 3 semanas | 1.164,4 | El ruido a 3 semanas vista destruye el valor del plan |
-| **Direct Staged CatBoost (elegido)** | 4 submodelos encadenados + ILP exacto a 1 jornada | **1.237,8** | Separa jugar, minutos, valoración bruta y bonus positivo sin sobreajustar |
+| **Direct Staged CatBoost (elegido)** | 4 submodelos encadenados + ILP exacto a 1 jornada | **1.822,0** | Separa jugar, minutos, valoración bruta y bonus positivo sin sobreajustar |
+
+*(En la fase previa de selección sobre J1–J7 también descarté CatBoost YetiRank con calibración isotónica y un optimizador ILP a 3 jornadas: ordenar bien arriba no garantiza euros por punto exactos, y el ruido a tres semanas vista destruye el valor del plan multi-jornada.)*
 
 Para entrenar sin hacerse trampas al solitario usé **validación cronológica en ventana expansiva**: cuando el modelo predice la jornada $t$, solo ha visto partidos cerrados antes del salto inicial de $t$, con validación fuera de muestra sobre dos temporadas enteras (2024–25 y 2025–26, corte fijo en julio de 2026) y ventanas de calibración separadas.
 
@@ -144,22 +146,22 @@ Reproducir la fórmula oficial del Bróker con un margen de un solo euro en 53.9
 <StatCalloutBand
   items={[
     {
-      value: "9,16 M€",
-      label: "Riqueza final en J7 de Recent-5",
+      value: "9,43 M€",
+      label: "Riqueza final en J12 de Recent-5",
       detail: "El equipo más rico de toda la comparativa",
     },
     {
-      value: "−244,4 pts",
+      value: "−56,2 pts",
       label: "Por detrás de CatBoost en puntos",
-      detail: "993,4 pts vs 1.237,8 pts · perseguir subidas de precio costó puntos reales",
+      detail: "1.765,8 pts vs 1.822,0 pts · perseguir subidas de precio costó puntos reales",
       accent: true,
     },
   ]}
 />
 
-El modelo ingenuo de rachas recientes (*Recent-5*) construyó el equipo más rico del experimento, pero terminó penúltimo en puntos. En cambio, CatBoost directo se centró en maximizar puntos esperados, cerró con 8,59 M€ y superó a todas las demás estrategias.
+El modelo ingenuo de rachas recientes (*Recent-5*) construyó el equipo más rico del experimento (9,43 M€ de Bróker, más de un millón por encima de CatBoost), pero terminó 56,2 puntos por detrás en la clasificación. En cambio, CatBoost directo se centró en maximizar puntos esperados, cerró en 8,40 M€ y ganó a todos los rivales de IA.
 
-En la pizarra de abajo puedes recorrer **el equipo real de la IA jornada a jornada (J1–J12)** generado por Direct Staged CatBoost sobre las actas oficiales ACB y Euroliga/EuroCup, pulsar **Animar J1→J12** para ver cómo rota los fichajes (con la tarjeta saliente apilada detrás) y comprobar en cada jornada a cuántos puntos se queda del **equipo ideal (oráculo perfecto)** de ese fin de semana.
+En la pizarra de abajo puedes recorrer **el equipo real de la IA jornada a jornada (J1–J12)** generado por Direct Staged CatBoost con las actas oficiales ACB, Euroliga/EuroCup y los 12 partes médicos oficiales de `acb.com`, pulsar **Animar J1→J12** para ver cómo rota los fichajes (con la tarjeta saliente apilada detrás) y comprobar en cada jornada a cuántos puntos se queda del **equipo ideal (oráculo perfecto)** de ese fin de semana.
 
 <CourtLineupOptimizer client:visible lang="es" />
 
@@ -167,7 +169,7 @@ En la pizarra de abajo puedes recorrer **el equipo real de la IA jornada a jorna
 
 Para no engañarme con una sola foto favorable, sometí el sistema a tres pruebas distintas.
 
-En el **replay completo J1–J12 con actas ACB y europeas actualizadas hasta diciembre de 2026**, el modelo corrió *completamente a ciegas* respecto a los partes médicos del viernes en J8–J12. Aun así, cerró en **1.775,4 puntos** (8,38 M€ de Bróker, **53,7 % del oráculo legal de 3.305,2 pts**, con picos del 77 % en la J3 y 76 % en la J6), superando a cerca del **61 % de los 97.926 equipos humanos** sin leer ni una sola noticia de lesiones. Cuando sí dispuso de los partes de bajas revisados en la ventana de desarrollo **J1–J7**, CatBoost directo subió hasta **1.237,8 puntos** (**64,4 % del oráculo** de 1.921,6), superando por 2,0 puntos a mi equipo real EsoEsAntideportiva (1.235,8) y quedando detrás del líder #1 SHORTS INFINITS (1.446,6; 75,3 %). Como esa ventana se inspeccionó varias veces durante el desarrollo, hice una comprobación incómoda: arrancar CatBoost desde la plantilla inicial del control estadístico (1.140,2) redujo su ventaja de +97,6 a +22,8 puntos. El equipo de partida y los partes médicos del viernes pesan muchísimo.
+En el **replay completo J1–J12** con actas ACB, carga europea de Euroliga/EuroCup y los **12 partes médicos oficiales de los viernes en `acb.com`** (358 observaciones fechadas estrictamente antes del cierre, cero fugas del futuro), añadir los partes de J7–J12 impulsó a Direct Staged CatBoost en **+46,6 puntos** hasta cerrar en **1.822,0 puntos** (8,40 M€ de Bróker, #1 entre todos los modelos de IA). Eso supone capturar el **55,1 % del oráculo legal continuo de 3.305,2 puntos**, con picos de **77,2 % en la J3 (187,2 pts)**, **75,9 % en la J6 (207,6 pts)** y **69,8 % en la J7 (190,2 pts)**, y situarse en torno al **Top 34 % de los 97.926 equipos** del Clásico. Mi equipo humano **EsoEsAntideportiva** marcha por delante con **2.023,2 puntos** (Top 11,4 %, 61,2 % del oráculo) y el líder #1 **SHORTS INFINITS** alcanza **2.357,6 puntos** (71,3 % del oráculo). Como detalle importante de diagnóstico: en una prueba anterior donde arranqué CatBoost desde una plantilla inicial diferente, su ventaja sobre el control estadístico se redujo notablemente, confirmando cuánto pesan la primera semana y las bajas de última hora.
 
 La segunda prueba fue el fuego real: **una jornada congelada en vivo (J8, 12 de noviembre de 2026)**. Antes del cierre del sábado sellé con hash el paquete del modelo activo entonces (*context-v3*). Hizo cuatro cambios, sumó **129,8 puntos** (+40,0 frente a quedarse quieto con 89,8, y 10,2 por detrás de mis 140,0 reales) y, lo más valioso de todo, destapó un fallo de producción que en retrospectiva era obvio. Para forzar que los minutos de un equipo sumaran 200 (cinco jugadores por cuarenta minutos), el posprocesador escalaba al alza a los sanos cuando faltaban varios lesionados. El resultado fue cómico: proyectó 37,4 minutos a Justin Robinson (jugó 15,1) y 38,0 a Andrés Feliz (jugó 24,0). La corrección fue inmediata: tope máximo de 200 minutos por equipo y prohibido inflar al alza. *(Pausé las pruebas en vivo entre J9 y J12 mientras reconstruía los cuatro submodelos de CatBoost y corregía ese normalizador.)*
 
@@ -181,6 +183,6 @@ En la gráfica de abajo puedes ver las tres perspectivas juntas y animadas: el r
 
 ## Qué me llevo de todo esto
 
-Construir una IA para el SuperManager ACB confirma algo que se repite en casi todo el machine learning aplicado: el salto gordo rara vez viene de un modelo más exótico, sino de respetar la estructura del problema (ceros DNP, quiebro del +20 %, optimización exacta y cero fugas de precios). Con eso basta para igualar el ritmo de un equipo Top 11 % entre casi cien mil plantillas y capturar casi dos tercios del techo teórico perfecto.
+Construir una IA para el SuperManager ACB confirma algo que se repite en casi todo el machine learning aplicado: el salto gordo rara vez viene de un modelo más exótico, sino de respetar la estructura del problema (ceros DNP, quiebro del +20 %, optimización exacta, partes médicos fechados y cero fugas de precios). Con eso basta para meterse cómodamente en el tercio superior entre casi cien mil equipos y capturar más de la mitad del techo teórico perfecto a lo largo de doce jornadas seguidas.
 
-Lo que todavía separa a la máquina del número uno del ranking (esos 11 puntos porcentuales extra hacia el equipo ideal) no está en las actas pasadas, sino en el ruido del viernes por la tarde: partes médicos de última hora, ruedas de prensa de entrenadores y intuir qué base suplente va a jugar 28 minutos antes de que exista un solo dato en la tabla. El siguiente paso es dejar correr este CatBoost mejorado cada semana en un servidor doméstico, sellar con hash sus cambios antes del cierre del sábado y medirme contra él jornada a jornada sin red.
+Lo que todavía separa a la máquina de un Top 10 % o del número uno del ranking (esos 6 a 16 puntos porcentuales extra hacia el equipo ideal) no está en las actas pasadas, sino en el ruido del viernes por la tarde: descartes técnicos de última hora que no salen en el parte médico, ruedas de prensa de entrenadores e intuir qué base suplente va a jugar 28 minutos antes de que exista un solo dato en la tabla. El siguiente paso es dejar correr este CatBoost mejorado cada semana en un servidor doméstico, sellar con hash sus cambios antes del cierre del sábado y medirme contra él jornada a jornada sin red.

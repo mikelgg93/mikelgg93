@@ -33,9 +33,9 @@ This 2026–27 season, my team **EsoEsAntideportiva** sits at **#11,145** overal
       accent: true,
     },
     {
-      value: "64.4%",
-      label: "Of the ideal round team (oracle)",
-      detail: "Direct CatBoost in J1–J7 (1,237.8 vs 1,921.6 ideal pts)",
+      value: "55.1%",
+      label: "Of the J1–J12 ideal team (oracle)",
+      detail: "Direct CatBoost · 1,822.0 vs 3,305.2 ideal pts (all 12 medical bulletins)",
     },
     {
       value: "+40.0 pts",
@@ -43,7 +43,7 @@ This 2026–27 season, my team **EsoEsAntideportiva** sits at **#11,145** overal
       detail: "Earlier context-v3 model · hash-sealed before lock",
     },
   ]}
-  caption="Three honest lenses on the scoreboard: my official J12 rank, how close the AI gets to the ideal team in J1–J7, and one hash-frozen live trial in J8."
+  caption="Three honest lenses on the scoreboard: my official J12 rank, how close the AI gets to the ideal team across J1–J12 using all 12 official acb.com Friday medical bulletins, and one hash-frozen live trial in J8."
 />
 
 The short answer is **yes, an AI can match a strong human manager**, provided you stop treating the game like a chatbot prompt. A generic LLM plays terrible SuperManager because it does not know live market prices, misses who just logged 35 minutes in EuroLeague on Thursday night, and routinely hallucinates illegal rosters.
@@ -74,7 +74,7 @@ That budget is driven by **Bróker**. Every player has a maintenance threshold: 
 
 ## Where the data comes from and three traps that nearly ruined everything
 
-Before training a single tree, I needed a chronological database with **zero future leakage**. I built a reproducible SQLite ingestion pipeline joining three public sources across ten full seasons (2016–17 through 2025–26) plus the live 2026–27 campaign: official server-rendered match sheets from `acb.com`, weekly SuperManager market prices, positions, and cupo/extra flags, and 1,747 European box scores from EuroLeague, EuroCup, and BCL to track mid-week fatigue.
+Before training a single tree, I needed a chronological database with **zero future leakage**. I built a reproducible SQLite ingestion pipeline joining four public sources across ten full seasons (2016–17 through 2025–26) plus all twelve completed rounds of 2026–27: official server-rendered match sheets from `acb.com`, weekly SuperManager market prices, positions, and cupo/extra flags, all **12 official `acb.com` Friday medical bulletins** (358 dated availability observations published strictly before Saturday lock), and European box scores from EuroLeague and EuroCup to track mid-week fatigue.
 
 <StatCalloutBand
   items={[
@@ -92,16 +92,18 @@ Cleaning that raw data surfaced three silent traps. First, the historical `playe
 
 ## Which models I tested, how training works, and why staged CatBoost won
 
-I did not land on the winning model on the first try. I ran several model families head-to-head across the opening seven rounds of 2026–27 under identical rules and budgets, and the gap between them was instructive.
+I did not land on the winning model on the first try. I ran several model families head-to-head across all **twelve completed rounds of 2026–27 (J1–J12)** under identical rules, budgets, and dated Friday medical bulletins, and the ordering was instructive.
 
-| Model family | What it does | J1–J7 pts | Why it won or lost |
+| Model family | What it does | J1–J12 pts | Why it won or lost |
 | --- | --- | ---: | --- |
-| **Price-only control** | Ranks by market price excluding confirmed outs | 899.6 | Market prices lag injuries and sudden rotation shifts |
-| **Recent-5 form** | Rolling 5-game average | 993.4 | Chases yesterday's streaks; builds cash while bleeding points |
+| **Price-only control** | Ranks by market price excluding confirmed outs | 868.4 | Market prices lag injuries and sudden rotation shifts |
+| **Anchored CatBoost** | Residual correction anchored to the statistical baseline | 1,677.2 | Anchoring too tightly slows down adaptation to sudden role shifts |
+| **Recent-5 form** | Rolling 5-game average | 1,765.8 | Chases yesterday's streaks; builds cash (€9.43M) while bleeding points |
+| **Opp + Personal rate (control)** | Bayesian shrinkage adjusted for opponent & minutes | 1,790.0 | Strong, stable baseline, but blind to nonlinear feature interactions |
 | **Ridge / ExtraTrees / LightGBM / XGBoost** | Single-stage direct regression | ~7.496 RMSE | Nearly identical global error, but blurs DNP zeros with the +20% kink |
-| **CatBoost YetiRank + isotonic** | Weekly listwise ranking calibrated to points | 1,103.4 | Good top-end ordering still lacks exact points-per-euro calibration |
-| **3-Round rolling ILP** | Plans transfers across a 3-week horizon | 1,164.4 | Three-week forecast noise outweighs multi-round planning |
-| **Direct Staged CatBoost (selected)** | 4 chained CatBoost heads + exact 1-round ILP | **1,237.8** | Separates playing, minutes, raw PIR, and positive bonus without overfitting |
+| **Direct Staged CatBoost (selected)** | 4 chained CatBoost heads + exact 1-round ILP | **1,822.0** | Separates playing, minutes, raw PIR, and positive bonus without overfitting |
+
+*(During earlier J1–J7 model selection I also ruled out CatBoost YetiRank with isotonic calibration and a 3-round rolling ILP: good top-end ordering still lacks exact points-per-euro calibration, and three-week forecast noise outweighs multi-round transfer planning.)*
 
 Every model is trained with **chronological expanding-window validation**: when predicting round $t$, it sees only games finished before round $t$'s lock, evaluated out-of-sample on two full unseen seasons (2024–25 and 2025–26, July 2026 cutoff) with disjoint calibration windows.
 
@@ -144,22 +146,22 @@ Reproducing the official Bróker formula within €1 on 53,910 out of 53,911 his
 <StatCalloutBand
   items={[
     {
-      value: "€9.16M",
-      label: "Recent-5 final squad wealth at J7",
+      value: "€9.43M",
+      label: "Recent-5 final squad wealth at J12",
       detail: "The richest roster in the entire benchmark",
     },
     {
-      value: "−244.4 pts",
+      value: "−56.2 pts",
       label: "Behind CatBoost on actual points",
-      detail: "993.4 pts vs 1,237.8 pts · chasing price surges cost real points",
+      detail: "1,765.8 pts vs 1,822.0 pts · chasing price surges cost real points",
       accent: true,
     },
   ]}
 />
 
-Chasing five-game hot streaks built the richest squad in the experiment, yet finished near the bottom in points. Direct CatBoost focused on expected points, finished with €8.59M in Bróker, and beat every rival policy.
+Chasing five-game hot streaks built the richest squad in the experiment (€9.43M in Bróker, over €1M wealthier than CatBoost), yet finished 56.2 points behind on actual score. Direct CatBoost focused on expected points, finished at €8.40M, and beat every rival AI policy.
 
-Below you can step through **the AI's actual roster round by round (J1–J12)** generated by Direct Staged CatBoost on official ACB and EuroLeague/EuroCup box scores, hit **Play J1→J12** to watch its weekly transfers unfold (with the outgoing card stacked behind), and see how far each round lands from the **ideal hindsight team** of that weekend.
+Below you can step through **the AI's actual roster round by round (J1–J12)** generated by Direct Staged CatBoost on official ACB box scores, EuroLeague/EuroCup workload, and all 12 official `acb.com` Friday medical bulletins, hit **Play J1→J12** to watch its weekly transfers unfold (with the outgoing card stacked behind), and see how far each round lands from the **ideal hindsight team** of that weekend.
 
 <CourtLineupOptimizer client:visible lang="en" />
 
@@ -167,7 +169,7 @@ Below you can step through **the AI's actual roster round by round (J1–J12)** 
 
 To keep myself honest, I judged the system across three separate tests.
 
-In the **full J1–J12 replay using updated ACB and European box scores through December 2026**, the model ran *completely blind* to Friday injury reports in J8–J12. Even so, it finished at **1,775.4 points** (€8.38M Bróker, **53.7% of the 3,305.2 legal oracle**, peaking at 77% in J3 and 76% in J6), beating roughly **61% of all 97,926 human teams** without reading a single injury report. When given curated pre-lock availability in the **J1–J7** development window, Direct CatBoost climbed to **1,237.8 points** (**64.4% of the 1,921.6 oracle**), edging my real team EsoEsAntideportiva by 2.0 points (1,235.8) while trailing #1 leader SHORTS INFINITS (1,446.6; 75.3%). Because J1–J7 was inspected repeatedly during development, I ran a sobering check: starting CatBoost from the statistical control's opening squad (1,140.2) shrank its lead from +97.6 to +22.8 points. Opening-week roster selection and Friday medical news carry enormous weight.
+In the **full J1–J12 replay** using official ACB box scores, EuroLeague/EuroCup workload, and all **12 official `acb.com` Friday medical bulletins** (358 dated pre-lock observations, zero future leakage), adding the J7–J12 medical bulletins lifted Direct Staged CatBoost by **+46.6 points** to **1,822.0 points** (€8.40M Bróker, #1 among all AI models). That captures **55.1% of the 3,305.2 continuous legal oracle**, with round peaks of **77.2% in J3 (187.2 pts)**, **75.9% in J6 (207.6 pts)**, and **69.8% in J7 (190.2 pts)**, landing around **Top 34% of all 97,926 Classic teams**. My human squad **EsoEsAntideportiva** sits ahead at **2,023.2 points** (Top 11.4%, 61.2% of the oracle), while #1 leader **SHORTS INFINITS** reaches **2,357.6 points** (71.3% of the oracle). As an important diagnostic check, starting CatBoost from a different opening-week roster in an earlier experiment shrank its lead over the statistical control noticeably, confirming how heavily Week 1 selection and late Friday medical news weigh on the season.
 
 The second test was real-world fire: **one hash-frozen live round (J8, November 12, 2026)**. Before Saturday lock I sealed the recommendation from the earlier active model (*context-v3*). It made four swaps, scored **129.8 points** (+40.0 over holding the J7 roster at 89.8, and 10.2 behind my actual 140.0), and caught a real production bug. To keep team minutes summing to 200 (five players times 40 minutes), the post-processor scaled healthy players upward whenever injuries dragged the raw total near 100. That pushed Justin Robinson from 20.0 to 37.4 projected minutes (he played 15.1) and Andrés Feliz from 18.6 to 38.0 (he played 24.0). The fix was simple: cap teams at 200 minutes and never inflate upward. *(I paused frozen live trials during J9–J12 while rebuilding the four CatBoost heads and fixing that normalizer.)*
 
@@ -181,6 +183,6 @@ Below you can explore all three views with animated transitions: cumulative pace
 
 ## What I learned
 
-Building an AI for SuperManager ACB reinforces a lesson that holds across most applied machine learning: the biggest gains rarely come from an exotic model, but from respecting the problem's real structure (DNP zeros, the +20% kink, exact optimization, and leakage-free prices). That alone is enough to match a Top 11% human manager across nearly 100,000 squads and capture nearly two-thirds of the theoretical oracle ceiling.
+Building an AI for SuperManager ACB reinforces a lesson that holds across most applied machine learning: the biggest gains rarely come from an exotic model, but from respecting the problem's real structure (DNP zeros, the +20% kink, exact optimization, dated Friday medical bulletins, and leakage-free prices). That alone is enough to land comfortably in the top third of nearly 100,000 squads and capture over half of the theoretical oracle ceiling across twelve straight rounds.
 
-What still separates the machine from #1 overall (those extra 11 percentage points toward the ideal team) does not live in historical box scores. It lives in Friday-afternoon noise: late injury rumors, coach press conferences, and spotting which backup guard is about to play 28 minutes before a single stat hits the database. Next up is running this upgraded CatBoost pipeline every week on a home server, hash-sealing its four transfers before Saturday lock, and letting it play me head-to-head in public.
+What still separates the machine from Top 10% or #1 overall (those extra 6 to 16 percentage points toward the ideal team) does not live in historical box scores. It lives in late Friday-afternoon noise: coach's technical scratches missing from the official medical bulletin, press conferences, and spotting which backup guard is about to play 28 minutes before a single stat hits the database. Next up is running this upgraded CatBoost pipeline every week on a home server, hash-sealing its four transfers before Saturday lock, and letting it play me head-to-head in public.

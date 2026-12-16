@@ -47,7 +47,7 @@ const HUMAN_PCT = [
 	13.2, 12.7, 12.3, 10.2, 11.1, 12.1, 11.5, 12.1, 11.8, 11.6, 10.4, 11.4,
 ];
 const AI_REPLAY_PCT = [
-	28.0, 46.0, 31.0, 34.0, 33.0, 22.0, 27.0, 38.0, 39.0, 36.0, 40.0, 39.0,
+	28.0, 46.0, 31.0, 34.0, 33.0, 22.0, 20.5, 33.0, 35.0, 31.5, 35.5, 34.0,
 ];
 
 export default function SeasonTrajectoryChart({
@@ -370,7 +370,7 @@ export default function SeasonTrajectoryChart({
 					/>
 					<circle
 						cx={xOf(12)}
-						cy={yPts(1775.4)}
+						cy={yPts(1822.0)}
 						r="4.5"
 						fill="var(--sm-orange)"
 						stroke="var(--background)"
@@ -424,13 +424,13 @@ export default function SeasonTrajectoryChart({
 					</text>
 					<text
 						x={W - padR + 8}
-						y={yPts(1775.4) + 4}
+						y={yPts(1822.0) + 4}
 						fill="var(--sm-orange)"
 						fontSize="10.5"
 						fontFamily="var(--font-sans)"
 						fontWeight="600"
 					>
-						IA · {fmtNum(1775.4)}
+						IA · {fmtNum(1822.0)}
 					</text>
 					<text
 						x={W - padR + 8}
@@ -454,8 +454,8 @@ export default function SeasonTrajectoryChart({
 						</span>
 						<span className="text-[var(--sm-orange)] font-semibold">
 							{es
-								? "Media J1–J12: 53,7 % del ideal (picos de 77 % en J3 y 76 % en J6)"
-								: "J1–J12 avg: 53.7% of ideal (77% peak in J3, 76% in J6)"}
+								? "Media J1–J12: 55,1 % del ideal (picos de 77 % en J3, 76 % en J6 y 70 % en J7)"
+								: "J1–J12 avg: 55.1% of ideal (peaks: 77% in J3, 76% in J6, 70% in J7)"}
 						</span>
 					</div>
 
@@ -598,7 +598,7 @@ export default function SeasonTrajectoryChart({
 
 					<circle
 						cx={xOf(12)}
-						cy={yPct(39.0)}
+						cy={yPct(34.0)}
 						r="4.5"
 						fill="var(--sm-orange)"
 						stroke="var(--background)"
@@ -634,12 +634,12 @@ export default function SeasonTrajectoryChart({
 					</text>
 					<text
 						x={W - padR + 8}
-						y={yPct(39.0) + 4}
+						y={yPct(34.0) + 4}
 						fill="var(--sm-orange)"
 						fontSize="10"
 						fontFamily="var(--font-mono)"
 					>
-						IA ~Top 39%
+						IA ~Top 34%
 					</text>
 				</svg>
 			)}
@@ -670,8 +670,8 @@ export default function SeasonTrajectoryChart({
 
 			<figcaption className="mt-4 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
 				{es
-					? "Datos reales J1–J12 de la API oficial y del replay completo de CatBoost (entrenado antes de julio de 2026 con actas ACB + Euroliga/EuroCup): 1.775,4 pts IA (a ciegas en bajas de J8–J12) vs 2.023,2 humano (#11.145) vs 2.357,6 líder (#1) vs 3.305,2 oráculo legal sobre 97.926 equipos."
-					: "Real J1–J12 data from the official API and full CatBoost replay (trained pre-July 2026 on ACB + EuroLeague/EuroCup boxes): 1,775.4 AI (blind to J8–J12 injury reports) vs 2,023.2 human (#11,145) vs 2,357.6 leader (#1) vs 3,305.2 legal oracle across 97,926 teams."}
+					? "Datos reales J1–J12 de la API oficial y del replay completo de CatBoost (entrenado antes de julio de 2026 con actas ACB + Euroliga/EuroCup + los 12 partes médicos fechados de acb.com): 1.822,0 pts IA (~Top 34 %) vs 2.023,2 humano (#11.145) vs 2.357,6 líder (#1) vs 3.305,2 oráculo legal sobre 97.926 equipos."
+					: "Real J1–J12 data from the official API and full CatBoost replay (trained pre-July 2026 on ACB + EuroLeague/EuroCup boxes + all 12 dated acb.com medical bulletins): 1,822.0 AI (~Top 34%) vs 2,023.2 human (#11,145) vs 2,357.6 leader (#1) vs 3,305.2 legal oracle across 97,926 teams."}
 			</figcaption>
 		</figure>
 	);

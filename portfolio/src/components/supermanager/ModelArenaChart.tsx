@@ -15,89 +15,56 @@ interface ModelRow {
 	noteEs: string;
 }
 
-const J1_J7_MODELS: ModelRow[] = [
-	{
-		name: "Direct Staged CatBoost",
-		points: 1237.8,
-		wealth: 8.59,
-		tag: "winner",
-		noteEn: "Best retained policy: 64.4% of the 1,921.6 hindsight oracle.",
-		noteEs: "Mejor política retenida: 64,4 % del techo perfecto de 1.921,6.",
-	},
+const J1_J12_MODELS: ModelRow[] = [
 	{
 		name: "EsoEsAntideportiva (Human)",
-		points: 1235.8,
-		wealth: 8.84,
+		points: 2023.2,
+		wealth: 9.1,
 		tag: "human",
-		noteEn: "My actual team through J7 (€8.84M Bróker).",
-		noteEs: "Mi equipo real hasta la J7 (8,84 M€ de Bróker).",
+		noteEn: "My actual team through J12 (#11,145 / 97,926 · €9.10M Bróker).",
+		noteEs: "Mi equipo real hasta la J12 (#11.145 / 97.926 · 9,10 M€ Bróker).",
 	},
 	{
-		name: "Ranker + Direct ensemble",
-		points: 1170.0,
-		tag: "challenger",
-		noteEn: "Equal-weight blend of YetiRank and direct CatBoost.",
-		noteEs: "Mezcla a partes iguales entre YetiRank y CatBoost directo.",
-	},
-	{
-		name: "3-Round rolling ILP",
-		points: 1164.4,
-		tag: "challenger",
-		noteEn: "Multi-week horizon; 3-round forecast noise outweighed planning.",
-		noteEs: "ILP a tres jornadas; el error a 3 semanas superó al plan.",
+		name: "Direct Staged CatBoost",
+		points: 1822.0,
+		wealth: 8.4,
+		tag: "winner",
+		noteEn:
+			"Best AI policy over J1–J12: 55.1% of the 3,305.2 legal oracle (€8.40M Bróker).",
+		noteEs:
+			"Mejor IA en J1–J12: 55,1 % del oráculo legal de 3.305,2 (8,40 M€ Bróker).",
 	},
 	{
 		name: "Opp + Personal rate (control)",
-		points: 1140.2,
-		wealth: 8.03,
+		points: 1790.0,
+		wealth: 8.22,
 		tag: "challenger",
 		noteEn: "Matched 80-feature opportunity control with shrunk raw PIR rate.",
 		noteEs:
 			"Control de 80 variables con tasa personal de valoración suavizada.",
 	},
 	{
-		name: "CatBoost YetiRank",
-		points: 1103.4,
-		tag: "challenger",
+		name: "Recent-5 form",
+		points: 1765.8,
+		wealth: 9.43,
+		tag: "baseline",
 		noteEn:
-			"Weekly listwise ranker calibrated to points via isotonic regression.",
-		noteEs: "Ranker semanal calibrado a puntos con regresión isotónica.",
-	},
-	{
-		name: "Opportunity v8",
-		points: 1068.8,
-		wealth: 7.51,
-		tag: "challenger",
-		noteEn: "Five rotation states; zero selected DNPs across J1–J6.",
-		noteEs: "Cinco estados de rotación; cero DNP seleccionados en J1–J6.",
+			"Richest squad (€9.43M Bróker), yet 56.2 pts behind Direct CatBoost.",
+		noteEs: "Equipo más rico (9,43 M€), pero 56,2 pts detrás de CatBoost.",
 	},
 	{
 		name: "Anchored CatBoost",
-		points: 1052.2,
-		wealth: 7.77,
+		points: 1677.2,
+		wealth: 7.96,
 		tag: "challenger",
 		noteEn:
 			"Residual corrections around personal rate × minutes; inconsistent.",
-		noteEs: "Correcciones sobre tasa personal × minutos; irregular.",
-	},
-	{
-		name: "Context-v3 (J8 live model)",
-		points: 1051.6,
-		tag: "baseline",
-		noteEn: "Earlier reference model used in the frozen J8 shadow trial.",
-		noteEs: "Modelo anterior usado en la prueba real congelada de la J8.",
-	},
-	{
-		name: "Recent-5 form",
-		points: 993.4,
-		wealth: 9.16,
-		tag: "baseline",
-		noteEn: "Richest squad (€9.16M Bróker), yet 244.4 pts behind CatBoost.",
-		noteEs: "Equipo más rico (9,16 M€), pero 244,4 pts detrás de CatBoost.",
+		noteEs: "Correcciones sobre tasa personal × minutos; más irregular.",
 	},
 	{
 		name: "Price-only control",
-		points: 899.6,
+		points: 868.4,
+		wealth: 4.31,
 		tag: "baseline",
 		noteEn: "Simple market-price proxy excluding confirmed outs.",
 		noteEs:
@@ -186,8 +153,8 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 			maximumFractionDigits: decimals,
 		});
 
-	const minDomain = 850;
-	const maxDomain = showOracle ? 1960 : 1500;
+	const minDomain = 800;
+	const maxDomain = showOracle ? 3400 : 2450;
 	const pct = (v: number) =>
 		Math.max(
 			0,
@@ -226,7 +193,9 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 		</svg>
 	);
 
-	const paretoPoints = J1_J7_MODELS.filter((m) => m.wealth !== undefined);
+	const paretoPoints = J1_J12_MODELS.filter(
+		(m) => m.wealth !== undefined && m.wealth >= 7.0,
+	);
 
 	return (
 		<figure
@@ -239,12 +208,12 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 					<div className="font-sans text-sm font-medium text-foreground">
 						{view === "replay"
 							? es
-								? "Comparativa de modelos · Simulación J1–J7 (puntos acumulados)"
-								: "Model bake-off · J1–J7 replay (cumulative points)"
+								? "Comparativa de modelos · Simulación real J1–J12 (puntos acumulados)"
+								: "Model bake-off · Real J1–J12 replay (cumulative points)"
 							: view === "pareto"
 								? es
-									? "La paradoja del Bróker · Puntos vs. riqueza final en J7"
-									: "The Bróker paradox · Points vs. final J7 squad wealth"
+									? "La paradoja del Bróker · Puntos vs. riqueza final en J12"
+									: "The Bróker paradox · Points vs. final J12 squad wealth"
 								: es
 									? "Prueba congelada en vivo · Jornada 8 (context-v3)"
 									: "Frozen live trial · Round 8 (context-v3)"}
@@ -252,12 +221,12 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 					<div className="font-mono text-[11px] text-muted-foreground mt-0.5">
 						{view === "replay"
 							? es
-								? "Gráfico de puntos (escala 850–1.500 sin distorsión de barras)"
-								: "Cleveland dot plot (850–1,500 scale, zero bar-length distortion)"
+								? "Actas ACB + Euroliga/EuroCup + partes médicos oficiales J1–J12 (corte jul 2026)"
+								: "Official ACB + EuroLeague/EuroCup boxes + J1–J12 medical bulletins (pre-Jul 2026)"
 							: view === "pareto"
 								? es
-									? "El dinero no garantiza puntos: Recent-5 fue el más rico y quedó penúltimo"
-									: "Wealth does not guarantee points: Recent-5 was richest yet finished near last"
+									? "El dinero no garantiza puntos: Recent-5 llegó a 9,43 M€ y perdió contra CatBoost"
+									: "Wealth does not guarantee points: Recent-5 hit €9.43M yet lost to CatBoost"
 								: es
 									? "Escala desde 0 · paquete sellado con hash antes del cierre del 12 nov 2026"
 									: "Zero-based scale · hash-sealed packet before the Nov 12, 2026 lock"}
@@ -271,7 +240,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 				>
 					{(
 						[
-							["replay", es ? "J1–J7" : "J1–J7 Replay"],
+							["replay", es ? "J1–J12" : "J1–J12 Replay"],
 							["pareto", es ? "Puntos vs. Bróker" : "Score vs. Wealth"],
 							["prospective", es ? "J8 en vivo" : "J8 Live Trial"],
 						] as const
@@ -316,7 +285,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 								<BasketballMark size={13} className="text-foreground" />
 								{es ? "Mi equipo" : "My team"}
 							</span>
-							<span>{es ? "Líder #1: 1.446,6" : "#1 Leader: 1,446.6"}</span>
+							<span>{es ? "Líder #1: 2.357,6" : "#1 Leader: 2,357.6"}</span>
 						</div>
 						<label className="inline-flex items-center gap-2 cursor-pointer select-none">
 							<input
@@ -327,17 +296,17 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 							/>
 							<span>
 								{es
-									? "Mostrar oráculo (1.921,6)"
-									: "Show hindsight oracle (1,921.6)"}
+									? "Mostrar oráculo J1–J12 (3.305,2)"
+									: "Show J1–J12 oracle (3,305.2)"}
 							</span>
 						</label>
 					</div>
 
 					<div className="space-y-2.5">
-						{J1_J7_MODELS.map((row, idx) => {
+						{J1_J12_MODELS.map((row, idx) => {
 							const left = pct(row.points);
-							const leaderLeft = pct(1446.6);
-							const oracleLeft = pct(1921.6);
+							const leaderLeft = pct(2357.6);
+							const oracleLeft = pct(3305.2);
 							const highlight = row.tag === "winner" || row.tag === "human";
 							return (
 								<div
@@ -398,8 +367,8 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 
 					<figcaption className="mt-5 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
 						{es
-							? "Nota de honestidad: J1–J7 se inspeccionó repetidamente durante el desarrollo. Al iniciar CatBoost desde la plantilla de partida del control Opp + Personal rate (1.140,2), su ventaja bajó de +97,6 a +22,8 puntos."
-							: "Honesty note: J1–J7 was repeatedly inspected during development. Starting CatBoost from the Opp + Personal rate control's (1,140.2) opening squad cut its edge from +97.6 to +22.8 points."}
+							? "Replay continuo J1–J12 con todos los modelos entrenados antes de julio de 2026 y alimentados con los 12 partes médicos oficiales fechados de acb.com y actas europeas."
+							: "Continuous J1–J12 replay with every model trained strictly before July 2026 and fed all 12 dated official acb.com Friday medical bulletins plus European box scores."}
 					</figcaption>
 				</div>
 			)}
@@ -439,9 +408,9 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 							strokeWidth="1"
 						/>
 
-						{/* Grid ticks: X wealth 7.3M..9.4M, Y points 950..1280 */}
-						{[7.5, 8.0, 8.5, 9.0].map((w) => {
-							const x = 68 + ((w - 7.3) / (9.4 - 7.3)) * 520;
+						{/* Grid ticks: X wealth 7.7M..9.6M, Y points 1620..2080 */}
+						{[8.0, 8.5, 9.0, 9.5].map((w) => {
+							const x = 68 + ((w - 7.7) / (9.6 - 7.7)) * 520;
 							return (
 								<g key={w}>
 									<line
@@ -466,8 +435,8 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 								</g>
 							);
 						})}
-						{[1000, 1100, 1200].map((p) => {
-							const y = 220 - ((p - 950) / (1280 - 950)) * 188;
+						{[1700, 1850, 2000].map((p) => {
+							const y = 220 - ((p - 1620) / (2080 - 1620)) * 188;
 							return (
 								<g key={p}>
 									<line
@@ -495,11 +464,11 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 
 						{/* Points */}
 						{paretoPoints.map((m) => {
-							const x = 68 + ((m.wealth! - 7.3) / (9.4 - 7.3)) * 520;
-							const y = 220 - ((m.points - 950) / (1280 - 950)) * 188;
+							const x = 68 + ((m.wealth! - 7.7) / (9.6 - 7.7)) * 520;
+							const y = 220 - ((m.points - 1620) / (2080 - 1620)) * 188;
 							const isWin = m.tag === "winner";
 							const isHuman = m.tag === "human";
-							const labelLeft = m.wealth! > 8.7;
+							const labelLeft = m.wealth! > 8.9;
 							return (
 								<g key={m.name}>
 									<circle
@@ -543,8 +512,8 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 							fontFamily="var(--font-mono)"
 						>
 							{es
-								? "Riqueza final de plantilla en J7 (Bróker €M)"
-								: "Final J7 squad wealth (Bróker €M)"}
+								? "Riqueza final de plantilla en J12 (Bróker €M)"
+								: "Final J12 squad wealth (Bróker €M)"}
 						</text>
 					</svg>
 				</div>

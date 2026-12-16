@@ -22,21 +22,21 @@ export default function LeaderboardPercentileExplorer({
 
 	const oracleMarks = [
 		{
-			label: "EsoEsAntideportiva (J1–J7)",
-			pct: 64.3,
-			pts: "1,235.8",
-			tone: "bg-foreground",
-		},
-		{
-			label: es ? "CatBoost Directo (J1–J7)" : "Direct CatBoost (J1–J7)",
-			pct: 64.4,
-			pts: "1,237.8",
+			label: es ? "CatBoost Directo (J1–J12)" : "Direct CatBoost (J1–J12)",
+			pct: 55.1,
+			pts: "1,822.0",
 			tone: "bg-[var(--sm-orange)]",
 		},
 		{
-			label: "SHORTS INFINITS (#1, J1–J7)",
-			pct: 75.3,
-			pts: "1,446.6",
+			label: "EsoEsAntideportiva (J1–J12)",
+			pct: 61.2,
+			pts: "2,023.2",
+			tone: "bg-foreground",
+		},
+		{
+			label: "SHORTS INFINITS (#1, J1–J12)",
+			pct: 71.3,
+			pts: "2,357.6",
 			tone: "bg-muted-foreground",
 		},
 	];
@@ -134,8 +134,8 @@ export default function LeaderboardPercentileExplorer({
 				<div className="flex flex-wrap items-baseline justify-between gap-2">
 					<span className="font-sans text-xs font-medium text-foreground">
 						{es
-							? "Captura del techo perfecto (oráculo J1–J7 = 1.921,6 pts)"
-							: "Share of perfect hindsight oracle (J1–J7 ceiling = 1,921.6 pts)"}
+							? "Captura del techo perfecto (oráculo legal J1–J12 = 3.305,2 pts)"
+							: "Share of perfect hindsight oracle (legal J1–J12 ceiling = 3,305.2 pts)"}
 					</span>
 					<span className="font-mono text-[11px] text-muted-foreground">
 						0% → 100%
@@ -146,7 +146,7 @@ export default function LeaderboardPercentileExplorer({
 					<div className="w-full h-1.5 rounded-full bg-muted/60" />
 					<div
 						className="absolute left-0 h-1.5 rounded-full bg-[var(--sm-orange)]/75"
-						style={{ width: "64.4%" }}
+						style={{ width: "55.1%" }}
 					/>
 					{oracleMarks.map((m) => (
 						<div
@@ -227,13 +227,13 @@ export default function LeaderboardPercentileExplorer({
 								{es ? "CatBoost Directo (IA)" : "Direct CatBoost (AI)"}
 							</td>
 							<td className="py-2.5 px-3 text-right text-[var(--sm-orange)] font-semibold">
-								{(1237.8).toLocaleString(locale, { minimumFractionDigits: 1 })}
+								{(1154.4).toLocaleString(locale, { minimumFractionDigits: 1 })}
 							</td>
 							<td className="py-2.5 px-3 text-right text-[var(--sm-orange)] font-semibold">
-								{(1775.4).toLocaleString(locale, { minimumFractionDigits: 1 })}
+								{(1822.0).toLocaleString(locale, { minimumFractionDigits: 1 })}
 							</td>
 							<td className="py-2.5 pl-3 text-right text-muted-foreground">
-								{es ? "~Top 39% (sin bajas J8–J12)" : "~Top 39% (blind J8–J12)"}
+								~Top 34%
 							</td>
 						</tr>
 					</tbody>
