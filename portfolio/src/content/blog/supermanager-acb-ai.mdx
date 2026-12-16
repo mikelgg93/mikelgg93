@@ -1,7 +1,7 @@
 ---
 title: "Can an AI Beat You at SuperManager ACB?"
 published: false
-description: "How far can an AI go playing SuperManager ACB? I built a model from scratch that breaks into the top 25% of nearly 100,000 human managers."
+description: "How far can an AI go playing SuperManager ACB? I built a model from scratch that breaks into the top 15% of nearly 100,000 human managers."
 date: 2026-12-16
 author: "Miguel García"
 image: "/images/blog/supermanager-banner.webp"
@@ -27,9 +27,9 @@ This 2026–27 season, my team **EsoEsAntideportiva** sits at **#11,145** overal
 <StatCalloutBand
   items={[
     {
-      value: "Top 23.3%",
-      label: "The AI model (~#22,800)",
-      detail: "1,918.0 pts · 58.0% of the ideal team (3,305.2 pts)",
+      value: "Top 13.6%",
+      label: "The AI model (~#13,300)",
+      detail: "2,005.2 pts · 60.7% of the ideal team (3,305.2 pts)",
       accent: true,
     },
     {
@@ -46,7 +46,7 @@ This 2026–27 season, my team **EsoEsAntideportiva** sits at **#11,145** overal
   caption="Actual standings through Round 12 across 97,926 Classic teams. 100% represents the theoretical crystal-ball ideal team (3,305.2 pts)."
 />
 
-The short answer is **yes, an AI can already break into the top 25% of all managers** (beating more than three out of four human players), provided you stop treating the game like a chatbot prompt. A generic LLM plays terrible SuperManager because it does not know live market prices, misses who just logged 35 minutes in EuroLeague on Thursday night, and routinely hallucinates illegal rosters.
+The short answer is **yes, an AI can already play toe-to-toe in the top 15%** (beating more than six out of seven human managers and landing just 18 points behind my own squad), provided you stop treating the game like a chatbot prompt. A generic LLM plays terrible SuperManager because it does not know live market prices, misses who just logged 35 minutes in EuroLeague on Thursday night, and routinely hallucinates illegal rosters.
 
 What actually works is splitting the job into two clean pieces. First, a statistical model estimates realistic weekend points for every player, starting with whether they will step onto the court at all. Second, an exact mathematical optimizer acts like a general manager with a calculator: it takes those forecasts and picks the best legal ten-player squad in under a second.
 
@@ -98,17 +98,17 @@ I did not land on the winning model on the first try. To see what actually works
 - **Recent-5 form:** *the hot-hand chaser*. Blindly buys whoever scored big over the last five games. It bleeds points early by buying after the streak already happened, yet builds such a massive war chest that it pulls off a surprising late-season twist (unpacked in the next section).
 - **Opp + Personal rate (control):** *the spreadsheet scout*. Averages a player's true talent and adjusts for opponent strength and expected minutes. Rock-solid (**1,858.2 pts**, ~Top 30%), but struggles to combine many interacting clues at once.
 - **Single-stage regressions (`Ridge / LightGBM / XGBoost`):** *guessing the final score in one shot*. They throw injured zeros and +20% win bonuses into the same blender, producing blurry forecasts.
-- **Staged CatBoost (`Direct Staged CatBoost`):** *a coaching staff split into four specialists* (availability, minutes, raw PIR, and positive upside eligible for the win bonus). Playing purely for points it scores **1,831.8 pts** (~Top 33%); adding an **early-Bróker rule in J1–J6** (*"for the first six weeks, also reward players who will grow our budget"*) lifts it to **1,918.0 pts** (**~Top 23.3%**).
+- **Staged CatBoost (`Direct Staged CatBoost`):** *a coaching staff split into four specialists* (availability, minutes, raw PIR, and positive upside eligible for the win bonus). Playing purely for points it scores **1,831.8 pts** (~Top 33%); valuing expected **Bróker** appreciation consistently across the first half of the season (no arbitrary cutoff) adds **+173.4 points**, lifting it to **2,005.2 pts** (**~Top 13.6%**, #1 among all models).
 
 | Model family | Everyday analogy | J1–J12 pts | Est. rank | What actually happened |
 | --- | --- | ---: | ---: | --- |
 | **Price-only control** | Buys purely by price tag | 1,071.6 | >50% | Market prices lag injuries and sudden rotation shifts |
-| **Direct Staged CatBoost (points only)** | 4-specialist staff ignoring the bank | 1,831.8 | ~Top 33% | Sharp weekly forecasts, but stalls on budget mid-season |
+| **Direct Staged CatBoost (points only)** | 4-specialist staff ignoring the bank | 1,831.8 | ~Top 33% | Sharp weekly forecasts, but stalls on budget (€8.38M) |
 | **Opp + Personal rate (control)** | Classic spreadsheet scout | 1,858.2 | ~Top 30% | Strong, stable baseline, but blind to nonlinear interactions |
 | **Anchored CatBoost** | Spreadsheet scout with small AI tweaks | 1,878.2 | ~Top 28% | Steady, but anchoring too tightly slows adaptation to role shifts |
 | **Ridge / ExtraTrees / LightGBM / XGBoost** | Guessing the final score in one shot | Not simulated* | N/A | Similar error (~7.5 pts/player), but blurs DNP zeros with the +20% kink |
-| **Direct CatBoost + Early Bróker J1–J6 (selected)** | 4 specialists + early-season budget growth | **1,918.0** | **~Top 23.3%** | **1,223.0 pts in J1–J7** (~Top 15%) and breaks into Top 25% (€8.63M) |
-| **Recent-5 form** | The hot-hand streak chaser | 1,959.8 | ~Top 18.6% | Trailed by −182.6 pts in J1–J7, then its €9.64M Bróker surged late |
+| **Recent-5 form** | The hot-hand streak chaser | 1,959.8 | ~Top 18.6% | Trailed by −200.6 pts in J1–J7, then its €9.64M Bróker rallied late |
+| **Direct CatBoost + Bróker (selected)** | 4 specialists + constant Bróker management | **2,005.2** | **~Top 13.6%** | **1,241.0 pts in J1–J7** and leads in both points and wealth (**€10.22M**) |
 
 *\*Eliminated during earlier offline validation before the 12-round league, alongside CatBoost YetiRank (pure ranking) and a 3-round rolling planner: planning transfers three weeks ahead in basketball adds too much noise.*
 
@@ -155,20 +155,20 @@ Reproducing the official Bróker formula within €1 on 53,910 out of 53,911 his
 <StatCalloutBand
   items={[
     {
-      value: "€9.64M",
-      label: "Recent-5 final squad wealth at J12",
-      detail: "Nearly matching #1 leader (€9.78M) and +€1.01M over CatBoost",
+      value: "€10.22M",
+      label: "CatBoost final squad wealth at J12",
+      detail: "Richer than #1 overall (€9.78M) and +€1.84M over points-only",
     },
     {
-      value: "−182.6 → +41.8",
-      label: "Recent-5 swing from J1–J7 to J12",
-      detail: "1,040.4 vs 1,223.0 in J1–J7, then compounding wealth surged to 1,959.8 by J12",
+      value: "+173.4 pts",
+      label: "Gain from valuing Bróker in the optimizer",
+      detail: "From 1,831.8 pts (~Top 33%) to 2,005.2 pts (~Top 13.6%) with the same forecaster",
       accent: true,
     },
   ]}
 />
 
-Chasing five-game hot streaks (*Recent-5*) shows both sides of the Bróker paradox. Through the opening seven rounds it bled points badly (**1,040.4** vs **1,223.0** for CatBoost + Bróker, **−182.6 pts** behind), yet riding hot price movers built a **€9.64M** war chest (+€1.01M wealthier than CatBoost). Over J8–J12 that extra buying power let it afford €1M+ stars across the roster and surge to 1,959.8 points (~Top 18.6%). The lesson for any manager is clear: **in SuperManager, compounding early-season budget eventually weighs almost as heavily as pure single-round forecast accuracy**.
+Here is the core economic lesson of the game. Chasing five-game hot streaks (*Recent-5*) bled points badly through the opening seven rounds (**1,040.4** vs **1,241.0** for CatBoost + Bróker, **−200.6 pts** behind), yet riding price movers built a **€9.64M** war chest and rallied to 1,959.8 points (~Top 18.6%). When CatBoost ignored budget (`points only`, €8.38M), it ran short of buying power by November and fell behind. Once we include expected Bróker appreciation directly in the optimizer with a constant weight across the first half of the season, **CatBoost leads in both wealth (€10.22M) and points (2,005.2 pts, +45.4 ahead of *Recent-5*)**.
 
 Below you can watch **the AI's actual roster play out round by round (J1→J12)**, see its weekly transfers unfold (with the outgoing card stacked behind), and check how close each weekend gets to the ideal team.
 
@@ -178,7 +178,7 @@ Below you can watch **the AI's actual roster play out round by round (J1→J12)*
 
 To keep myself honest, I judged the system across three separate tests.
 
-In the **full J1–J12 replay** under the exact same market rules every human faces (filtering postponed matches like J2's `JOV vs MBA` and unregistered players), **Direct CatBoost + early Bróker** breaks into the **official Top 25%** at **1,918.0 points** (€8.63M Bróker, **~Top 23.3%** of all 97,926 teams). It opens at **Top 13–15%** pace through J1–J7 (**1,223.0 pts**, peaking at Top 12.8% in J4 and Top 13.7% in J6), hits a rough patch in J8 (`80.6` pts), and closes strong in J12 (`182.2` pts, 67.9% of ideal). Overall it captures **58.0% of the continuous ideal team** (the theoretical ceiling obeying the 4-transfer weekly cap: `3,305.2` pts), with **only 2 real DNPs across 120 player-slots** (Balcerowski in J6 and Batemon in J9; the other two `0.0` lines, Ennis in J9 and Simmons in J11, played 18–23 minutes). My human squad **EsoEsAntideportiva** leads at **2,023.2 pts** (**Top 11.4%**, 61.2% of ideal), while #1 leader **SHORTS INFINITS** reaches **2,357.6 pts** (71.3% of ideal).
+In the **full J1–J12 replay** under the exact same market rules every human faces (filtering postponed matches like J2's `JOV vs MBA` and unregistered players), **Direct CatBoost + Bróker** reaches **2,005.2 points** (€10.22M Bróker, **~Top 13.6%** of all 97,926 teams, just **18.0 points** behind my real squad). Through J1–J7 it already matches my pace (**1,241.0** vs my 1,235.8, touching Top 11.7% in J7), hits a rough patch in J8 (`80.4` pts), and surges back with `196.2` in J10 and `182.4` in J12. Overall it captures **60.7% of the continuous ideal team** (the theoretical ceiling obeying the 4-transfer weekly cap: `3,305.2` pts), with **only 1 real DNP across 120 player-slots** (Balcerowski in J6; the other three zero/negative lines, Paulí J8, Ennis J9, and Simmons J11, played 15–23 minutes). My human squad **EsoEsAntideportiva** sits just ahead at **2,023.2 pts** (**Top 11.4%**, 61.2% of ideal), while #1 leader **SHORTS INFINITS** reaches **2,357.6 pts** (71.3% of ideal).
 
 I also tested aggressive anti-DNP filters (`p_play >= 0.80` or heavy playing-uncertainty penalties): even though they trim DNPs, they **cost roughly 150 points** (nearly a full round thrown away) by screening out high-ceiling EuroLeague stars and returning players.
 
@@ -194,6 +194,6 @@ Below you can explore all three views with animated transitions: cumulative pace
 
 ## What I learned
 
-Building an AI for SuperManager ACB reinforces a lesson that holds across most applied machine learning: the biggest gains rarely come from an exotic model, but from respecting the game's real structure (DNP zeros, the +20% win bonus, exact optimization, dated Friday medical bulletins, early-season Bróker growth, and leakage-free prices). That alone is enough to break into the **top 25% of nearly 100,000 squads** and capture nearly six out of every ten points of the theoretical oracle ceiling across twelve straight rounds.
+Building an AI for SuperManager ACB reinforces a lesson that holds across most applied machine learning: the biggest gains rarely come from an exotic model, but from respecting the game's real structure (DNP zeros, the +20% win bonus, exact optimization, dated Friday medical bulletins, Bróker management, and leakage-free prices). That alone is enough to break into the **top 15% of nearly 100,000 squads**, virtually tied with my own human team, and capture over six out of every ten points of the theoretical oracle ceiling across twelve straight rounds.
 
-What still separates the machine from my Top 11% squad or #1 overall (those extra **3.2 to 13.3 percentage points** toward the ideal team) does not live in historical box scores. It lives in late Friday-afternoon and Saturday-morning noise: coach's technical scratches missing from the official medical bulletin, press conferences, and spotting which backup guard is about to play 28 minutes before a single stat hits the database. Next up is running this model every week on a home server, hash-sealing its four transfers before Saturday lock, and letting it play me head-to-head in public.
+What still separates the machine from #1 overall (those extra **10.6 percentage points** toward the ideal team) does not live in historical box scores. It lives in late Friday-afternoon and Saturday-morning noise: coach's technical scratches missing from the official medical bulletin, press conferences, and spotting which backup guard is about to play 28 minutes before a single stat hits the database. Next up is running this model every week on a home server, hash-sealing its four transfers before Saturday lock, and letting it play me head-to-head in public.

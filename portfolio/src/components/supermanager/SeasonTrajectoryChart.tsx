@@ -47,7 +47,7 @@ const HUMAN_PCT = [
 	13.2, 12.7, 12.3, 10.2, 11.1, 12.1, 11.5, 12.1, 11.8, 11.6, 10.4, 11.4,
 ];
 const AI_REPLAY_PCT = [
-	16.9, 26.2, 23.3, 12.8, 17.4, 13.7, 14.9, 26.0, 28.7, 26.0, 27.3, 23.3,
+	16.9, 26.2, 23.3, 12.8, 17.4, 13.7, 11.7, 23.1, 24.9, 18.7, 16.8, 13.6,
 ];
 
 export default function SeasonTrajectoryChart({
@@ -455,8 +455,8 @@ export default function SeasonTrajectoryChart({
 						</span>
 						<span className="text-[var(--sm-orange)] font-semibold">
 							{es
-								? "Total J1–J12: 58,0 % del ideal (picos de 70 % en J3 y J6, 68 % en J12)"
-								: "J1–J12 total: 58.0% of ideal (peaks: 70% in J3 & J6, 68% in J12)"}
+								? "Total J1–J12: 60,7 % del ideal (picos de 70 % en J3, J6 y J10; 68 % en J12)"
+								: "J1–J12 total: 60.7% of ideal (peaks: 70% in J3, J6 & J10; 68% in J12)"}
 						</span>
 					</div>
 
@@ -634,12 +634,12 @@ export default function SeasonTrajectoryChart({
 					</text>
 					<text
 						x={W - padR + 8}
-						y={yPct(AI_REPLAY_PCT[AI_REPLAY_PCT.length - 1]!) + 4}
+						y={yPct(AI_REPLAY_PCT[AI_REPLAY_PCT.length - 1]!) + 11}
 						fill="var(--sm-orange)"
 						fontSize="10"
 						fontFamily="var(--font-mono)"
 					>
-						{es ? "IA ~Top 23,3%" : "AI ~Top 23.3%"}
+						{es ? "IA ~Top 13,6%" : "AI ~Top 13.6%"}
 					</text>
 				</svg>
 			)}
@@ -670,8 +670,8 @@ export default function SeasonTrajectoryChart({
 
 			<figcaption className="mt-4 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
 				{es
-					? "Datos reales J1–J12 de la API oficial y del replay completo de CatBoost + Bróker temprano (entrenado antes de julio de 2026 con actas ACB + Euroliga/EuroCup + los 12 partes médicos fechados de acb.com): 1.918,0 pts IA (~Top 23,3 %) vs 2.023,2 humano (#11.145) vs 2.357,6 líder (#1) vs 3.305,2 oráculo legal sobre 97.926 equipos."
-					: "Real J1–J12 data from the official API and full CatBoost + early-Bróker replay (trained pre-July 2026 on ACB + EuroLeague/EuroCup boxes + all 12 dated acb.com medical bulletins): 1,918.0 AI (~Top 23.3%) vs 2,023.2 human (#11,145) vs 2,357.6 leader (#1) vs 3,305.2 legal oracle across 97,926 teams."}
+					? "Datos reales J1–J12 de la API oficial y del replay completo de CatBoost + Bróker constante (entrenado antes de julio de 2026 con actas ACB + Euroliga/EuroCup + los 12 partes médicos fechados de acb.com): 2.005,2 pts IA (~Top 13,6 %) vs 2.023,2 humano (#11.145) vs 2.357,6 líder (#1) vs 3.305,2 oráculo legal sobre 97.926 equipos."
+					: "Real J1–J12 data from the official API and full CatBoost + constant-Bróker replay (trained pre-July 2026 on ACB + EuroLeague/EuroCup boxes + all 12 dated acb.com medical bulletins): 2,005.2 AI (~Top 13.6%) vs 2,023.2 human (#11,145) vs 2,357.6 leader (#1) vs 3,305.2 legal oracle across 97,926 teams."}
 			</figcaption>
 		</figure>
 	);

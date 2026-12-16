@@ -25,24 +25,24 @@ const J1_J12_MODELS: ModelRow[] = [
 		noteEs: "Mi equipo real hasta la J12 (#11.145 / 97.926 · 9,10 M€ Bróker).",
 	},
 	{
+		name: "Direct CatBoost + Bróker",
+		points: 2005.2,
+		wealth: 10.22,
+		tag: "winner",
+		noteEn:
+			"Best AI model over J1–J12 (1,241.0 in J1–J7 · 60.7% of legal oracle · €10.22M · ~Top 13.6%).",
+		noteEs:
+			"Mejor IA en J1–J12 (1.241,0 en J1–J7 · 60,7 % del oráculo · 10,22 M€ · ~Top 13,6 %).",
+	},
+	{
 		name: "Recent-5 form",
 		points: 1959.8,
 		wealth: 9.64,
 		tag: "baseline",
 		noteEn:
-			"Lagged CatBoost by −182.6 pts in J1–J7, then its €9.64M Bróker war chest surged in J8–J12 (~Top 18.6%).",
+			"Lagged CatBoost by −200.6 pts in J1–J7, then its €9.64M Bróker rallied to 1,959.8 (~Top 18.6%).",
 		noteEs:
-			"Iba −182,6 pts detrás en J1–J7, pero su Bróker de 9,64 M€ remontó en J8–J12 (~Top 18,6 %).",
-	},
-	{
-		name: "Direct CatBoost + Bróker J1–J6",
-		points: 1918.0,
-		wealth: 8.63,
-		tag: "winner",
-		noteEn:
-			"Best ML model over J1–J12 (1,223.0 in J1–J7 · 58.0% of legal oracle · €8.63M · ~Top 23.3%).",
-		noteEs:
-			"Mejor modelo ML en J1–J12 (1.223,0 en J1–J7 · 58,0 % del oráculo · 8,63 M€ · ~Top 23,3 %).",
+			"Iba −200,6 pts detrás en J1–J7; su Bróker de 9,64 M€ remontó hasta 1.959,8 (~Top 18,6 %).",
 	},
 	{
 		name: "Anchored CatBoost",
@@ -236,8 +236,8 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 								: "Official ACB + EuroLeague/EuroCup boxes + J1–J12 medical bulletins (pre-Jul 2026)"
 							: view === "pareto"
 								? es
-									? "Bróker compuesto vs. precisión: Recent-5 (9,64 M€) remonta en J8–J12; CatBoost + Bróker lidera en ML"
-									: "Compounding Bróker vs. accuracy: Recent-5 (€9.64M) surges in J8–J12; CatBoost + Bróker leads ML"
+									? "Bróker + precisión juntos: CatBoost + Bróker lidera en puntos (2.005,2) y capital (10,22 M€)"
+									: "Bróker + accuracy together: CatBoost + Bróker leads in both points (2,005.2) and wealth (€10.22M)"
 								: es
 									? "Escala desde 0 · paquete sellado con hash antes del cierre del 12 nov 2026"
 									: "Zero-based scale · hash-sealed packet before the Nov 12, 2026 lock"}
@@ -324,10 +324,10 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 							const pctTag =
 								row.points >= 2020
 									? "Top 11%"
-									: row.points >= 1955
-										? "~Top 19%"
-										: row.points >= 1910
-											? "~Top 23%"
+									: row.points >= 2000
+										? "~Top 14%"
+										: row.points >= 1955
+											? "~Top 19%"
 											: row.points >= 1875
 												? "~Top 28%"
 												: row.points >= 1850
@@ -446,9 +446,9 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 							strokeWidth="1"
 						/>
 
-						{/* Grid ticks: X wealth 7.7M..9.8M, Y points 1780..2080 */}
-						{[8.0, 8.5, 9.0, 9.5].map((w) => {
-							const x = 68 + ((w - 7.7) / (9.8 - 7.7)) * 520;
+						{/* Grid ticks: X wealth 7.7M..10.5M, Y points 1780..2080 */}
+						{[8.0, 8.8, 9.6, 10.4].map((w) => {
+							const x = 68 + ((w - 7.7) / (10.5 - 7.7)) * 520;
 							return (
 								<g key={w}>
 									<line
@@ -502,11 +502,11 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 
 						{/* Points */}
 						{paretoPoints.map((m) => {
-							const x = 68 + ((m.wealth! - 7.7) / (9.8 - 7.7)) * 520;
+							const x = 68 + ((m.wealth! - 7.7) / (10.5 - 7.7)) * 520;
 							const y = 220 - ((m.points - 1780) / (2080 - 1780)) * 188;
 							const isWin = m.tag === "winner";
 							const isHuman = m.tag === "human";
-							const labelLeft = m.wealth! > 8.9;
+							const labelLeft = m.wealth! > 9.0;
 							return (
 								<g key={m.name}>
 									<circle

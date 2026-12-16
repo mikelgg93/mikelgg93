@@ -1,7 +1,7 @@
 ---
 title: "¿Puede una IA ganarte en el SuperManager ACB?"
 published: false
-description: "¿Hasta dónde puede llegar una IA jugando al SuperManager ACB? Entrené un modelo desde cero que ya entra en el 25 % de los mejores mánagers entre casi cien mil equipos."
+description: "¿Hasta dónde puede llegar una IA jugando al SuperManager ACB? Entrené un modelo desde cero que ya se cuela en el Top 15 % entre casi cien mil equipos."
 date: 2026-12-16
 author: "Miguel García"
 image: "/images/blog/supermanager-banner.webp"
@@ -27,9 +27,9 @@ Esta temporada 2026–27 mi equipo **EsoEsAntideportiva** marcha en el puesto **
 <StatCalloutBand
   items={[
     {
-      value: "Top 23,3%",
-      label: "El modelo de IA (~#22.800)",
-      detail: "1.918,0 pts · 58,0 % del equipo ideal (3.305,2 pts)",
+      value: "Top 13,6%",
+      label: "El modelo de IA (~#13.300)",
+      detail: "2.005,2 pts · 60,7 % del equipo ideal (3.305,2 pts)",
       accent: true,
     },
     {
@@ -46,7 +46,7 @@ Esta temporada 2026–27 mi equipo **EsoEsAntideportiva** marcha en el puesto **
   caption="Marcador real tras 12 jornadas sobre 97.926 equipos del Clásico. El 100 % sería el equipo ideal teórico con bola de cristal (3.305,2 pts)."
 />
 
-La respuesta corta es que **sí, una IA ya puede colarse en el 25 % de los mejores mánagers** (ganando a más de tres de cada cuatro jugadores humanos), pero solo cuando dejas de pedirle consejos a un chatbot. Un LLM genérico juega fatal al SuperManager porque no conoce los precios vivos del mercado, no sabe quién se pegó 35 minutos el jueves en Euroliga y se salta las reglas de plantilla a la primera de cambio.
+La respuesta corta es que **sí, una IA ya puede jugar de tú a tú en el Top 15 %** (ganando a más de seis de cada siete mánagers humanos y quedándose a solo 18 puntos de mi equipo), pero solo cuando dejas de pedirle consejos a un chatbot. Un LLM genérico juega fatal al SuperManager porque no conoce los precios vivos del mercado, no sabe quién se pegó 35 minutos el jueves en Euroliga y se salta las reglas de plantilla a la primera de cambio.
 
 Lo que funciona de verdad es partir el problema en dos piezas muy claras. Primero, un modelo estadístico estima cuántos puntos realistas hará cada jugador este fin de semana (empezando por si siquiera va a saltar a pista). Segundo, un optimizador matemático actúa como un director deportivo con calculadora: recibe esas previsiones y elige en menos de un segundo la mejor combinación legal de diez jugadores.
 
@@ -95,20 +95,20 @@ Pero lo más útil de ensuciarse las manos con los datos fue descubrir tres tram
 No di con la tecla a la primera. Para saber qué funciona de verdad, monté una pequeña liga interna entre distintos "perfiles de entrenador" sobre las **doce jornadas completas de 2026–27 (J1–J12)**, todos con el mismo presupuesto inicial de 5 millones, los 12 partes médicos oficiales de `acb.com` y las mismas reglas. Piensa en cada modelo como una forma distinta de fichar:
 
 - **Control por precio (`Price-only`):** *el comprador que solo mira la etiqueta*. Supone que lo más caro siempre es lo mejor. Como el mercado reacciona tarde a lesiones y cambios de rol, se queda muy atrás (**1.071,6 pts**).
-- **Forma reciente (`Recent-5`):** *el cuñado de las rachas*. Ficha a ciegas a quien viene de hacer buenos números en los últimos cinco partidos. En las siete primeras jornadas se desangra porque compra tarde, pero al subirse a todas las olas construye un presupuesto gigantesco que prepara un giro inesperado al final (lo vemos en la siguiente sección).
+- **Forma reciente (`Recent-5`):** *el cazador de rachas*. Ficha a ciegas a quien viene de hacer buenos números en los últimos cinco partidos. En las siete primeras jornadas se desangra porque compra tarde, pero al subirse a todas las olas construye un presupuesto gigantesco que prepara un giro inesperado al final (lo vemos en la siguiente sección).
 - **Control estadístico (`Opp + Personal`):** *el scout clásico de hoja de cálculo*. Promedia el nivel real del jugador y lo ajusta según la defensa rival y los minutos esperados. Es muy estable (**1.858,2 pts**, ~Top 30 %), pero le cuesta cruzar muchas pistas a la vez.
 - **Regresión en un solo paso (`Ridge / LightGBM / XGBoost`):** *intentar adivinar la nota final de golpe*. Meten en la misma batidora al que no juega y saca un 0 con el que juega 30 minutos y multiplica por 1,2 al ganar, así que sus previsiones salen borrosas.
-- **CatBoost por etapas (`Direct Staged CatBoost`):** *un cuerpo técnico dividido en cuatro especialistas* (disponibilidad, minutos, valoración bruta y techo positivo elegible para el bonus). Solo con puntos puros suma **1.831,8 pts** (~Top 33 %); al añadirle una regla de **Bróker temprano en J1–J6** (*"las seis primeras semanas, valora también cuánto va a subir de precio cada fichaje"*), sube hasta **1.918,0 pts** (**~Top 23,3 %**).
+- **CatBoost por etapas (`Direct Staged CatBoost`):** *un cuerpo técnico dividido en cuatro especialistas* (disponibilidad, minutos, valoración bruta y techo positivo elegible para el bonus). Jugando solo a puntos suma **1.831,8 pts** (~Top 33 %); al valorar también el crecimiento esperado de **Bróker** durante la primera vuelta (sin ningún corte arbitrario), da un salto de **+173,4 puntos** hasta **2.005,2 pts** (**~Top 13,6 %**, liderando a todos los modelos).
 
 | Familia / Modelo | Analogía rápida | Puntos J1–J12 | Posición aprox. | Qué pasó en realidad |
 | --- | --- | ---: | ---: | --- |
 | **Control por precio** | Solo mira la etiqueta del precio | 1.071,6 | >50 % | El mercado reacciona tarde a lesiones y rotaciones |
-| **CatBoost por etapas (solo puntos)** | Cuerpo técnico de 4 especialistas sin mirar el banco | 1.831,8 | ~Top 33 % | Muy fino prediciendo, pero se queda corto de presupuesto en noviembre |
+| **CatBoost por etapas (solo puntos)** | Cuerpo técnico de 4 especialistas sin mirar el banco | 1.831,8 | ~Top 33 % | Muy fino prediciendo, pero se queda corto de presupuesto (8,38 M€) |
 | **Control estadístico (Opp + Personal)** | Scout clásico de hoja de cálculo | 1.858,2 | ~Top 30 % | Sólido y estable, pero ciego a interacciones complejas |
 | **CatBoost anclado (Anchored)** | Scout clásico con pequeños retoques de IA | 1.878,2 | ~Top 28 % | Estable, pero el ancla rígida frena los cambios rápidos de rol |
 | **Ridge / ExtraTrees / LightGBM / XGBoost** | Adivinar la puntuación final de una sola vez | No simulado* | N/A | Error parecido (~7,5 pts/jugador), pero mezclan ceros con el +20 % |
-| **CatBoost + Bróker J1–J6 (elegido)** | 4 especialistas + estrategia de capital en J1–J6 | **1.918,0** | **~Top 23,3 %** | **1.223,0 pts en J1–J7** (~Top 15 %) y entra en el Top 25 % (8,63 M€) |
-| **Forma reciente (Recent-5)** | El cuñado de las rachas | 1.959,8 | ~Top 18,6 % | Pierde −182,6 pts en J1–J7, pero su Bróker masivo (9,64 M€) remonta al final |
+| **Forma reciente (Recent-5)** | El cazador de rachas | 1.959,8 | ~Top 18,6 % | Pierde −200,6 pts en J1–J7, pero su Bróker (9,64 M€) remonta al final |
+| **CatBoost + Bróker (elegido)** | 4 especialistas + gestión constante de Bróker | **2.005,2** | **~Top 13,6 %** | **1.241,0 pts en J1–J7** y lidera en puntos y capital (**10,22 M€**) |
 
 *\*Descartados en la validación previa antes de la liga de 12 jornadas, junto a CatBoost YetiRank (ranking puro) y un planificador a 3 jornadas vista: en baloncesto planear fichajes a tres semanas mete demasiado ruido.*
 
@@ -155,20 +155,20 @@ Reproducir la fórmula oficial del Bróker con un margen de un solo euro en 53.9
 <StatCalloutBand
   items={[
     {
-      value: "9,64 M€",
-      label: "Riqueza final en J12 de Recent-5",
-      detail: "Casi a la par del líder #1 (9,78 M€) y +1,01 M€ sobre CatBoost",
+      value: "10,22 M€",
+      label: "Bróker final en J12 de CatBoost",
+      detail: "Por encima del líder #1 (9,78 M€) y +1,84 M€ sobre jugar solo a puntos",
     },
     {
-      value: "−182,6 → +41,8",
-      label: "Voltereta de Recent-5 entre J1–J7 y J12",
-      detail: "1.040,4 vs 1.223,0 en J1–J7, pero su presupuesto remonta hasta 1.959,8 en J12",
+      value: "+173,4 pts",
+      label: "Salto por valorar el Bróker en el optimizador",
+      detail: "De 1.831,8 pts (~Top 33 %) a 2.005,2 pts (~Top 13,6 %) con el mismo predictor",
       accent: true,
     },
   ]}
 />
 
-El modelo ingenuo de rachas recientes (*Recent-5*) ilustra las dos caras de la paradoja del Bróker. Durante las siete primeras jornadas se desangró en puntos (**1.040,4** frente a los **1.223,0** de CatBoost + Bróker, **−182,6 pts** por detrás), pero al perseguir rachas calientes acumuló un capital de **9,64 M€** (+1,01 M€ por encima de CatBoost). En la recta J8–J12 ese músculo financiero le permitió alinear estrellas de más de un millón y remontar hasta 1.959,8 puntos (~Top 18,6 %). La lección para cualquier mánager es clara: **en SuperManager el capital compuesto en el primer tercio de liga acaba pesando casi tanto como la precisión pura de cada jornada**.
+Aquí aparece la gran lección económica del juego. El modelo ingenuo de rachas recientes (*Recent-5*) se desangró durante las siete primeras jornadas (**1.040,4** frente a los **1.241,0** de CatBoost + Bróker, **−200,6 pts** por detrás), pero al perseguir rachas calientes acumuló **9,64 M€** y remontó hasta 1.959,8 puntos (~Top 18,6 %). Cuando CatBoost ignoraba el dinero (`solo puntos`, 8,38 M€), se quedaba corto de presupuesto en noviembre y acababa detrás. En cambio, al incorporar la subida esperada de Bróker directamente en el optimizador con un peso constante durante toda la primera vuelta, **CatBoost lidera tanto en capital (10,22 M€) como en puntos (2.005,2 pts, +45,4 sobre *Recent-5*)**.
 
 En la pizarra de abajo puedes ver **el equipo real de la IA en movimiento (J1→J12)**, cómo rota los fichajes cada semana (con la tarjeta saliente apilada detrás) y a cuántos puntos se queda del equipo ideal de esa jornada.
 
@@ -178,7 +178,7 @@ En la pizarra de abajo puedes ver **el equipo real de la IA en movimiento (J1→
 
 Para no engañarme con una sola foto favorable, sometí el sistema a tres pruebas distintas.
 
-En el **replay completo J1–J12** bajo las mismas reglas reales que cualquier mánager (incluidos partidos aplazados como el `JOV vs MBA` de J2 y solo jugadores inscritos esa semana), **CatBoost + Bróker temprano** entra en el **Top 25 % oficial** con **1.918,0 puntos** (`8,63 M€`, **~Top 23,3 %** de 97.926 equipos). Arranca a ritmo de **Top 13–15 %** en J1–J7 (**1.223,0 pts**, con picos de Top 12,8 % en J4 y Top 13,7 % en J6), sufre un bache en la J8 (`80,6` pts) y cierra fuerte en la J12 (`182,2` pts, 67,9 % del ideal). En total captura el **58,0 % del equipo ideal continuo** (el máximo teórico respetando los 4 cambios por semana: `3.305,2` pts), con **solo 2 DNPs reales en 120 huecos** (Balcerowski en J6 y Batemon en J9; los otros dos 0,0, Ennis en J9 y Simmons en J11, jugaron 18–23 minutos). Mi equipo **EsoEsAntideportiva** va por delante con **2.023,2 pts** (**Top 11,4 %**, 61,2 % del ideal) y el líder #1 **SHORTS INFINITS** suma **2.357,6 pts** (71,3 % del ideal).
+En el **replay completo J1–J12** bajo las mismas reglas reales que cualquier mánager (incluidos partidos aplazados como el `JOV vs MBA` de J2 y solo jugadores inscritos esa semana), **CatBoost + Bróker** alcanza **2.005,2 puntos** (`10,22 M€`, **~Top 13,6 %** de 97.926 equipos, a solo **18,0 puntos** de mi equipo real). En J1–J7 ya iguala mi ritmo (**1.241,0** frente a mis 1.235,8, tocando el Top 11,7 % en J7), encaja un bache en la J8 (`80,4` pts) y remonta con `196,2` en J10 y `182,4` en J12. En total captura el **60,7 % del equipo ideal continuo** (el máximo teórico respetando los 4 cambios por semana: `3.305,2` pts), con **solo 1 DNP real en 120 huecos** (Balcerowski en J6; los otros tres ceros o negativos, Paulí J8, Ennis J9 y Simmons J11, jugaron 15–23 minutos). Mi equipo **EsoEsAntideportiva** va ligeramente por delante con **2.023,2 pts** (**Top 11,4 %**, 61,2 % del ideal) y el líder #1 **SHORTS INFINITS** suma **2.357,6 pts** (71,3 % del ideal).
 
 También probé filtros duros anti-ceros (`p_play >= 0,80` o penalizar fuerte la incertidumbre de jugar): aunque recortan los DNPs, **hunden la puntuación en unos 150 puntos** (casi una jornada entera tirada a la basura) porque descartan estrellas de Euroliga y retornos de lesión con mayor techo.
 
@@ -194,6 +194,6 @@ En la gráfica de abajo puedes ver las tres perspectivas juntas y animadas: el r
 
 ## Qué me llevo de todo esto
 
-Construir una IA para el SuperManager ACB confirma algo que se repite en casi todo el machine learning aplicado: el salto gordo rara vez viene de un modelo más exótico, sino de respetar la estructura real del juego (ceros DNP, el +20 % por victoria, optimización exacta, partes médicos fechados, gestión temprana del Bróker y cero fugas de precios). Con eso basta para colarse en el **25 % de los mejores mánagers** entre casi cien mil equipos y capturar casi seis de cada diez puntos del techo teórico perfecto a lo largo de doce jornadas seguidas.
+Construir una IA para el SuperManager ACB confirma algo que se repite en casi todo el machine learning aplicado: el salto gordo rara vez viene de un modelo más exótico, sino de respetar la estructura real del juego (ceros DNP, el +20 % por victoria, optimización exacta, partes médicos fechados, gestión del Bróker y cero fugas de precios). Con eso basta para colarse en el **Top 15 % entre casi cien mil equipos**, prácticamente empatado con mi propio equipo humano, y capturar más de seis de cada diez puntos del techo teórico perfecto a lo largo de doce jornadas seguidas.
 
-Lo que todavía separa a la máquina de mi equipo Top 11 % o del número uno del ranking (esos **3,2 a 13,3 puntos porcentuales** extra hacia el equipo ideal) no está en las actas pasadas, sino en el ruido del viernes por la tarde y el sábado por la mañana: descartes técnicos de última hora que no salen en el parte médico, ruedas de prensa de entrenadores e intuir qué base suplente va a jugar 28 minutos antes de que exista un solo dato en la tabla. El siguiente paso es dejar correr este modelo cada semana en un servidor doméstico, sellar con hash sus cambios antes del cierre del sábado y medirme contra él jornada a jornada sin red.
+Lo que todavía separa a la máquina del número uno del ranking (esos **10,6 puntos porcentuales** extra hacia el equipo ideal) no está en las actas pasadas, sino en el ruido del viernes por la tarde y el sábado por la mañana: descartes técnicos de última hora que no salen en el parte médico, ruedas de prensa de entrenadores e intuir qué base suplente va a jugar 28 minutos antes de que exista un solo dato en la tabla. El siguiente paso es dejar correr este modelo cada semana en un servidor doméstico, sellar con hash sus cambios antes del cierre del sábado y medirme contra él jornada a jornada sin red.
