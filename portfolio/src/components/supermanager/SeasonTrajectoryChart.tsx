@@ -218,231 +218,233 @@ export default function SeasonTrajectoryChart({
 			</div>
 
 			{mode === "points" && (
-				<svg
-					key={`pts-${animKey}`}
-					viewBox={`0 0 ${W} ${H}`}
-					className="w-full h-auto block"
-					role="img"
-					aria-label={
-						es
-							? "Gráfico animado de puntos acumulados de J1 a J12 comparando equipo ideal, líder #1, EsoEsAntideportiva, CatBoost Directo y percentiles"
-							: "Animated line chart of cumulative points from J1 to J12 comparing ideal oracle, #1 leader, EsoEsAntideportiva, Direct CatBoost, and percentiles"
-					}
-				>
-					{/* Shaded gap from AI to Ideal Oracle (J1–J12) */}
-					<path
-						d={bandPath(IDEAL_CUM, AI_REPLAY_PTS, yPts)}
-						fill="var(--sm-orange)"
-						opacity={revealed ? "0.06" : "0"}
-						style={{ transition: "opacity 900ms ease 400ms" }}
-					/>
-					{/* Shaded percentile bands */}
-					<path
-						d={bandPath(LEADER_PTS, TOP10_PTS, yPts)}
-						fill="var(--sm-orange)"
-						opacity="0.06"
-					/>
-					<path
-						d={bandPath(TOP10_PTS, TOP25_PTS, yPts)}
-						fill="var(--muted-foreground)"
-						opacity="0.06"
-					/>
+				<div className="overflow-x-auto -mx-1 px-1">
+					<svg
+						key={`pts-${animKey}`}
+						viewBox={`0 0 ${W} ${H}`}
+						className="w-full min-w-[460px] sm:min-w-0 h-auto block"
+						role="img"
+						aria-label={
+							es
+								? "Gráfico animado de puntos acumulados de J1 a J12 comparando equipo ideal, líder #1, EsoEsAntideportiva, CatBoost Directo y percentiles"
+								: "Animated line chart of cumulative points from J1 to J12 comparing ideal oracle, #1 leader, EsoEsAntideportiva, Direct CatBoost, and percentiles"
+						}
+					>
+						{/* Shaded gap from AI to Ideal Oracle (J1–J12) */}
+						<path
+							d={bandPath(IDEAL_CUM, AI_REPLAY_PTS, yPts)}
+							fill="var(--sm-orange)"
+							opacity={revealed ? "0.06" : "0"}
+							style={{ transition: "opacity 900ms ease 400ms" }}
+						/>
+						{/* Shaded percentile bands */}
+						<path
+							d={bandPath(LEADER_PTS, TOP10_PTS, yPts)}
+							fill="var(--sm-orange)"
+							opacity="0.06"
+						/>
+						<path
+							d={bandPath(TOP10_PTS, TOP25_PTS, yPts)}
+							fill="var(--muted-foreground)"
+							opacity="0.06"
+						/>
 
-					{/* Horizontal grid */}
-					{[700, 1400, 2100, 2800, 3500].map((v) => (
-						<g key={v}>
-							<line
-								x1={padL}
-								y1={yPts(v)}
-								x2={W - padR}
-								y2={yPts(v)}
-								stroke="var(--border)"
-								strokeDasharray="2 3"
-								opacity="0.6"
-							/>
+						{/* Horizontal grid */}
+						{[700, 1400, 2100, 2800, 3500].map((v) => (
+							<g key={v}>
+								<line
+									x1={padL}
+									y1={yPts(v)}
+									x2={W - padR}
+									y2={yPts(v)}
+									stroke="var(--border)"
+									strokeDasharray="2 3"
+									opacity="0.6"
+								/>
+								<text
+									x={padL - 8}
+									y={yPts(v) + 3.5}
+									textAnchor="end"
+									fill="var(--muted-foreground)"
+									fontSize="10"
+									fontFamily="var(--font-mono)"
+								>
+									{v}
+								</text>
+							</g>
+						))}
+
+						{/* X-axis rounds */}
+						{ROUNDS.map((r) => (
 							<text
-								x={padL - 8}
-								y={yPts(v) + 3.5}
-								textAnchor="end"
-								fill="var(--muted-foreground)"
+								key={r}
+								x={xOf(r)}
+								y={H - 12}
+								textAnchor="middle"
+								fill={
+									r === 7 || r === 8 || r === 12
+										? "var(--foreground)"
+										: "var(--muted-foreground)"
+								}
 								fontSize="10"
 								fontFamily="var(--font-mono)"
+								fontWeight={r === 7 || r === 8 || r === 12 ? "600" : "400"}
 							>
-								{v}
+								J{r}
 							</text>
-						</g>
-					))}
+						))}
 
-					{/* X-axis rounds */}
-					{ROUNDS.map((r) => (
+						{/* Vertical divider at J7 */}
+						<line
+							x1={xOf(7)}
+							y1={padT}
+							x2={xOf(7)}
+							y2={H - padB}
+							stroke="var(--border)"
+							strokeDasharray="3 3"
+						/>
+
+						{/* Percentile reference curves */}
+						<path
+							d={toPath(TOP10_PTS, yPts)}
+							fill="none"
+							stroke="var(--muted-foreground)"
+							strokeWidth="1"
+							strokeDasharray="3 3"
+							opacity="0.65"
+						/>
+						<path
+							d={toPath(MEDIAN_PTS, yPts)}
+							fill="none"
+							stroke="var(--muted-foreground)"
+							strokeWidth="1"
+							strokeDasharray="2 4"
+							opacity="0.45"
+						/>
+
+						{/* Ideal Oracle ceiling (J1–J12) */}
+						<path
+							d={toPath(IDEAL_CUM, yPts)}
+							fill="none"
+							stroke="var(--sm-orange)"
+							strokeWidth="1.5"
+							strokeDasharray="5 4"
+							opacity={revealed ? "0.75" : "0"}
+							style={{ transition: "opacity 900ms ease 200ms" }}
+						/>
+
+						{/* #1 Leader line (animated draw) */}
+						<path
+							d={toPath(LEADER_PTS, yPts)}
+							fill="none"
+							stroke="var(--muted-foreground)"
+							strokeWidth="1.75"
+							style={drawStyle(0)}
+						/>
+
+						{/* Human team line (animated draw) */}
+						<path
+							d={toPath(HUMAN_PTS, yPts)}
+							fill="none"
+							stroke="var(--foreground)"
+							strokeWidth="2.1"
+							style={drawStyle(120)}
+						/>
+
+						{/* Direct Staged CatBoost J1–J7 (animated draw) */}
+						<path
+							d={toPath(AI_REPLAY_PTS, yPts)}
+							fill="none"
+							stroke="var(--sm-orange)"
+							strokeWidth="2.8"
+							style={drawStyle(220)}
+						/>
+
+						{/* Verified J12 endpoints */}
+						<circle
+							cx={xOf(12)}
+							cy={yPts(3305.2)}
+							r="3.8"
+							fill="none"
+							stroke="var(--sm-orange)"
+							strokeWidth="1.8"
+						/>
+						<circle
+							cx={xOf(12)}
+							cy={yPts(AI_REPLAY_PTS[AI_REPLAY_PTS.length - 1]!)}
+							r="4.5"
+							fill="var(--sm-orange)"
+							stroke="var(--background)"
+							strokeWidth="1.5"
+						/>
+						<circle
+							cx={xOf(12)}
+							cy={yPts(2023.2)}
+							r="4.5"
+							fill="var(--foreground)"
+							stroke="var(--background)"
+							strokeWidth="1.5"
+						/>
+						<circle
+							cx={xOf(12)}
+							cy={yPts(2357.6)}
+							r="4"
+							fill="var(--muted-foreground)"
+						/>
+
+						{/* Direct right-side labels at J12 */}
 						<text
-							key={r}
-							x={xOf(r)}
-							y={H - 12}
-							textAnchor="middle"
-							fill={
-								r === 7 || r === 8 || r === 12
-									? "var(--foreground)"
-									: "var(--muted-foreground)"
-							}
+							x={W - padR + 8}
+							y={yPts(3305.2) + 3}
+							fill="var(--sm-orange)"
 							fontSize="10"
 							fontFamily="var(--font-mono)"
-							fontWeight={r === 7 || r === 8 || r === 12 ? "600" : "400"}
+							opacity="0.9"
 						>
-							J{r}
+							{es ? "Ideal · 3.305" : "Ideal · 3,305"}
 						</text>
-					))}
-
-					{/* Vertical divider at J7 */}
-					<line
-						x1={xOf(7)}
-						y1={padT}
-						x2={xOf(7)}
-						y2={H - padB}
-						stroke="var(--border)"
-						strokeDasharray="3 3"
-					/>
-
-					{/* Percentile reference curves */}
-					<path
-						d={toPath(TOP10_PTS, yPts)}
-						fill="none"
-						stroke="var(--muted-foreground)"
-						strokeWidth="1"
-						strokeDasharray="3 3"
-						opacity="0.65"
-					/>
-					<path
-						d={toPath(MEDIAN_PTS, yPts)}
-						fill="none"
-						stroke="var(--muted-foreground)"
-						strokeWidth="1"
-						strokeDasharray="2 4"
-						opacity="0.45"
-					/>
-
-					{/* Ideal Oracle ceiling (J1–J12) */}
-					<path
-						d={toPath(IDEAL_CUM, yPts)}
-						fill="none"
-						stroke="var(--sm-orange)"
-						strokeWidth="1.5"
-						strokeDasharray="5 4"
-						opacity={revealed ? "0.75" : "0"}
-						style={{ transition: "opacity 900ms ease 200ms" }}
-					/>
-
-					{/* #1 Leader line (animated draw) */}
-					<path
-						d={toPath(LEADER_PTS, yPts)}
-						fill="none"
-						stroke="var(--muted-foreground)"
-						strokeWidth="1.75"
-						style={drawStyle(0)}
-					/>
-
-					{/* Human team line (animated draw) */}
-					<path
-						d={toPath(HUMAN_PTS, yPts)}
-						fill="none"
-						stroke="var(--foreground)"
-						strokeWidth="2.1"
-						style={drawStyle(120)}
-					/>
-
-					{/* Direct Staged CatBoost J1–J7 (animated draw) */}
-					<path
-						d={toPath(AI_REPLAY_PTS, yPts)}
-						fill="none"
-						stroke="var(--sm-orange)"
-						strokeWidth="2.8"
-						style={drawStyle(220)}
-					/>
-
-					{/* Verified J12 endpoints */}
-					<circle
-						cx={xOf(12)}
-						cy={yPts(3305.2)}
-						r="3.8"
-						fill="none"
-						stroke="var(--sm-orange)"
-						strokeWidth="1.8"
-					/>
-					<circle
-						cx={xOf(12)}
-						cy={yPts(AI_REPLAY_PTS[AI_REPLAY_PTS.length - 1]!)}
-						r="4.5"
-						fill="var(--sm-orange)"
-						stroke="var(--background)"
-						strokeWidth="1.5"
-					/>
-					<circle
-						cx={xOf(12)}
-						cy={yPts(2023.2)}
-						r="4.5"
-						fill="var(--foreground)"
-						stroke="var(--background)"
-						strokeWidth="1.5"
-					/>
-					<circle
-						cx={xOf(12)}
-						cy={yPts(2357.6)}
-						r="4"
-						fill="var(--muted-foreground)"
-					/>
-
-					{/* Direct right-side labels at J12 */}
-					<text
-						x={W - padR + 8}
-						y={yPts(3305.2) + 3}
-						fill="var(--sm-orange)"
-						fontSize="10"
-						fontFamily="var(--font-mono)"
-						opacity="0.9"
-					>
-						{es ? "Ideal · 3.305" : "Ideal · 3,305"}
-					</text>
-					<text
-						x={W - padR + 8}
-						y={yPts(2357.6) + 3}
-						fill="var(--muted-foreground)"
-						fontSize="10.5"
-						fontFamily="var(--font-sans)"
-						fontWeight="600"
-					>
-						#1 · {fmtNum(2357.6)}
-					</text>
-					<text
-						x={W - padR + 8}
-						y={yPts(2023.2) - 2}
-						fill="var(--foreground)"
-						fontSize="10.5"
-						fontFamily="var(--font-sans)"
-						fontWeight="600"
-					>
-						Top 11.4%
-					</text>
-					<text
-						x={W - padR + 8}
-						y={yPts(AI_REPLAY_PTS[AI_REPLAY_PTS.length - 1]!) + 8}
-						fill="var(--sm-orange)"
-						fontSize="10.5"
-						fontFamily="var(--font-sans)"
-						fontWeight="600"
-					>
-						{es ? "IA" : "AI"} ·{" "}
-						{fmtNum(AI_REPLAY_PTS[AI_REPLAY_PTS.length - 1]!)}
-					</text>
-					<text
-						x={W - padR + 8}
-						y={yPts(MEDIAN_PTS[11]!) + 11}
-						fill="var(--muted-foreground)"
-						fontSize="9.5"
-						fontFamily="var(--font-mono)"
-					>
-						{es ? "Mediana 50%" : "Median 50%"}
-					</text>
-				</svg>
+						<text
+							x={W - padR + 8}
+							y={yPts(2357.6) + 3}
+							fill="var(--muted-foreground)"
+							fontSize="10.5"
+							fontFamily="var(--font-sans)"
+							fontWeight="600"
+						>
+							#1 · {fmtNum(2357.6)}
+						</text>
+						<text
+							x={W - padR + 8}
+							y={yPts(2023.2) - 2}
+							fill="var(--foreground)"
+							fontSize="10.5"
+							fontFamily="var(--font-sans)"
+							fontWeight="600"
+						>
+							Top 11.4%
+						</text>
+						<text
+							x={W - padR + 8}
+							y={yPts(AI_REPLAY_PTS[AI_REPLAY_PTS.length - 1]!) + 8}
+							fill="var(--sm-orange)"
+							fontSize="10.5"
+							fontFamily="var(--font-sans)"
+							fontWeight="600"
+						>
+							{es ? "IA" : "AI"} ·{" "}
+							{fmtNum(AI_REPLAY_PTS[AI_REPLAY_PTS.length - 1]!)}
+						</text>
+						<text
+							x={W - padR + 8}
+							y={yPts(MEDIAN_PTS[11]!) + 11}
+							fill="var(--muted-foreground)"
+							fontSize="9.5"
+							fontFamily="var(--font-mono)"
+						>
+							{es ? "Mediana 50%" : "Median 50%"}
+						</text>
+					</svg>
+				</div>
 			)}
 
 			{mode === "ideal" && (
@@ -511,141 +513,145 @@ export default function SeasonTrajectoryChart({
 			)}
 
 			{mode === "percentile" && (
-				<svg
-					key={`pct-${animKey}`}
-					viewBox={`0 0 ${W} ${H}`}
-					className="w-full h-auto block"
-					role="img"
-					aria-label={
-						es
-							? "Gráfico animado de percentil estimado de J1 a J12"
-							: "Animated estimated percentile trajectory from J1 to J12"
-					}
-				>
-					<rect
-						x={padL}
-						y={yPct(0)}
-						width={plotW}
-						height={yPct(10) - yPct(0)}
-						fill="var(--sm-orange)"
-						opacity="0.09"
-					/>
+				<div className="overflow-x-auto -mx-1 px-1">
+					<svg
+						key={`pct-${animKey}`}
+						viewBox={`0 0 ${W} ${H}`}
+						className="w-full min-w-[460px] sm:min-w-0 h-auto block"
+						role="img"
+						aria-label={
+							es
+								? "Gráfico animado de percentil estimado de J1 a J12"
+								: "Animated estimated percentile trajectory from J1 to J12"
+						}
+					>
+						<rect
+							x={padL}
+							y={yPct(0)}
+							width={plotW}
+							height={yPct(10) - yPct(0)}
+							fill="var(--sm-orange)"
+							opacity="0.09"
+						/>
 
-					{[1, 5, 10, 25, 50].map((p) => (
-						<g key={p}>
-							<line
-								x1={padL}
-								y1={yPct(p)}
-								x2={W - padR}
-								y2={yPct(p)}
-								stroke="var(--border)"
-								strokeDasharray={p === 10 ? "4 3" : "2 3"}
-								opacity={p === 10 ? "0.9" : "0.55"}
-							/>
+						{[1, 5, 10, 25, 50].map((p) => (
+							<g key={p}>
+								<line
+									x1={padL}
+									y1={yPct(p)}
+									x2={W - padR}
+									y2={yPct(p)}
+									stroke="var(--border)"
+									strokeDasharray={p === 10 ? "4 3" : "2 3"}
+									opacity={p === 10 ? "0.9" : "0.55"}
+								/>
+								<text
+									x={padL - 8}
+									y={yPct(p) + 3.5}
+									textAnchor="end"
+									fill={
+										p <= 10 ? "var(--foreground)" : "var(--muted-foreground)"
+									}
+									fontSize="10"
+									fontFamily="var(--font-mono)"
+								>
+									Top {p}%
+								</text>
+							</g>
+						))}
+
+						{ROUNDS.map((r) => (
 							<text
-								x={padL - 8}
-								y={yPct(p) + 3.5}
-								textAnchor="end"
-								fill={p <= 10 ? "var(--foreground)" : "var(--muted-foreground)"}
+								key={r}
+								x={xOf(r)}
+								y={H - 12}
+								textAnchor="middle"
+								fill={
+									r === 7 || r === 12
+										? "var(--foreground)"
+										: "var(--muted-foreground)"
+								}
 								fontSize="10"
 								fontFamily="var(--font-mono)"
+								fontWeight={r === 7 || r === 12 ? "600" : "400"}
 							>
-								Top {p}%
+								J{r}
 							</text>
-						</g>
-					))}
+						))}
 
-					{ROUNDS.map((r) => (
+						<path
+							d={toPath(LEADER_PCT, yPct)}
+							fill="none"
+							stroke="var(--muted-foreground)"
+							strokeWidth="1.5"
+							style={drawStyle(0)}
+						/>
+						<path
+							d={toPath(HUMAN_PCT, yPct)}
+							fill="none"
+							stroke="var(--foreground)"
+							strokeWidth="2.2"
+							style={drawStyle(120)}
+						/>
+						<path
+							d={toPath(AI_REPLAY_PCT, yPct)}
+							fill="none"
+							stroke="var(--sm-orange)"
+							strokeWidth="2.8"
+							style={drawStyle(220)}
+						/>
+
+						<circle
+							cx={xOf(12)}
+							cy={yPct(AI_REPLAY_PCT[AI_REPLAY_PCT.length - 1]!)}
+							r="4.5"
+							fill="var(--sm-orange)"
+							stroke="var(--background)"
+							strokeWidth="1.5"
+						/>
+						<circle
+							cx={xOf(12)}
+							cy={yPct(11.4)}
+							r="4.5"
+							fill="var(--foreground)"
+							stroke="var(--background)"
+							strokeWidth="1.5"
+						/>
+
 						<text
-							key={r}
-							x={xOf(r)}
-							y={H - 12}
-							textAnchor="middle"
-							fill={
-								r === 7 || r === 12
-									? "var(--foreground)"
-									: "var(--muted-foreground)"
-							}
+							x={W - padR + 8}
+							y={yPct(0.05) + 4}
+							fill="var(--muted-foreground)"
+							fontSize="10.5"
+							fontFamily="var(--font-sans)"
+						>
+							{es ? "#1 Líder" : "#1 Leader"}
+						</text>
+						<text
+							x={W - padR + 8}
+							y={yPct(11.4) + 3}
+							fill="var(--foreground)"
+							fontSize="10"
+							fontFamily="var(--font-sans)"
+							fontWeight="600"
+						>
+							{es ? "Top 11,4%" : "Top 11.4%"}
+						</text>
+						<text
+							x={W - padR + 8}
+							y={yPct(AI_REPLAY_PCT[AI_REPLAY_PCT.length - 1]!) + 11}
+							fill="var(--sm-orange)"
 							fontSize="10"
 							fontFamily="var(--font-mono)"
-							fontWeight={r === 7 || r === 12 ? "600" : "400"}
 						>
-							J{r}
+							{es ? "IA ~Top 13,6%" : "AI ~Top 13.6%"}
 						</text>
-					))}
-
-					<path
-						d={toPath(LEADER_PCT, yPct)}
-						fill="none"
-						stroke="var(--muted-foreground)"
-						strokeWidth="1.5"
-						style={drawStyle(0)}
-					/>
-					<path
-						d={toPath(HUMAN_PCT, yPct)}
-						fill="none"
-						stroke="var(--foreground)"
-						strokeWidth="2.2"
-						style={drawStyle(120)}
-					/>
-					<path
-						d={toPath(AI_REPLAY_PCT, yPct)}
-						fill="none"
-						stroke="var(--sm-orange)"
-						strokeWidth="2.8"
-						style={drawStyle(220)}
-					/>
-
-					<circle
-						cx={xOf(12)}
-						cy={yPct(AI_REPLAY_PCT[AI_REPLAY_PCT.length - 1]!)}
-						r="4.5"
-						fill="var(--sm-orange)"
-						stroke="var(--background)"
-						strokeWidth="1.5"
-					/>
-					<circle
-						cx={xOf(12)}
-						cy={yPct(11.4)}
-						r="4.5"
-						fill="var(--foreground)"
-						stroke="var(--background)"
-						strokeWidth="1.5"
-					/>
-
-					<text
-						x={W - padR + 8}
-						y={yPct(0.05) + 4}
-						fill="var(--muted-foreground)"
-						fontSize="10.5"
-						fontFamily="var(--font-sans)"
-					>
-						{es ? "#1 Líder" : "#1 Leader"}
-					</text>
-					<text
-						x={W - padR + 8}
-						y={yPct(11.4) + 3}
-						fill="var(--foreground)"
-						fontSize="10"
-						fontFamily="var(--font-sans)"
-						fontWeight="600"
-					>
-						{es ? "Top 11,4%" : "Top 11.4%"}
-					</text>
-					<text
-						x={W - padR + 8}
-						y={yPct(AI_REPLAY_PCT[AI_REPLAY_PCT.length - 1]!) + 11}
-						fill="var(--sm-orange)"
-						fontSize="10"
-						fontFamily="var(--font-mono)"
-					>
-						{es ? "IA ~Top 13,6%" : "AI ~Top 13.6%"}
-					</text>
-				</svg>
+					</svg>
+				</div>
 			)}
 
 			{/* Legend */}
-			<div className="flex flex-wrap items-center gap-5 mt-3 font-mono text-[11px] text-muted-foreground">
+			<div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 sm:gap-5 mt-3 font-mono text-[10.5px] sm:text-[11px] text-muted-foreground">
 				<span className="inline-flex items-center gap-1.5">
 					<span className="w-3 h-0.5 bg-[var(--sm-orange)] inline-block" />
 					{es

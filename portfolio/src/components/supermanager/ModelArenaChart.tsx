@@ -279,7 +279,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 				<div
 					role="tablist"
 					aria-label={es ? "Vistas de comparativa" : "Comparison views"}
-					className="flex items-center gap-5 border-b border-border/50"
+					className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:gap-5 border-b border-border/50"
 				>
 					{(
 						[
@@ -453,10 +453,11 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 					id={`${baseId}-panel-pareto`}
 					role="tabpanel"
 					aria-labelledby={`${baseId}-tab-pareto`}
+					className="overflow-x-auto -mx-1 px-1"
 				>
 					<svg
 						viewBox="0 0 640 265"
-						className="w-full h-auto block"
+						className="w-full min-w-[460px] sm:min-w-0 h-auto block"
 						role="img"
 						aria-label={
 							es
