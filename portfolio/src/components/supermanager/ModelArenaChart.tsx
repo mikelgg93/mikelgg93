@@ -54,6 +54,16 @@ const J1_J12_MODELS: ModelRow[] = [
 		noteEs: "Correcciones sobre tasa personal × minutos (8,48 M€ Bróker).",
 	},
 	{
+		name: "Ridge (+ Bróker)",
+		points: 1877.0,
+		wealth: 10.14,
+		tag: "challenger",
+		noteEn:
+			"Single-stage linear L2 model with same Bróker objective (€10.14M, ~Top 27.9%).",
+		noteEs:
+			"Modelo lineal Ridge en 1 paso con el mismo Bróker (10,14 M€, ~Top 27,9 %).",
+	},
+	{
 		name: "Opp + Personal rate (control)",
 		points: 1858.2,
 		wealth: 7.98,
@@ -71,6 +81,26 @@ const J1_J12_MODELS: ModelRow[] = [
 			"Pure-points objective (ew=0): 55.4% of the legal oracle (€8.38M Bróker).",
 		noteEs:
 			"Objetivo solo puntos (ew=0): 55,4 % del oráculo legal (8,38 M€ Bróker).",
+	},
+	{
+		name: "LightGBM (+ Bróker)",
+		points: 1800.2,
+		wealth: 9.05,
+		tag: "challenger",
+		noteEn:
+			"Single-stage LightGBM with same Bróker objective: −205.0 pts behind 4-stage CatBoost.",
+		noteEs:
+			"LightGBM en 1 paso con el mismo Bróker: −205,0 pts detrás de CatBoost por etapas.",
+	},
+	{
+		name: "XGBoost (+ Bróker)",
+		points: 1798.2,
+		wealth: 9.25,
+		tag: "challenger",
+		noteEn:
+			"Single-stage XGBoost with same Bróker objective: −207.0 pts behind 4-stage CatBoost.",
+		noteEs:
+			"XGBoost en 1 paso con el mismo Bróker: −207,0 pts detrás de CatBoost por etapas.",
 	},
 	{
 		name: "Price-only control",
@@ -236,11 +266,11 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 								: "Official ACB + EuroLeague/EuroCup boxes + J1–J12 medical bulletins (pre-Jul 2026)"
 							: view === "pareto"
 								? es
-									? "Bróker + precisión juntos: CatBoost + Bróker lidera en puntos (2.005,2) y capital (10,22 M€)"
-									: "Bróker + accuracy together: CatBoost + Bróker leads in both points (2,005.2) and wealth (€10.22M)"
+									? "Bróker + precisión: CatBoost + Bróker lidera a todas las IA en puntos (2.005,2) y capital (10,22 M€)"
+									: "Bróker + accuracy: CatBoost + Bróker leads all AI models in both points (2,005.2) and wealth (€10.22M)"
 								: es
-									? "Escala desde 0 · paquete sellado con hash antes del cierre del 12 nov 2026"
-									: "Zero-based scale · hash-sealed packet before the Nov 12, 2026 lock"}
+									? "Escala desde 0 · paquete sellado con hash el 12 nov 2026 antes del cierre de J8"
+									: "Zero-based scale · hash-sealed packet on Nov 12, 2026 before J8 lock"}
 					</div>
 				</div>
 
@@ -334,7 +364,9 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 													? "~Top 30%"
 													: row.points >= 1820
 														? "~Top 33%"
-														: ">50%";
+														: row.points >= 1790
+															? "~Top 37%"
+															: ">50%";
 							return (
 								<div
 									key={row.name}
@@ -506,7 +538,10 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 							const y = 220 - ((m.points - 1780) / (2080 - 1780)) * 188;
 							const isWin = m.tag === "winner";
 							const isHuman = m.tag === "human";
-							const labelLeft = m.wealth! > 9.0;
+							const isXgb = m.name.startsWith("XGBoost");
+							const isLgb = m.name.startsWith("LightGBM");
+							const labelLeft = isLgb ? true : isXgb ? false : m.wealth! > 9.0;
+							const dy = isLgb ? -6 : isXgb ? 12 : 4;
 							return (
 								<g key={m.name}>
 									<circle
@@ -523,7 +558,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 									/>
 									<text
 										x={labelLeft ? x - 10 : x + 10}
-										y={y + 4}
+										y={y + dy}
 										textAnchor={labelLeft ? "end" : "start"}
 										fill={
 											isWin || isHuman

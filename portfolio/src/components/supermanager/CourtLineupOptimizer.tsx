@@ -309,6 +309,7 @@ export default function CourtLineupOptimizer({
 									role="tab"
 									aria-selected={active}
 									onClick={() => {
+										userInteractedRef.current = true;
 										setPlaying(false);
 										setRoundIdx(idx);
 										const focus =
@@ -566,7 +567,7 @@ export default function CourtLineupOptimizer({
 									<span>{selectedPlayer.pos}</span>
 									<span>·</span>
 									<span className="tabular-nums text-foreground font-medium">
-										{fmtNum(selectedPlayer.pts)} real
+										{fmtNum(selectedPlayer.pts)} {es ? "real" : "actual"}
 									</span>
 									<span className="tabular-nums">
 										({es ? "prev." : "pred."} {fmtNum(selectedPlayer.pred)})

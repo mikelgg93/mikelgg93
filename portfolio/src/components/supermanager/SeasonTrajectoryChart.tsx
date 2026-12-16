@@ -164,8 +164,8 @@ export default function SeasonTrajectoryChart({
 									? "Distancia de la IA al equipo ideal de cada jornada (oráculo perfecto)"
 									: "Distance from the AI to each round's ideal team (perfect hindsight oracle)"
 								: es
-									? "Percentil oficial sobre 97.926 equipos del Clásico (arriba = mejor puesto)"
-									: "Official percentile across 97,926 Classic teams (higher = better rank)"}
+									? "Percentil estimado sobre 97.926 equipos (escalado desde cortes oficiales J12)"
+									: "Estimated percentile across 97,926 teams (anchored to official J12 cutoffs)"}
 					</div>
 				</div>
 
@@ -455,8 +455,8 @@ export default function SeasonTrajectoryChart({
 						</span>
 						<span className="text-[var(--sm-orange)] font-semibold">
 							{es
-								? "Total J1–J12: 60,7 % del ideal (picos de 70 % en J3, J6 y J10; 68 % en J12)"
-								: "J1–J12 total: 60.7% of ideal (peaks: 70% in J3, J6 & J10; 68% in J12)"}
+								? "Total J1–J12: 60,7 % del ideal (picos de ~70 % en J3, J4, J6 y J10)"
+								: "J1–J12 total: 60.7% of ideal (peaks: ~70% in J3, J4, J6 & J10)"}
 						</span>
 					</div>
 
@@ -624,13 +624,13 @@ export default function SeasonTrajectoryChart({
 					</text>
 					<text
 						x={W - padR + 8}
-						y={yPct(11.4) + 4}
+						y={yPct(11.4) + 3}
 						fill="var(--foreground)"
-						fontSize="10.5"
+						fontSize="10"
 						fontFamily="var(--font-sans)"
 						fontWeight="600"
 					>
-						Top 11.4% (#11k)
+						{es ? "Top 11,4%" : "Top 11.4%"}
 					</text>
 					<text
 						x={W - padR + 8}
@@ -670,8 +670,8 @@ export default function SeasonTrajectoryChart({
 
 			<figcaption className="mt-4 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
 				{es
-					? "Datos reales J1–J12 de la API oficial y del replay completo de CatBoost + Bróker constante (entrenado antes de julio de 2026 con actas ACB + Euroliga/EuroCup + los 12 partes médicos fechados de acb.com): 2.005,2 pts IA (~Top 13,6 %) vs 2.023,2 humano (#11.145) vs 2.357,6 líder (#1) vs 3.305,2 oráculo legal sobre 97.926 equipos."
-					: "Real J1–J12 data from the official API and full CatBoost + constant-Bróker replay (trained pre-July 2026 on ACB + EuroLeague/EuroCup boxes + all 12 dated acb.com medical bulletins): 2,005.2 AI (~Top 13.6%) vs 2,023.2 human (#11,145) vs 2,357.6 leader (#1) vs 3,305.2 legal oracle across 97,926 teams."}
+					? "Puntos reales J1–J12 de mi equipo (API oficial) y del replay de CatBoost + Bróker constante (2.005,2 pts IA · ~Top 13,6 % vs 2.023,2 humano · #11.145 vs 2.357,6 líder · #1 vs 3.305,2 oráculo legal). Las bandas intermedias de percentiles y del líder entre J7 y J12 se estiman a partir de los cortes oficiales de J12 sobre 97.926 equipos."
+					: "Real J1–J12 scores for my team (official API) and the constant-Bróker CatBoost replay (2,005.2 AI · ~Top 13.6% vs 2,023.2 human · #11,145 vs 2,357.6 leader · #1 vs 3,305.2 legal oracle). Intermediate percentile bands and non-checkpoint leader points are estimated from official J12 cutoffs across 97,926 teams."}
 			</figcaption>
 		</figure>
 	);

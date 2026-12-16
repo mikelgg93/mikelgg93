@@ -238,7 +238,13 @@ export default function LeaderboardPercentileExplorer({
 								{(2005.2).toLocaleString(locale, { minimumFractionDigits: 1 })}
 							</td>
 							<td className="py-2.5 pl-3 text-right text-muted-foreground">
-								~Top 13.6%
+								{fieldMode === "all"
+									? es
+										? "~Top 13,6 %"
+										: "~Top 13.6%"
+									: es
+										? "~Top 14,2 %"
+										: "~Top 14.2%"}
 							</td>
 						</tr>
 					</tbody>
