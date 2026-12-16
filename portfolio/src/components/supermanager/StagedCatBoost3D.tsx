@@ -436,16 +436,24 @@ export default function StagedCatBoost3D({
 		sprZ.position.set(-HALF - 0.3, -HALF - 0.35, 0.4);
 		scene.add(sprX, sprY, sprZ);
 
-		// Stage decision-boundary planes (translucent slices inside the cube)
+		// Stage decision-boundary planes (translucent slices + crisp borders visible by default)
 		const planeGeo = new THREE.PlaneGeometry(CUBE, CUBE);
+		const planeEdgesGeo = new THREE.EdgesGeometry(planeGeo);
+
 		const availPlaneMat = new THREE.MeshBasicMaterial({
 			color: 0x38bdf8,
 			transparent: true,
-			opacity: 0.14,
+			opacity: 0.08,
 			side: THREE.DoubleSide,
 			depthWrite: false,
 		});
 		const availPlane = new THREE.Mesh(planeGeo, availPlaneMat);
+		const availBorderMat = new THREE.LineBasicMaterial({
+			color: 0x38bdf8,
+			transparent: true,
+			opacity: 0.45,
+		});
+		availPlane.add(new THREE.LineSegments(planeEdgesGeo, availBorderMat));
 		availPlane.rotation.x = -Math.PI / 2;
 		availPlane.position.y = 0.55 * CUBE - HALF; // P(play)*Min threshold
 		scene.add(availPlane);
@@ -453,11 +461,17 @@ export default function StagedCatBoost3D({
 		const ratePlaneMat = new THREE.MeshBasicMaterial({
 			color: 0xf97316,
 			transparent: true,
-			opacity: 0.14,
+			opacity: 0.08,
 			side: THREE.DoubleSide,
 			depthWrite: false,
 		});
 		const ratePlane = new THREE.Mesh(planeGeo, ratePlaneMat);
+		const rateBorderMat = new THREE.LineBasicMaterial({
+			color: 0xf97316,
+			transparent: true,
+			opacity: 0.45,
+		});
+		ratePlane.add(new THREE.LineSegments(planeEdgesGeo, rateBorderMat));
 		ratePlane.rotation.y = Math.PI / 2;
 		ratePlane.position.x = (0.58 - 0.5) * CUBE; // Rate threshold
 		scene.add(ratePlane);
@@ -465,11 +479,17 @@ export default function StagedCatBoost3D({
 		const ctxPlaneMat = new THREE.MeshBasicMaterial({
 			color: 0x4ade80,
 			transparent: true,
-			opacity: 0.14,
+			opacity: 0.08,
 			side: THREE.DoubleSide,
 			depthWrite: false,
 		});
 		const ctxPlane = new THREE.Mesh(planeGeo, ctxPlaneMat);
+		const ctxBorderMat = new THREE.LineBasicMaterial({
+			color: 0x4ade80,
+			transparent: true,
+			opacity: 0.45,
+		});
+		ctxPlane.add(new THREE.LineSegments(planeEdgesGeo, ctxBorderMat));
 		ctxPlane.position.z = (0.55 - 0.5) * CUBE; // Context/win threshold
 		scene.add(ctxPlane);
 
@@ -557,9 +577,16 @@ export default function StagedCatBoost3D({
 			if (!visible) return;
 
 			const f = focusRef.current;
-			availPlane.visible = f === "availability";
-			ratePlane.visible = f === "rate";
-			ctxPlane.visible = f === "context";
+			availPlane.visible = f === "all" || f === "availability";
+			ratePlane.visible = f === "all" || f === "rate";
+			ctxPlane.visible = f === "all" || f === "context";
+
+			availPlaneMat.opacity = f === "availability" ? 0.18 : 0.08;
+			ratePlaneMat.opacity = f === "rate" ? 0.18 : 0.08;
+			ctxPlaneMat.opacity = f === "context" ? 0.18 : 0.08;
+			availBorderMat.opacity = f === "availability" ? 0.85 : 0.4;
+			rateBorderMat.opacity = f === "rate" ? 0.85 : 0.4;
+			ctxBorderMat.opacity = f === "context" ? 0.85 : 0.4;
 
 			// Dim points outside active stage cut so each CatBoost dimension stands out
 			sphereMeshes.forEach((mesh, i) => {
@@ -595,9 +622,13 @@ export default function StagedCatBoost3D({
 			floorGrid.geometry.dispose();
 			(floorGrid.material as THREE.Material).dispose();
 			planeGeo.dispose();
+			planeEdgesGeo.dispose();
 			availPlaneMat.dispose();
+			availBorderMat.dispose();
 			ratePlaneMat.dispose();
+			rateBorderMat.dispose();
 			ctxPlaneMat.dispose();
+			ctxBorderMat.dispose();
 			sphereGeo.dispose();
 			ringGeo.dispose();
 			ringMat.dispose();
