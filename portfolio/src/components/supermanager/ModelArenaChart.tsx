@@ -58,9 +58,9 @@ const J1_J12_MODELS: ModelRow[] = [
 		points: 1858.2,
 		wealth: 7.98,
 		tag: "challenger",
-		noteEn: "Matched 80-feature opportunity control with shrunk raw PIR rate.",
+		noteEn: "Matched 87-feature opportunity control with shrunk raw PIR rate.",
 		noteEs:
-			"Control de 80 variables con tasa personal de valoración suavizada.",
+			"Control de 87 variables con tasa personal de valoración suavizada.",
 	},
 	{
 		name: "Direct CatBoost (points only)",
@@ -236,8 +236,8 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 								: "Official ACB + EuroLeague/EuroCup boxes + J1–J12 medical bulletins (pre-Jul 2026)"
 							: view === "pareto"
 								? es
-									? "El dinero no garantiza puntos: Recent-5 llegó a 9,43 M€ y perdió contra CatBoost"
-									: "Wealth does not guarantee points: Recent-5 hit €9.43M yet lost to CatBoost"
+									? "Bróker compuesto vs. precisión: Recent-5 (9,64 M€) remonta en J8–J12; CatBoost + Bróker lidera en ML"
+									: "Compounding Bróker vs. accuracy: Recent-5 (€9.64M) surges in J8–J12; CatBoost + Bróker leads ML"
 								: es
 									? "Escala desde 0 · paquete sellado con hash antes del cierre del 12 nov 2026"
 									: "Zero-based scale · hash-sealed packet before the Nov 12, 2026 lock"}
@@ -317,12 +317,28 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 						{J1_J12_MODELS.map((row, idx) => {
 							const left = pct(row.points);
 							const leaderLeft = pct(2357.6);
+							const top25Left = pct(1902.6);
+							const medianLeft = pct(1680.5);
 							const oracleLeft = pct(3305.2);
 							const highlight = row.tag === "winner" || row.tag === "human";
+							const pctTag =
+								row.points >= 2020
+									? "Top 11%"
+									: row.points >= 1955
+										? "~Top 19%"
+										: row.points >= 1910
+											? "~Top 23%"
+											: row.points >= 1875
+												? "~Top 28%"
+												: row.points >= 1850
+													? "~Top 30%"
+													: row.points >= 1820
+														? "~Top 33%"
+														: ">50%";
 							return (
 								<div
 									key={row.name}
-									className="grid grid-cols-1 sm:grid-cols-[195px_1fr_72px] items-center gap-y-1 gap-x-4 py-1"
+									className="grid grid-cols-1 sm:grid-cols-[200px_1fr_132px] items-center gap-y-1 gap-x-4 py-1"
 								>
 									<div
 										className={`font-sans text-xs truncate ${
@@ -336,7 +352,17 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 									</div>
 									<div className="relative h-5 flex items-center">
 										<div className="w-full h-px bg-border/80" />
-										{/* #1 leader marker */}
+										{/* Median & Top 25% & #1 leader markers */}
+										<div
+											className="absolute top-1 bottom-1 w-px border-l border-dotted border-muted-foreground/35"
+											style={{ left: `${medianLeft}%` }}
+											aria-hidden="true"
+										/>
+										<div
+											className="absolute top-0.5 bottom-0.5 w-px border-l border-dashed border-[var(--sm-orange)]/45"
+											style={{ left: `${top25Left}%` }}
+											aria-hidden="true"
+										/>
 										<div
 											className="absolute top-0.5 bottom-0.5 w-px border-l border-dashed border-muted-foreground/60"
 											style={{ left: `${leaderLeft}%` }}
@@ -361,7 +387,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 										</div>
 									</div>
 									<div
-										className={`font-mono text-xs tabular-nums sm:text-right ${
+										className={`font-mono text-xs tabular-nums sm:text-right flex items-center sm:justify-end gap-2 ${
 											row.tag === "winner"
 												? "text-[var(--sm-orange)] font-semibold"
 												: highlight
@@ -369,7 +395,8 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 													: "text-muted-foreground"
 										}`}
 									>
-										{fmt(row.points)}
+										<span>{fmt(row.points)}</span>
+										<span className="text-[10px] opacity-75">{pctTag}</span>
 									</div>
 								</div>
 							);
@@ -378,8 +405,8 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 
 					<figcaption className="mt-5 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
 						{es
-							? "Replay continuo J1–J12 con todos los modelos entrenados antes de julio de 2026 y alimentados con los 12 partes médicos oficiales fechados de acb.com y actas europeas."
-							: "Continuous J1–J12 replay with every model trained strictly before July 2026 and fed all 12 dated official acb.com Friday medical bulletins plus European box scores."}
+							? "Replay continuo J1–J12 (corte jul 2026) con los 12 partes médicos oficiales de acb.com y actas europeas. Líneas verticales: Mediana 50 % (1.680,5), Top 25 % (1.902,6) y Líder #1 (2.357,6)."
+							: "Continuous J1–J12 replay (pre-Jul 2026) with all 12 official acb.com medical bulletins and European box scores. Vertical guides: 50% Median (1,680.5), Top 25% (1,902.6), and #1 Leader (2,357.6)."}
 					</figcaption>
 				</div>
 			)}
@@ -397,8 +424,8 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 						role="img"
 						aria-label={
 							es
-								? "Dispersión de puntos acumulados frente a riqueza en Bróker al final de J7"
-								: "Scatter plot of J1-J7 points versus final Bróker wealth"
+								? "Dispersión de puntos acumulados frente a riqueza en Bróker al final de J12"
+								: "Scatter plot of J1–J12 points versus final Bróker wealth"
 						}
 					>
 						{/* Axes */}

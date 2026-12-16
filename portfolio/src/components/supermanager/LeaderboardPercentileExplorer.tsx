@@ -66,8 +66,13 @@ export default function LeaderboardPercentileExplorer({
 							: "API-Verified Classic Standing · Through Round 12 (Dec 2026)"}
 					</div>
 					<div className="flex items-baseline gap-4 flex-wrap">
-						<span className="font-sans text-5xl sm:text-6xl font-semibold tracking-tight tabular-nums text-[var(--sm-orange)] leading-none">
-							Top {myPct.toFixed(1)}%
+						<span className="font-sans text-5xl sm:text-6xl font-semibold tracking-tight tabular-nums text-foreground leading-none">
+							Top{" "}
+							{myPct.toLocaleString(locale, {
+								minimumFractionDigits: 1,
+								maximumFractionDigits: 1,
+							})}
+							%
 						</span>
 						<span className="font-mono text-xs text-muted-foreground tabular-nums">
 							#{myRank.toLocaleString(locale)} /{" "}
@@ -148,7 +153,7 @@ export default function LeaderboardPercentileExplorer({
 					<div className="w-full h-1.5 rounded-full bg-muted/60" />
 					<div
 						className="absolute left-0 h-1.5 rounded-full bg-[var(--sm-orange)]/75"
-						style={{ width: "55.1%" }}
+						style={{ width: "58.0%" }}
 					/>
 					{oracleMarks.map((m) => (
 						<div

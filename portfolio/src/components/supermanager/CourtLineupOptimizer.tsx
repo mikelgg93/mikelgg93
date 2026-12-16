@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
 	type Position,
 	REAL_AI_ROUNDS_J1_J12,
@@ -163,17 +163,47 @@ function PlayerTile({
 	);
 }
 
+const AI_CUM_TOP_PCT = [
+	16.9, 26.2, 23.3, 12.8, 17.4, 13.7, 14.9, 26.0, 28.7, 26.0, 27.3, 23.3,
+];
+
 export default function CourtLineupOptimizer({
 	lang = "en",
 }: CourtLineupOptimizerProps) {
 	const es = lang === "es";
 	const locale = es ? "es-ES" : "en-US";
-	const [roundIdx, setRoundIdx] = useState<number>(11); // Default to J12
+	const figRef = useRef<HTMLElement>(null);
+	const userInteractedRef = useRef<boolean>(false);
+	const [roundIdx, setRoundIdx] = useState<number>(0); // Start from J1 and auto-play when visible
 	const [playing, setPlaying] = useState<boolean>(false);
-	const round = REAL_AI_ROUNDS_J1_J12[roundIdx] ?? REAL_AI_ROUNDS_J1_J12[11]!;
+	const round = REAL_AI_ROUNDS_J1_J12[roundIdx] ?? REAL_AI_ROUNDS_J1_J12[0]!;
 	const [selectedNick, setSelectedNick] = useState<string>(
 		round.players[0]!.nick,
 	);
+
+	// Auto-start smooth J1 -> J12 animation once scrolled into view (unless reduced-motion or user interacted)
+	useEffect(() => {
+		const el = figRef.current;
+		if (!el) return;
+		const reduced =
+			typeof window !== "undefined" &&
+			window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		if (reduced) {
+			setRoundIdx(11);
+			return;
+		}
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (entries[0]?.isIntersecting && !userInteractedRef.current) {
+					setPlaying(true);
+					observer.disconnect();
+				}
+			},
+			{ threshold: 0.25 },
+		);
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, []);
 
 	useEffect(() => {
 		if (!playing) return;
@@ -193,7 +223,7 @@ export default function CourtLineupOptimizer({
 				setSelectedNick(incoming.nick);
 				return next;
 			});
-		}, 1800);
+		}, 2200);
 		return () => window.clearInterval(timer);
 	}, [playing]);
 
@@ -222,8 +252,13 @@ export default function CourtLineupOptimizer({
 				? `${Math.round(value / 1_000)}k €`
 				: `€${Math.round(value / 1_000)}k`;
 
+	const cumTopPct = AI_CUM_TOP_PCT[roundIdx] ?? 23.3;
+
 	return (
-		<figure className="not-prose my-10 border-y border-border/60 py-7">
+		<figure
+			ref={figRef}
+			className="not-prose my-10 border-y border-border/60 py-7"
+		>
 			{/* Header & J1–J12 Round Switcher + Play */}
 			<div className="flex flex-wrap items-baseline justify-between gap-4 mb-5">
 				<div>
@@ -234,8 +269,8 @@ export default function CourtLineupOptimizer({
 					</div>
 					<div className="font-mono text-[11px] text-muted-foreground mt-0.5">
 						{es
-							? `Direct Staged CatBoost · corte entrenamiento jul 2026 · acumulado J1–J${round.round}: ${fmtNum(round.cumAiPts)} pts`
-							: `Direct Staged CatBoost · trained pre-Jul 2026 · J1–J${round.round} cumulative: ${fmtNum(round.cumAiPts)} pts`}
+							? `Acumulado J1–J${round.round}: ${fmtNum(round.cumAiPts)} pts (~Top ${fmtNum(cumTopPct)} % de 97.926 equipos)`
+							: `J1–J${round.round} cumulative: ${fmtNum(round.cumAiPts)} pts (~Top ${fmtNum(cumTopPct)}% of 97,926 teams)`}
 					</div>
 				</div>
 
@@ -243,10 +278,7 @@ export default function CourtLineupOptimizer({
 					<button
 						type="button"
 						onClick={() => {
-							if (!playing) {
-								setRoundIdx(0);
-								setSelectedNick(REAL_AI_ROUNDS_J1_J12[0]!.players[0]!.nick);
-							}
+							userInteractedRef.current = true;
 							setPlaying((p) => !p);
 						}}
 						className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-border/70 font-mono text-[11px] text-foreground hover:border-[var(--sm-orange)] transition-colors cursor-pointer"

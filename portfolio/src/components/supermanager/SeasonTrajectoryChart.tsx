@@ -455,16 +455,16 @@ export default function SeasonTrajectoryChart({
 						</span>
 						<span className="text-[var(--sm-orange)] font-semibold">
 							{es
-								? "Media J1–J12: 55,1 % del ideal (picos de 77 % en J3, 76 % en J6 y 70 % en J7)"
-								: "J1–J12 avg: 55.1% of ideal (peaks: 77% in J3, 76% in J6, 70% in J7)"}
+								? "Total J1–J12: 58,0 % del ideal (picos de 70 % en J3 y J6, 68 % en J12)"
+								: "J1–J12 total: 58.0% of ideal (peaks: 70% in J3 & J6, 68% in J12)"}
 						</span>
 					</div>
 
 					{ROUND_GAP.map((row, idx) => {
 						const pct = (row.ai / row.ideal) * 100;
 						const gap = row.ideal - row.ai;
-						const idealWidth = (row.ideal / 300) * 100;
-						const aiWidth = (row.ai / 300) * 100;
+						const idealWidth = (row.ideal / 320) * 100;
+						const aiWidth = (row.ai / 320) * 100;
 						return (
 							<div
 								key={row.round}
@@ -473,7 +473,7 @@ export default function SeasonTrajectoryChart({
 								<div className="col-span-2 sm:col-span-1 font-mono text-xs font-semibold text-foreground">
 									{row.round}
 								</div>
-								<div className="col-span-6 sm:col-span-7 relative h-5 flex items-center">
+								<div className="col-span-5 sm:col-span-7 relative h-5 flex items-center">
 									{/* Ideal ceiling track */}
 									<div
 										className="h-3.5 rounded-sm bg-muted/60 border border-border/50 transition-all duration-700 ease-out"
@@ -488,21 +488,20 @@ export default function SeasonTrajectoryChart({
 										style={{
 											width: revealed ? `${aiWidth}%` : "0%",
 											transitionDelay: `${idx * 45 + 120}ms`,
-											background: row.blind
-												? "color-mix(in srgb, var(--sm-orange) 72%, var(--muted-foreground))"
-												: "var(--sm-orange)",
+											background: "var(--sm-orange)",
 										}}
 									/>
 								</div>
-								<div className="col-span-4 font-mono text-[11px] tabular-nums text-right flex items-center justify-end gap-2">
+								<div className="col-span-5 sm:col-span-4 font-mono text-[11px] tabular-nums text-right flex items-center justify-end gap-1.5">
 									<span className="text-foreground font-semibold">
 										{fmtNum(row.ai)}
 									</span>
-									<span className="text-muted-foreground">
+									<span className="text-muted-foreground hidden sm:inline">
 										/ {fmtNum(row.ideal)}
 									</span>
-									<span className="text-[var(--sm-orange)] font-medium hidden sm:inline">
-										(−{fmtNum(gap)} · {pct.toFixed(0)}%)
+									<span className="text-[var(--sm-orange)] font-medium">
+										({pct.toFixed(0)}%{es ? " · −" : " · −"}
+										{fmtNum(gap)})
 									</span>
 								</div>
 							</div>
@@ -599,7 +598,7 @@ export default function SeasonTrajectoryChart({
 
 					<circle
 						cx={xOf(12)}
-						cy={yPct(34.0)}
+						cy={yPct(AI_REPLAY_PCT[AI_REPLAY_PCT.length - 1]!)}
 						r="4.5"
 						fill="var(--sm-orange)"
 						stroke="var(--background)"
@@ -621,7 +620,7 @@ export default function SeasonTrajectoryChart({
 						fontSize="10.5"
 						fontFamily="var(--font-sans)"
 					>
-						#1 Leader
+						{es ? "#1 Líder" : "#1 Leader"}
 					</text>
 					<text
 						x={W - padR + 8}
@@ -635,12 +634,12 @@ export default function SeasonTrajectoryChart({
 					</text>
 					<text
 						x={W - padR + 8}
-						y={yPct(23.3) + 4}
+						y={yPct(AI_REPLAY_PCT[AI_REPLAY_PCT.length - 1]!) + 4}
 						fill="var(--sm-orange)"
 						fontSize="10"
 						fontFamily="var(--font-mono)"
 					>
-						IA ~Top 23.3%
+						{es ? "IA ~Top 23,3%" : "AI ~Top 23.3%"}
 					</text>
 				</svg>
 			)}
