@@ -112,7 +112,7 @@ export default function BlogFeatures() {
 					strokeDasharray="100"
 					strokeDashoffset={100 - scrollProgress}
 					strokeLinecap="round"
-					className="stroke-tertiary/80 transition-all duration-75 ease-out"
+					className="stroke-tertiary/80 dark:stroke-primary/80 transition-all duration-75 ease-out"
 				/>
 			</svg>
 
@@ -121,7 +121,7 @@ export default function BlogFeatures() {
 				className={`reading-line absolute inset-y-0 right-0 w-[3px] ${isIosSafari ? "" : "hidden"}`}
 			>
 				<div
-					className="h-full w-full origin-top rounded-full bg-tertiary/80 transition-transform duration-75 ease-out motion-reduce:transition-none"
+					className="h-full w-full origin-top rounded-full bg-tertiary/80 dark:bg-primary/80 transition-transform duration-75 ease-out motion-reduce:transition-none"
 					style={{ transform: `scaleY(${scrollProgress / 100})` }}
 				/>
 			</div>

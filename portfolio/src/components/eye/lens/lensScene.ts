@@ -123,7 +123,8 @@ export function createLensScene(
 		background.set(
 			dark
 				? "#15171a"
-				: getComputedStyle(root).getPropertyValue("--background").trim(),
+				: getComputedStyle(root).getPropertyValue("--background").trim() ||
+						"#f3eee3",
 		);
 		invalidate();
 	}
