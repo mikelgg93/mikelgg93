@@ -96,7 +96,7 @@ I did not land on the winning model on the first try. To see what actually works
 
 - **Price-only control:** *the price-tag shopper*. Assumes the most expensive players are always the best. Because market prices react slowly to injuries and role shifts, it finishes far behind (**1,071.6 pts**).
 - **Recent-5 form:** *the hot-hand chaser*. Blindly buys whoever scored big over the last five games. It bleeds points early by buying after the streak already happened, yet builds such a massive war chest that it pulls off a surprising late-season twist (unpacked in the next section).
-- **Opp + Personal rate (control):** *the spreadsheet scout*. Averages a player's true talent and adjusts for opponent strength and expected minutes. Rock-solid (**1,858.2 pts**, ~Top 30%), but struggles to combine many interacting clues at once.
+- **Opp + Personal rate (+ Bróker):** *the spreadsheet scout*. Averages a player's true talent and adjusts for opponent strength and expected minutes. With the same Bróker objective it performs strongly (**1,982.0 pts**, ~Top 16.2%), yet still struggles to combine many interacting clues at once.
 - **Single-stage regressions (`Ridge / LightGBM / XGBoost`):** *guessing the final score in one shot*. They throw injured zeros and +20% win bonuses into the same blender, producing blurry forecasts.
 - **Staged CatBoost (`Direct Staged CatBoost`):** *a coaching staff split into four specialists* (availability, minutes, raw PIR, and positive upside eligible for the win bonus). Playing purely for points it scores **1,831.8 pts** (~Top 33%); valuing expected **Bróker** appreciation consistently across the first half of the season (no arbitrary cutoff) adds **+173.4 points**, lifting it to **2,005.2 pts** (**~Top 13.6%**, #1 among all models).
 
@@ -105,12 +105,12 @@ I did not land on the winning model on the first try. To see what actually works
 | **Price-only control** | Buys purely by price tag | 1,071.6 | >50% | Market prices lag injuries and sudden rotation shifts |
 | **XGBoost (+ Bróker)** | Guesses final score in one shot | 1,798.2 | ~Top 36.8% | Blurs DNP zeros with the +20% bonus; trails by 207 pts (€9.25M) |
 | **LightGBM (+ Bróker)** | Guesses final score in one shot | 1,800.2 | ~Top 36.5% | Same single-stage flaw as XGBoost: 205 pts behind (€9.05M) |
-| **Direct Staged CatBoost (points only)** | 4-specialist staff ignoring the bank | 1,831.8 | ~Top 33% | Sharp weekly forecasts, but stalls on budget (€8.38M) |
-| **Opp + Personal rate (control)** | Classic spreadsheet scout | 1,858.2 | ~Top 30% | Strong, stable baseline, but blind to nonlinear interactions |
+| **Direct Staged CatBoost (points only)** | 4-specialist staff ignoring the bank | 1,831.8 | ~Top 33.0% | Sharp weekly forecasts, but stalls on budget (€8.38M) |
+| **Anchored CatBoost (+ Bróker)** | Spreadsheet scout with small AI tweaks | 1,854.4 | ~Top 30.4% | Anchoring too tightly slows adaptation to role shifts (€9.36M) |
 | **Ridge (+ Bróker)** | Conservative linear model in one shot | 1,877.0 | ~Top 27.9% | Steadier than LightGBM/XGBoost (€10.14M), but misses nonlinearities |
-| **Anchored CatBoost** | Spreadsheet scout with small AI tweaks | 1,878.2 | ~Top 27.8% | Steady, but anchoring too tightly slows adaptation to role shifts |
 | **Recent-5 form** | The hot-hand streak chaser | 1,959.8 | ~Top 18.6% | Trailed by −200.6 pts in J1–J7, then its €9.64M Bróker rallied late |
-| **Direct CatBoost + Bróker (selected)** | 4 specialists + constant Bróker management | **2,005.2** | **~Top 13.6%** | **1,241.0 pts in J1–J7** and leads in both points and wealth (**€10.22M**) |
+| **Opp + Personal (+ Bróker)** | Classic spreadsheet scout | 1,982.0 | ~Top 16.2% | Strong apples-to-apples control (€9.39M), still −23.2 pts behind |
+| **Direct CatBoost + Bróker (selected)** | 4 specialists + constant Bróker management | **2,005.2** | **~Top 13.6%** | **1,241.0 pts in J1–J7** and leads all models in points and wealth (**€10.22M**) |
 
 *(During earlier model selection I also ruled out CatBoost YetiRank, a pure ranking model, and a 3-round rolling planner: planning transfers three weeks ahead in basketball adds too much noise.)*
 

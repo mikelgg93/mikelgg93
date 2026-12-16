@@ -35,6 +35,16 @@ const J1_J12_MODELS: ModelRow[] = [
 			"Mejor IA en J1–J12 (1.241,0 en J1–J7 · 60,7 % del oráculo · 10,22 M€ · ~Top 13,6 %).",
 	},
 	{
+		name: "Opp + Personal (+ Bróker)",
+		points: 1982.0,
+		wealth: 9.39,
+		tag: "challenger",
+		noteEn:
+			"Matched 87-feature statistical control with the exact same Bróker objective (€9.39M, ~Top 16.2%).",
+		noteEs:
+			"Control estadístico de 87 variables con el mismo Bróker (9,39 M€, ~Top 16,2 %).",
+	},
+	{
 		name: "Recent-5 form",
 		points: 1959.8,
 		wealth: 9.64,
@@ -43,15 +53,6 @@ const J1_J12_MODELS: ModelRow[] = [
 			"Lagged CatBoost by −200.6 pts in J1–J7, then its €9.64M Bróker rallied to 1,959.8 (~Top 18.6%).",
 		noteEs:
 			"Iba −200,6 pts detrás en J1–J7; su Bróker de 9,64 M€ remontó hasta 1.959,8 (~Top 18,6 %).",
-	},
-	{
-		name: "Anchored CatBoost",
-		points: 1878.2,
-		wealth: 8.48,
-		tag: "challenger",
-		noteEn:
-			"Residual corrections around personal rate × minutes (€8.48M Bróker).",
-		noteEs: "Correcciones sobre tasa personal × minutos (8,48 M€ Bróker).",
 	},
 	{
 		name: "Ridge (+ Bróker)",
@@ -64,13 +65,14 @@ const J1_J12_MODELS: ModelRow[] = [
 			"Modelo lineal Ridge en 1 paso con el mismo Bróker (10,14 M€, ~Top 27,9 %).",
 	},
 	{
-		name: "Opp + Personal rate (control)",
-		points: 1858.2,
-		wealth: 7.98,
+		name: "Anchored CatBoost (+ Bróker)",
+		points: 1854.4,
+		wealth: 9.36,
 		tag: "challenger",
-		noteEn: "Matched 87-feature opportunity control with shrunk raw PIR rate.",
+		noteEn:
+			"Residual corrections around personal rate × minutes with same Bróker (€9.36M, ~Top 30.4%).",
 		noteEs:
-			"Control de 87 variables con tasa personal de valoración suavizada.",
+			"Correcciones sobre tasa personal × minutos con el mismo Bróker (9,36 M€, ~Top 30,4 %).",
 	},
 	{
 		name: "Direct CatBoost (points only)",
@@ -356,17 +358,19 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 									? "Top 11%"
 									: row.points >= 2000
 										? "~Top 14%"
-										: row.points >= 1955
-											? "~Top 19%"
-											: row.points >= 1875
-												? "~Top 28%"
-												: row.points >= 1850
-													? "~Top 30%"
-													: row.points >= 1820
-														? "~Top 33%"
-														: row.points >= 1790
-															? "~Top 37%"
-															: ">50%";
+										: row.points >= 1980
+											? "~Top 16%"
+											: row.points >= 1955
+												? "~Top 19%"
+												: row.points >= 1875
+													? "~Top 28%"
+													: row.points >= 1850
+														? "~Top 30%"
+														: row.points >= 1820
+															? "~Top 33%"
+															: row.points >= 1790
+																? "~Top 37%"
+																: ">50%";
 							return (
 								<div
 									key={row.name}

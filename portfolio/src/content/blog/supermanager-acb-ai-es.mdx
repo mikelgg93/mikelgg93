@@ -96,7 +96,7 @@ No di con la tecla a la primera. Para saber qué funciona de verdad, monté una 
 
 - **Control por precio (`Price-only`):** *el comprador que solo mira la etiqueta*. Supone que lo más caro siempre es lo mejor. Como el mercado reacciona tarde a lesiones y cambios de rol, se queda muy atrás (**1.071,6 pts**).
 - **Forma reciente (`Recent-5`):** *el cazador de rachas*. Ficha a ciegas a quien viene de hacer buenos números en los últimos cinco partidos. En las siete primeras jornadas se desangra porque compra tarde, pero al subirse a todas las olas construye un presupuesto gigantesco que prepara un giro inesperado al final (lo vemos en la siguiente sección).
-- **Control estadístico (`Opp + Personal`):** *el scout clásico de hoja de cálculo*. Promedia el nivel real del jugador y lo ajusta según la defensa rival y los minutos esperados. Es muy estable (**1.858,2 pts**, ~Top 30 %), pero le cuesta cruzar muchas pistas a la vez.
+- **Control estadístico (`Opp + Personal + Bróker`):** *el scout clásico de hoja de cálculo*. Promedia el nivel real del jugador y lo ajusta según la defensa rival y los minutos esperados. Con el mismo Bróker rinde muy bien (**1.982,0 pts**, ~Top 16,2 %), pero le cuesta cruzar muchas pistas a la vez.
 - **Regresión en un solo paso (`Ridge / LightGBM / XGBoost`):** *intentar adivinar la nota final de golpe*. Meten en la misma batidora al que no juega y saca un 0 con el que juega 30 minutos y multiplica por 1,2 al ganar, así que sus previsiones salen borrosas.
 - **CatBoost por etapas (`Direct Staged CatBoost`):** *un cuerpo técnico dividido en cuatro especialistas* (disponibilidad, minutos, valoración bruta y techo positivo elegible para el bonus). Jugando solo a puntos suma **1.831,8 pts** (~Top 33 %); al valorar también el crecimiento esperado de **Bróker** durante la primera vuelta (sin ningún corte arbitrario), da un salto de **+173,4 puntos** hasta **2.005,2 pts** (**~Top 13,6 %**, liderando a todos los modelos).
 
@@ -105,12 +105,12 @@ No di con la tecla a la primera. Para saber qué funciona de verdad, monté una 
 | **Control por precio** | Solo mira la etiqueta del precio | 1.071,6 | >50 % | El mercado reacciona tarde a lesiones y rotaciones |
 | **XGBoost (+ Bróker)** | Adivina la nota final en un solo paso | 1.798,2 | ~Top 36,8 % | Mezcla ceros DNP con el +20 %; se queda 207 pts atrás (9,25 M€) |
 | **LightGBM (+ Bróker)** | Adivina la nota final en un solo paso | 1.800,2 | ~Top 36,5 % | Mismo problema que XGBoost: 205 pts por detrás (9,05 M€) |
-| **CatBoost por etapas (solo puntos)** | Cuerpo técnico de 4 especialistas sin mirar el banco | 1.831,8 | ~Top 33 % | Muy fino prediciendo, pero se queda corto de presupuesto (8,38 M€) |
-| **Control estadístico (Opp + Personal)** | Scout clásico de hoja de cálculo | 1.858,2 | ~Top 30 % | Sólido y estable, pero ciego a interacciones complejas |
+| **CatBoost por etapas (solo puntos)** | Cuerpo técnico de 4 especialistas sin mirar el banco | 1.831,8 | ~Top 33,0 % | Muy fino prediciendo, pero se queda corto de presupuesto (8,38 M€) |
+| **CatBoost anclado (+ Bróker)** | Scout clásico con pequeños retoques de IA | 1.854,4 | ~Top 30,4 % | El ancla rígida frena los cambios rápidos de rol (9,36 M€) |
 | **Ridge (+ Bróker)** | Regresión lineal conservadora en 1 paso | 1.877,0 | ~Top 27,9 % | Más estable que LightGBM/XGBoost (10,14 M€), pero sin relaciones no lineales |
-| **CatBoost anclado (Anchored)** | Scout clásico con pequeños retoques de IA | 1.878,2 | ~Top 27,8 % | Estable, pero el ancla rígida frena los cambios rápidos de rol |
 | **Forma reciente (Recent-5)** | El cazador de rachas | 1.959,8 | ~Top 18,6 % | Pierde −200,6 pts en J1–J7, pero su Bróker (9,64 M€) remonta al final |
-| **CatBoost + Bróker (elegido)** | 4 especialistas + gestión constante de Bróker | **2.005,2** | **~Top 13,6 %** | **1.241,0 pts en J1–J7** y lidera en puntos y capital (**10,22 M€**) |
+| **Control estadístico (+ Bróker)** | Scout clásico de hoja de cálculo | 1.982,0 | ~Top 16,2 % | Referencia muy fuerte con el mismo Bróker (9,39 M€), a −23,2 pts |
+| **CatBoost + Bróker (elegido)** | 4 especialistas + gestión constante de Bróker | **2.005,2** | **~Top 13,6 %** | **1.241,0 pts en J1–J7** y lidera a todos en puntos y capital (**10,22 M€**) |
 
 *(En la fase previa de selección también descarté CatBoost YetiRank, un ranking puro, y un planificador a 3 jornadas vista: en baloncesto planear fichajes a tres semanas mete demasiado ruido.)*
 
