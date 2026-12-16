@@ -123,7 +123,12 @@ I picked **CatBoost** with deliberately conservative settings (200 trees, depth 
 The real breakthrough over LightGBM, XGBoost, and ranking models came from matching the scoring physics with **four chained CatBoost heads**:
 
 $$
-\mathbb{E}[\text{Points}_i] = \widehat{P}(\text{play}_i) \cdot \Big(\widehat{\mathbb{E}}[V_i \mid \text{play}] + 0.2 \cdot \widehat{P}(\text{win}_i) \cdot \widehat{\mathbb{E}}[V_i^+ \mid \text{play}]\Big)
+\begin{aligned}
+\mathbb{E}[\text{Points}_i] = \widehat{P}(\text{play}_i) \cdot \Big(
+&\widehat{\mathbb{E}}[V_i \mid \text{play}] \\
+&+ 0.2 \cdot \widehat{P}(\text{win}_i) \cdot \widehat{\mathbb{E}}[V_i^+ \mid \text{play}]
+\Big)
+\end{aligned}
 $$
 
 First, a classifier estimates playing probability so the roster avoids zeros. Second, a regressor predicts conditional minutes under a strict 200-minute team cap. Third and fourth, two regressors forecast raw PIR $V_i$ and positive-part PIR $V_i^+ = \max(V_i, 0)$, combined with team win probability from the Elo plus home-court model. *(Treating $V_i^+$ and winning as conditionally independent slightly understates the +20% bonus because players tend to post higher PIR in wins, keeping the forecast modestly conservative.)*
@@ -135,13 +140,14 @@ First, a classifier estimates playing probability so the roster avoids zeros. Se
 Once forecasts are ready, the **mathematical general manager** steps in: an exact optimizer (ILP) that works like packing a suitcase under a strict weight limit and fixed rules, finding the single best roster out of millions of legal combinations across all 272 active players:
 
 $$
-\max_{x \in \{0,1\}^{N_t}} \sum_{i=1}^{N_t} \left(\widehat{\text{Points}}_i + w \cdot \frac{\widehat{\Delta \text{Bróker}}_i}{100{,}000}\right) x_i
-\quad \text{s.t.} \quad
-\begin{cases}
+\begin{aligned}
+\max_{x \in \{0,1\}^{N_t}} \quad &\sum_{i=1}^{N_t} \left(\widehat{\text{Points}}_i + w \cdot \frac{\widehat{\Delta \text{Broker}}_i}{100{,}000}\right) x_i \\[6pt]
+\text{s.t.} \quad &\begin{cases}
 \sum_i p_{i,t} x_i \le C_{t-1} + \sum_{i \in S_{t-1}} p_{i,t} \\
 \text{positions} = (2, 4, 4),\; \text{cupos} \ge 4,\; \text{extras} \le 2 \\
 \sum_{i \notin S_{t-1}} x_i \le 4 \quad (\text{for } t \ge 2)
 \end{cases}
+\end{aligned}
 $$
 
 *(Where $x_i \in \{0,1\}$ picks each player among the $N_t$ eligible that week, $p_{i,t}$ is their pre-round-$t$ price, $C_{t-1}$ is spare cash, $S_{t-1}$ is last week's roster, and $w = 3$ weights expected Bróker appreciation per €100k.)*
