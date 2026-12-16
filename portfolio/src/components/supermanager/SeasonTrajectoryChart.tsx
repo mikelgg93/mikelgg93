@@ -222,7 +222,7 @@ export default function SeasonTrajectoryChart({
 					<svg
 						key={`pts-${animKey}`}
 						viewBox={`0 0 ${W} ${H}`}
-						className="w-full min-w-[460px] sm:min-w-0 h-auto block"
+						className="w-full h-auto block"
 						role="img"
 						aria-label={
 							es
@@ -517,7 +517,7 @@ export default function SeasonTrajectoryChart({
 					<svg
 						key={`pct-${animKey}`}
 						viewBox={`0 0 ${W} ${H}`}
-						className="w-full min-w-[460px] sm:min-w-0 h-auto block"
+						className="w-full h-auto block"
 						role="img"
 						aria-label={
 							es

@@ -457,7 +457,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 				>
 					<svg
 						viewBox="0 0 640 265"
-						className="w-full min-w-[460px] sm:min-w-0 h-auto block"
+						className="w-full h-auto block"
 						role="img"
 						aria-label={
 							es
