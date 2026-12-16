@@ -118,7 +118,15 @@ function muscleKinematics(
 		length += start.distanceTo(_end);
 		_dir.copy(start).sub(_end).normalize();
 	} else {
-		_w.copy(_v).addScaledVector(_u, -dot).normalize();
+		_w.copy(_v).addScaledVector(_u, -dot);
+		if (_w.lengthSq() < 1e-12) {
+			// Guard antiparallel rays with a deterministic perpendicular fallback.
+			_w.set(Math.abs(_u.x) < 0.9 ? 1 : 0, Math.abs(_u.x) < 0.9 ? 0 : 1, 0)
+				.cross(_u)
+				.normalize();
+		} else {
+			_w.normalize();
+		}
 		_first
 			.copy(_u)
 			.multiplyScalar(Math.cos(alpha) * r)
@@ -277,11 +285,12 @@ export function evaluate(
 export function recruitment(target: THREE.Quaternion) {
 	const a = Object.fromEntries(ids.map((id) => [id, 0.08])) as Activation;
 	const columns = ids.map((id) => {
-		const p = musclePath(id, target),
-			m = anatomy[id];
-		return p.moment.multiplyScalar(
+		const moment = new THREE.Vector3();
+		const length = muscleKinematics(id, target, moment);
+		const m = anatomy[id];
+		return moment.multiplyScalar(
 			m.maxForce *
-				lengthFactors((p.length - m.tendonLength) / m.optimalLength).active,
+				lengthFactors((length - m.tendonLength) / m.optimalLength).active,
 		);
 	});
 	const residual = evaluate(target, a).torque;
@@ -524,6 +533,14 @@ export function advance(
 			if (_advRes.length() < 1e-11) break;
 			if (Math.abs(_advJ.determinant()) < 1e-16) break;
 			_advV.sub(_advRes.applyMatrix3(_advJ.invert()));
+			if (
+				!Number.isFinite(_advV.x) ||
+				!Number.isFinite(_advV.y) ||
+				!Number.isFinite(_advV.z)
+			) {
+				_advV.set(0, 0, 0);
+				break;
+			}
 		}
 		state.omega.copy(_advV);
 		const speed = _advV.length();

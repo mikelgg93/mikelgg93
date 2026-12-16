@@ -198,8 +198,8 @@ function tissueMaterial() {
 					"#include <color_fragment>",
 					`#include <color_fragment>
 		float fw = max(fwidth(muscleUv.x), 1e-4);
-		float aaMacro = smoothstep(0.06, 0.012, fw);
-		float aaFine = smoothstep(0.025, 0.004, fw);
+		float aaMacro = 1.0 - smoothstep(0.012, 0.06, fw);
+		float aaFine = 1.0 - smoothstep(0.004, 0.025, fw);
 		float warp = 0.35 * sin(muscleUv.y * 14.0 + muscleUv.x * 12.566);
 		float macroBundle = sin(muscleUv.x * 150.8 + warp) * aaMacro;
 		float fineFibre = sin(muscleUv.x * 377.0 + warp * 1.4) * aaFine;
@@ -214,7 +214,7 @@ function tissueMaterial() {
 					"#include <roughnessmap_fragment>",
 					`#include <roughnessmap_fragment>
 		// Moist epimysium on the fleshy belly; glossy fibrous collagen sheen on the tendon.
-		float aaR = smoothstep(0.06, 0.012, max(fwidth(muscleUv.x), 1e-4));
+		float aaR = 1.0 - smoothstep(0.012, 0.06, max(fwidth(muscleUv.x), 1e-4));
 		roughnessFactor = mix(0.58, 0.33, vTendon) - 0.04 * sin(muscleUv.x * 150.8) * aaR;
 		roughnessFactor = clamp(roughnessFactor, 0.25, 0.85);`,
 				)
@@ -222,7 +222,7 @@ function tissueMaterial() {
 					"#include <normal_fragment_maps>",
 					`#include <normal_fragment_maps>
 		float fwN = max(fwidth(muscleUv.x), 1e-4);
-		float aaN = smoothstep(0.05, 0.01, fwN);
+		float aaN = 1.0 - smoothstep(0.01, 0.05, fwN);
 		float h = (0.7 * sin(muscleUv.x * 150.8) + 0.3 * sin(muscleUv.x * 377.0)) * mix(0.045, 0.018, vTendon) * aaN;
 		vec3 dPosX = dFdx(vViewPosition);
 		vec3 dPosY = dFdy(vViewPosition);
@@ -235,15 +235,15 @@ function tissueMaterial() {
 		}`,
 				)
 				.replace(
-					"#include <dithering_fragment>",
-					`// Warm rim scatter on fleshy muscle belly.
+					"#include <opaque_fragment>",
+					`// Warm rim scatter on fleshy muscle belly (pre-tonemap linear space).
 		vec3 viewDir = normalize(vViewPosition);
 		float rim = pow(1.0 - clamp(abs(dot(normal, viewDir)), 0.0, 1.0), 2.4);
-		gl_FragColor.rgb += vec3(0.11, 0.032, 0.028) * rim * (1.0 - vTendon) * diffuseColor.a;
-		#include <dithering_fragment>`,
+		outgoingLight += vec3(0.085, 0.024, 0.021) * rim * (1.0 - vTendon);
+		#include <opaque_fragment>`,
 				);
 	};
-	m.customProgramCacheKey = () => "extraocular-tissue-v3";
+	m.customProgramCacheKey = () => "extraocular-tissue-v4";
 	return m;
 }
 
@@ -295,13 +295,13 @@ function createTrochleaSling() {
 	// Closed fibrocartilage loop encircling the SO reflection point.
 	const loopPts: THREE.Vector3[] = [];
 	const steps = 28;
-	const rx = 0.85,
-		ry = 1.05;
+	const rx = 0.9,
+		ry = 1.15;
 	for (let i = 0; i < steps; i++) {
 		const a = (i / steps) * Math.PI * 2;
 		const pt = TROCHLEA.clone()
 			.addScaledVector(planeNormal, Math.cos(a) * rx)
-			.addScaledVector(bisector, Math.sin(a) * ry - 0.15)
+			.addScaledVector(bisector, Math.sin(a) * ry + 0.25)
 			.addScaledVector(tangent, Math.sin(a * 2) * 0.08);
 		loopPts.push(pt);
 	}
@@ -403,6 +403,7 @@ export function createExtraocularMuscles() {
 		// smooth 5-point quadratic Bezier fillet so muscle tubes never kink.
 		let count = 0;
 		const push = (v: THREE.Vector3) => {
+			if (count >= smoothPts.length) return;
 			if (count === 0 || smoothPts[count - 1]!.distanceToSquared(v) > 1e-10) {
 				smoothPts[count++]!.copy(v);
 			}

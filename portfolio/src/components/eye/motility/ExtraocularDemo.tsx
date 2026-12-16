@@ -485,6 +485,7 @@ export default function ExtraocularDemo({
 									key={m.id}
 									type="button"
 									aria-pressed={selected === m.id}
+									aria-label={`${m.id} — ${es ? m.es : m.en}`}
 									title={es ? m.es : m.en}
 									onClick={() => setSelected(m.id)}
 								>

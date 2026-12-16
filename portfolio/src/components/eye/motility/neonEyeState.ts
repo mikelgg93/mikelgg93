@@ -97,7 +97,8 @@ export function parseEyeStateRtp(
 		if (padding === 0 || padding > end - offset) return null;
 		end -= padding;
 	}
-	if (![65, 89, 105].includes(end - offset)) return null;
+	const payloadLen = end - offset;
+	if (payloadLen !== 65 && payloadLen !== 89 && payloadLen !== 105) return null;
 	const worn = packet[offset + 8]! !== 0;
 	const left = readEye(view, offset + 9);
 	const right = readEye(view, offset + 37);
@@ -105,6 +106,9 @@ export function parseEyeStateRtp(
 		? { worn, left, right }
 		: null;
 }
+
+const MAX_RTSP_FRAME_BYTES = 4096;
+const MAX_RTSP_PENDING_BYTES = 8192;
 
 export function createEyeStateReceiver(
 	onSample: (sample: NeonEyeStateSample) => void,
@@ -128,6 +132,11 @@ export function createEyeStateReceiver(
 			}
 			if (bytes.length - offset < 4) break;
 			const length = (bytes[offset + 2]! << 8) | bytes[offset + 3]!;
+			if (length === 0 || length > MAX_RTSP_FRAME_BYTES) {
+				// Corrupted or non-eye-state length header: skip past this '$' marker and resync.
+				offset += 1;
+				continue;
+			}
 			if (bytes.length - offset < length + 4) break;
 			if (bytes[offset + 1]! % 2 === 0) {
 				const sample = parseEyeStateRtp(
@@ -137,7 +146,11 @@ export function createEyeStateReceiver(
 			}
 			offset += 4 + length;
 		}
-		pending = bytes.slice(offset);
+		const remaining = bytes.length - offset;
+		pending =
+			remaining > MAX_RTSP_PENDING_BYTES
+				? new Uint8Array(0)
+				: bytes.slice(offset);
 	};
 }
 
@@ -218,7 +231,11 @@ const MAX_GAZE_RAD = THREE.MathUtils.degToRad(24);
 
 function toLocalDirection(axis: Vec3Tuple, side: "right" | "left") {
 	const [nx, ny, nz] = axis;
-	return new THREE.Vector3(side === "right" ? -nx : nx, -ny, nz).normalize();
+	if (!Number.isFinite(nx) || !Number.isFinite(ny) || !Number.isFinite(nz)) {
+		return FORWARD.clone();
+	}
+	const v = new THREE.Vector3(side === "right" ? -nx : nx, -ny, nz);
+	return v.lengthSq() > 1e-12 ? v.normalize() : FORWARD.clone();
 }
 
 /**
@@ -327,7 +344,7 @@ export function vergenceDeg(
 	);
 	const cosE = Math.cos(meanElev);
 	const sinE = Math.sin(meanElev);
-	// Rotate both rays by -meanElev about +X to level the mean gaze horizon.
+	// Rotate both rays by +meanElev about +X to level the mean gaze horizon.
 	const rHorizZ = rWorld.z * cosE + rWorld.y * sinE;
 	const lHorizZ = lWorld.z * cosE + lWorld.y * sinE;
 	const rAz = Math.atan2(rWorld.x, rHorizZ);

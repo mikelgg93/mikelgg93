@@ -1,3 +1,4 @@
+import neonPupil from "../pupil/neonPupil.ts?raw";
 import { retinaSources } from "../retina/retinaSources";
 import demo from "./ExtraocularDemo.tsx?raw";
 import curves from "./forceCurves.json?raw";
@@ -17,6 +18,7 @@ export const motilitySources = [
 	file("ExtraocularDemo.tsx", demo, "tsx"),
 	file("MotilityHardwareSync.tsx", sync, "tsx"),
 	file("neonEyeState.ts", neon, "ts"),
+	{ path: "eye/pupil/neonPupil.ts", code: neonPupil, lang: "ts" },
 	file("motilityModel.ts", model, "ts"),
 	file("orbitalMechanics.ts", mechanics, "ts"),
 	{ path: "eye/motility/forceCurves.json", code: curves, lang: "json" },

@@ -330,11 +330,14 @@ export default function MotilityHardwareSync({
 			const ipv4 =
 				/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(safeIp) &&
 				safeIp.split(".").every((part) => Number(part) <= 255);
-			if (!ipv4 && safeIp !== "localhost" && safeIp !== "neon.local") {
+			const localHost =
+				safeIp === "localhost" ||
+				/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.local$/.test(safeIp);
+			if (!ipv4 && !localHost) {
 				throw new Error(
 					es
-						? "Introduce una IPv4 válida, localhost o neon.local."
-						: "Provide a valid IPv4 address, localhost, or neon.local.",
+						? "Introduce una IPv4 válida, localhost o un nombre .local (p. ej. neon.local)."
+						: "Provide a valid IPv4 address, localhost, or a .local hostname (e.g. neon.local).",
 				);
 			}
 
@@ -386,6 +389,12 @@ export default function MotilityHardwareSync({
 			};
 
 			frameWin._neonObserve = (socket, url) => {
+				if (disposed) {
+					try {
+						socket.close();
+					} catch {}
+					return;
+				}
 				sockets.add(socket);
 				socket.addEventListener("close", () => sockets.delete(socket));
 				const pathname = new URL(url).pathname.toLowerCase();
@@ -584,24 +593,26 @@ export default function MotilityHardwareSync({
 				<div className="motility-telemetry-row">
 					<span>
 						{es ? "Pupila" : "Pupil"}:{" "}
-						<output>
+						<strong className="motility-readout">
 							{es ? "OD" : "R"}{" "}
 							{hud.pupilR !== null ? `${hud.pupilR.toFixed(1)} mm` : "—"} ·{" "}
 							{es ? "OI" : "L"}{" "}
 							{hud.pupilL !== null ? `${hud.pupilL.toFixed(1)} mm` : "—"}
-						</output>
+						</strong>
 					</span>
 					<span>
 						{es ? "Centros oculares (DIO)" : "Interocular centres (IOD)"}:{" "}
-						<output>{hud.iodMm.toFixed(1)} mm</output>
+						<strong className="motility-readout">
+							{hud.iodMm.toFixed(1)} mm
+						</strong>
 					</span>
 					<span>
 						{es ? "Vergencia" : "Vergence"}:{" "}
-						<output>
+						<strong className="motility-readout">
 							{hud.vergence !== null
 								? `${hud.vergence >= 0 ? "+" : ""}${hud.vergence.toFixed(1)}°`
 								: "—"}
-						</output>
+						</strong>
 					</span>
 				</div>
 				<div className="motility-forces">
@@ -617,7 +628,15 @@ export default function MotilityHardwareSync({
 				</div>
 			</div>
 			<div className="lens-controls motility-controls">
-				<div className="motility-neon-bar">
+				<form
+					className="motility-neon-bar"
+					onSubmit={(e) => {
+						e.preventDefault();
+						if (status !== "streaming" && status !== "connecting") {
+							toggleConnection();
+						}
+					}}
+				>
 					<label className="motility-ip-field">
 						<span>{es ? "Dispositivo Neon" : "Neon device"}</span>
 						<input
@@ -629,15 +648,12 @@ export default function MotilityHardwareSync({
 							autoCorrect="off"
 							spellCheck={false}
 							disabled={status === "streaming" || status === "connecting"}
-							aria-label={
-								es ? "Dirección IP o nombre de Neon" : "Neon IP or hostname"
-							}
 						/>
 					</label>
-					<div className="lens-buttons">
+					<div className="motility-neon-actions">
 						<button
 							type="button"
-							aria-pressed={status === "streaming" || status === "connecting"}
+							className="motility-action-btn motility-action-primary"
 							onClick={toggleConnection}
 						>
 							{status === "streaming" || status === "connecting"
@@ -651,7 +667,7 @@ export default function MotilityHardwareSync({
 						{status === "streaming" && (
 							<button
 								type="button"
-								aria-pressed={calibrated}
+								className="motility-action-btn"
 								onClick={calibrated ? handleClearCalibration : handleCalibrate}
 							>
 								{calibrated
@@ -666,7 +682,7 @@ export default function MotilityHardwareSync({
 						{status !== "streaming" && status !== "connecting" && (
 							<button
 								type="button"
-								aria-pressed={status === "simulated" && simPlaying}
+								className="motility-action-btn"
 								onClick={() => {
 									if (status === "error") {
 										setErrorMsg("");
@@ -687,7 +703,7 @@ export default function MotilityHardwareSync({
 							</button>
 						)}
 					</div>
-				</div>
+				</form>
 				{errorMsg && (
 					<p className="motility-error" role="alert">
 						{errorMsg}
@@ -711,8 +727,8 @@ export default function MotilityHardwareSync({
 				</details>
 				<p className="lens-note">
 					{es
-						? "Lee los 7 flotantes por ojo de los paquetes RTP de estado ocular (65/89/105 bytes) y respeta la bandera worn. Sin gafas conectadas, reproduce una secuencia calibrada simulada."
-						: "Reads all 7 floats per eye from Neon's 65/89/105-byte eye-state RTP packets and respects the worn flag. Without a headset connected, it plays a simulated calibrated sequence."}
+						? "Lee los 7 flotantes por ojo de las cargas útiles RTP de estado ocular (65/89/105 bytes) y respeta la bandera worn. Sin gafas conectadas, reproduce una secuencia calibrada simulada."
+						: "Reads all 7 floats per eye from Neon's 65/89/105-byte eye-state RTP payloads and respects the worn flag. Without a headset connected, it plays a simulated calibrated sequence."}
 				</p>
 			</div>
 		</div>

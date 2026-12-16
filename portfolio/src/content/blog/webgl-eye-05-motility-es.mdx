@@ -21,7 +21,7 @@ De ese giro se encargan los **músculos extraoculares**. En la [Parte III](/es/b
 
 ## Primero, decidir qué gira
 
-Girar la córnea, el iris y la esclerótica por separado desarmaría el ojo de inmediato. En su lugar, colocamos el globo dentro de un grupo padre cuyo pivote coincide con el centro de la copa posterior, $z = -7,6\ \text{mm}$. Como el ápice corneal se sitúa en $z = +5,6\ \text{mm}$, ese pivote queda a **$13,2\ \text{mm}$ por detrás de la córnea**, muy cerca de la media fisiológica de unos $13,5\ \text{mm}$ (en el ojo vivo no existe un pivote estrictamente fijo y el globo se traslada unos $1\text{--}2\ \text{mm}$ en giros amplios; Atchison y Smith, 2000).
+Girar la córnea, el iris y la esclerótica por separado desarmaría el ojo de inmediato. En su lugar, colocamos el globo dentro de un grupo padre cuyo pivote coincide con el centro de la copa posterior, $z = -7,6\ \text{mm}$. Como el ápice corneal se sitúa en $z = +5,6\ \text{mm}$, ese pivote queda a **$13,2\ \text{mm}$ por detrás de la córnea**, muy cerca de la media fisiológica de unos $13,5\ \text{mm}$, aunque en el ojo vivo no existe un pivote estrictamente fijo y el globo se traslada unos $1\text{--}2\ \text{mm}$ en giros amplios (Atchison y Smith, 2000).
 
 ```ts
 const pivot = new THREE.Group();
@@ -32,7 +32,7 @@ pivot.add(eye);
 
 Al trasladar el ojo dentro del pivote, todas las dimensiones internas permanecen intactas mientras el globo gira como un sólido rígido. Los anclajes orbitarios, en cambio, quedan fuera de este grupo móvil. También ocultamos aquí el tramo externo del nervio óptico, ya que en el ojo vivo el nervio se flexiona detrás del globo en lugar de girar como una barra rígida.
 
-En nuestro sistema dextrógiro del **ojo derecho**, $+x$ apunta hacia nasal (hacia la nariz), $+y$ hacia superior (arriba) y $+z$ hacia anterior (al frente). El frente ($+z$) actúa como dirección inicial de mirada, omitiendo el desplazamiento de unos 4 a 5° entre el eje óptico y el eje visual (**ángulo kappa**; Atchison y Smith, 2000).
+En nuestro sistema dextrógiro del **ojo derecho**, $+x$ apunta hacia nasal (hacia la nariz), $+y$ hacia superior (arriba) y $+z$ hacia anterior (al frente). El frente ($+z$) actúa como dirección inicial de mirada, omitiendo el desplazamiento de unos 4 a 5° entre el eje óptico y el eje visual, el **ángulo alfa**, estrechamente ligado al **ángulo kappa** entre eje pupilar y eje visual (Atchison y Smith, 2000).
 
 ## Cuatro rectos y dos oblicuos
 
@@ -80,13 +80,13 @@ const tension = activeForce + passiveForce;
 const muscleTorque = momentArm.clone().multiplyScalar(tension);
 ```
 
-El **brazo de momento** de cada músculo (en metros) es el producto vectorial entre el vector que va del centro del globo a su punto efectivo de aplicación y su dirección unitaria de tracción. Sumar los seis momentos musculares a un par elástico isotrópico de los tejidos orbitarios (adaptado de Filip et al., 2018) da el par neto en 3D. Cuando esa suma llega a cero, el ojo queda en equilibrio.
+El **brazo de momento** de cada músculo (en metros) es el producto vectorial entre el vector que va del centro del globo a su punto efectivo de aplicación y su dirección unitaria de tracción. Sumar los seis momentos musculares a un par elástico isotrópico de los tejidos orbitarios, adaptado de UPAT v4 (Filip et al., 2018), da el par neto en 3D. Cuando esa suma llega a cero, el ojo queda en equilibrio.
 
 ## Mirar juntos, desviarse de formas distintas
 
 En este capítulo nos centramos en la **fijación lejana** (líneas de mirada paralelas, vergencia nula). Los objetivos cercanos activan la **tríada proximal**, que acopla acomodación ([Parte III](/es/blog/webgl-eye-03-lens/)), miosis pupilar ([Parte II](/es/blog/webgl-eye-02-pupil/)) y convergencia, además de inclinar temporalmente el plano rotacional de cada ojo (Leigh y Zee, 2015).
 
-Para cada objetivo lejano calculamos primero activaciones entre 0 y 1 (partiendo de un tono basal del 8 %) que mantienen el globo en equilibrio estático. Dentro de un mismo ojo, este paso de estática inversa de mínima perturbación empareja la contracción del agonista con la relajación del antagonista, reproduciendo el patrón recíproco descrito por la **ley de Sherrington de inervación recíproca**. Cada postura objetivo se alcanza mediante una única rotación desde la posición primaria alrededor de un eje en el plano vertical–horizontal, evitando giros innecesarios: la **ley de Listing** (Tweed y Vilis, 1987).
+Para cada objetivo lejano calculamos primero activaciones entre 0 y 1 (partiendo de un tono basal del 8 %) que mantienen el globo en equilibrio estático con la mínima desviación respecto al reposo. Dentro de un mismo ojo, esto empareja la contracción del músculo que tracciona (**agonista**) con la relajación de su opuesto (**antagonista**), reproduciendo la **ley de Sherrington de inervación recíproca**. Cada postura objetivo se alcanza mediante una única rotación desde la posición primaria alrededor de un eje en el plano vertical–horizontal, evitando giros innecesarios: la **ley de Listing** (Tweed y Vilis, 1987).
 
 Después, siguiendo la **ley de Hering de igual inervación** (ambos ojos reciben órdenes conjugadas equivalentes mientras el ojo izquierdo sano mantiene la fijación), conservamos esas órdenes y modificamos una propiedad mecánica del ojo derecho:
 
@@ -94,14 +94,14 @@ Después, siguiendo la **ley de Hering de igual inervación** (ambos ojos recibe
 - **Debilidad del oblicuo superior (25 % de fuerza activa):** reduce la depresión y la inciclotorsión, permitiendo que el ojo suba y rote hacia fuera por su polo superior (**exciclotorsión**, típica de la **parálisis del IV par**).
 - **Restricción del recto inferior (4× rigidez pasiva):** endurece pasivamente el músculo inferior y ancla el globo hacia abajo al mirar arriba sin pérdida de señal nerviosa, como ocurre en la **orbitopatía tiroidea** o el atrapamiento orbitario.
 
-El ojo derecho queda libre para alcanzar su nuevo **equilibrio en 3D**, incluida la torsión, mientras el izquierdo mantiene el objetivo. Usa la cuadrícula de mirada 3×3 para comprobar cómo cambia el desequilibrio en cada dirección.
+El ojo derecho (situado a la **izquierda del visor**, como si miráramos de frente a la persona) queda libre para alcanzar su nuevo **equilibrio en 3D**, incluida la torsión, mientras el izquierdo mantiene el objetivo. Usa la cuadrícula de mirada 3×3 para comprobar cómo cambia el desequilibrio en cada dirección.
 
 <InteractiveViewer lang="es">
   <div slot="preview"><ExtraocularDemo lang="es" motion client:visible /></div>
   <div slot="code"><SourceFiles files={motilitySources} lang="es" /></div>
 </InteractiveViewer>
 
-La lectura muestra la desviación de equilibrio del ojo derecho en horizontal (**H**, positiva hacia la nariz), vertical (**V**, positiva hacia arriba) y torsión respecto a la fijación objetivo, medida con ángulos de mirada tipo Fick y torsión de Listing (positiva cuando el meridiano de las 12 se inclina hacia temporal, **exciclotorsión**). Debajo se actualiza la tensión total de cada músculo (activa más pasiva, en newtons); abre **Debug** para inspeccionar componentes y par residual.
+La lectura muestra la desviación de equilibrio del ojo derecho en horizontal (**H**, positiva hacia la nariz), vertical (**V**, positiva hacia arriba) y torsión respecto a la fijación objetivo, medida en guiñada horizontal, cabeceo vertical y torsión de Listing (positiva cuando el meridiano de las 12 se inclina hacia temporal, **exciclotorsión**). Debajo se actualiza la tensión total de cada músculo (activa más pasiva, en newtons); abre **Depuración** para inspeccionar componentes y par residual.
 
 Entre objetivos, los ojos se animan integrando el par muscular, la inercia rotacional y el amortiguamiento orbitario en subpasos de 2 ms con un paso implícito de velocidad (o saltan directo al equilibrio si está activo el movimiento reducido). Como el controlador solo aplica el **escalón** estático de equilibrio, estas transiciones son físicamente **respuestas sobreamortiguadas a escalón**, no sacadas fisiológicas completas: una sacada real añade un **pulso** breve de alta frecuencia para vencer rápido la viscosidad orbitaria antes de que el escalón tónico sostenga la nueva posición (Robinson, 1975; Leigh y Zee, 2015).
 
@@ -120,15 +120,15 @@ Cerca de la posición primaria, las acciones anatómicas principales y la inerva
 
 Como el eje orbitario apunta unos 23° hacia nasal y el oblicuo superior llega a unos 51°, la proporción entre inclinación vertical y torsión cambia mucho con la mirada horizontal. Al mirar **hacia fuera (abducción)** el ojo se alinea con los rectos verticales, por lo que SR e IR actúan casi como elevador y depresor puros; al mirar **hacia dentro (aducción)** se alinea con los oblicuos, de modo que SO e IO dominan el movimiento vertical (Shumway et al., 2023). Esa geometría explica por qué la exploración clínica evalúa las nueve posiciones diagnósticas de la mirada.
 
-Fíjate también en cómo el III par reparte sus funciones respecto a la [Parte II](/es/blog/webgl-eye-02-pupil/): las fibras motoras somáticas (**GSE**) van directamente del núcleo oculomotor a cinco músculos estriados (cuatro de los seis músculos extraoculares que giran el globo más el elevador del párpado superior), mientras que las fibras parasimpáticas preganglionares (**GVE**) del núcleo de Edinger–Westphal viajan junto a ellas antes de hacer sinapsis en el ganglio ciliar para controlar el esfínter liso del iris y el músculo ciliar.
+Fíjate también en cómo el III par reparte sus funciones respecto a la [Parte II](/es/blog/webgl-eye-02-pupil/): las fibras motoras somáticas van directamente del núcleo oculomotor a cinco músculos estriados (cuatro de los seis músculos extraoculares que giran el globo más el elevador del párpado superior), mientras que las fibras parasimpáticas preganglionares del núcleo de Edinger–Westphal viajan junto a ellas antes de hacer sinapsis en el ganglio ciliar para controlar el esfínter liso del iris y el músculo ciliar.
 
 ## Mover músculos y pupilas con datos reales de Neon
 
-En la [Parte II](/es/blog/webgl-eye-02-pupil/), interceptamos el flujo WebSocket de Companion Monitor de Pupil Labs Neon para leer el diámetro pupilar directamente en el navegador. Esos mismos paquetes RTP de estado ocular de 65, 89 o 105 bytes contienen además una bandera `worn` y **siete flotantes por ojo**: `pupil_diameter`, el centro 3D del globo (`eyeball_center`, en milímetros respecto a la cámara de escena) y el vector unitario del eje óptico (`optical_axis`) de ambos ojos.
+En la [Parte II](/es/blog/webgl-eye-02-pupil/), interceptamos el flujo WebSocket de Companion Monitor de Pupil Labs Neon para leer el diámetro pupilar directamente en el navegador. Esas mismas cargas útiles RTP de estado ocular de 65, 89 o 105 bytes contienen además una bandera `worn` y **siete flotantes por ojo**: `pupil_diameter`, el centro 3D del globo (`eyeball_center`, en milímetros respecto a la cámara de escena) y el vector unitario del eje óptico (`optical_axis`) de ambos ojos.
 
 Al transformar el marco de cámara de Neon ($+X$ derecha, $+Y$ abajo, $+Z$ adelante) a nuestras coordenadas de motilidad, podemos orientar ambos globos en vivo, separar las órbitas según la **distancia entre centros oculares (DIO)** medida (que permanece constante al converger, a diferencia de la DIP pupilar real que se reduce unos 2–4 mm de cerca), ajustar el tamaño de ambas pupilas al instante y calcular tensiones musculares **cuasiestáticas** del ojo derecho en cada postura (sin pulsos sacádicos ni curva fuerza–velocidad en el seguimiento en vivo).
 
-Con gafas reales importan dos detalles de calibración. Primero, la cámara de escena de Neon está inclinada hacia abajo respecto a la cabeza (~10–15°) y los ejes ópticos humanos divergen del eje visual por el **ángulo kappa** (~4–5° por ojo, ~8–10° en total), de modo que los ejes ópticos sin calibrar se ven ligeramente inclinados y divergentes a distancia hasta pulsar **Calibrar al frente** mirando un punto lejano. Segundo, como un único vector de eje óptico no observa la torsión alrededor de la línea de mirada, el visor completa la torsión con la **ley de Listing primaria (L1)**, omitiendo la inclinación temporal binocular L2 durante la convergencia cercana.
+Con gafas reales importan dos detalles de calibración. Primero, la cámara de escena de Neon está inclinada hacia abajo respecto a la cabeza (~10–15°) y su `optical_axis` (que une los centros del globo y la pupila) diverge del eje visual unos 4–5° por ojo (**ángulo kappa**, análogo al **ángulo alfa** entre eje óptico y visual, ~8–10° en total), de modo que los ejes sin calibrar se ven ligeramente inclinados y divergentes a distancia hasta pulsar **Calibrar al frente** (una vez conectado) mirando un punto lejano. Segundo, como un único vector de eje óptico no observa la torsión alrededor de la línea de mirada, el visor completa la torsión con la **ley de Listing primaria (L1)**, omitiendo la extensión binocular **L2** (que inclina temporalmente el plano rotacional de cada ojo durante la convergencia cercana).
 
 <InteractiveViewer lang="es">
   <div slot="preview"><MotilityHardwareSync lang="es" client:visible /></div>
@@ -141,11 +141,7 @@ Sin gafas Neon conectadas, el visor reproduce un flujo calibrado simulado que al
 
 Incluso con poleas fijas y una órbita simplificada, resolver el equilibrio de pares de los seis músculos en 3D reproduce la diferencia mecánica esencial entre **debilidad activa** y **restricción pasiva** en las nueve direcciones de mirada. Las pruebas automáticas verifican la coherencia por trabajo virtual, la invariancia de signo del cuaternión, la estabilidad local y la convergencia del equilibrio. Toda la geometría y el solucionador están escritos desde cero usando los parámetros de UPAT v4 y las curvas de OpenSim como referencia; los factores de perturbación (25 % y 4×) son escalas didácticas y no grados clínicos ajustados a pacientes.
 
-Convertir este motor esquemático en un predictor clínico exigiría capas que dejamos fuera de alcance: poleas móviles y deformables, fusión binocular, convergencia cercana, adaptación neural (incluida la desviación secundaria cuando fija el ojo parético) y control sacádico pulso–escalón validado frente a registros reales. Por ahora, nuestro ojo WebGL por fin puede mirar alrededor de la habitación. Eso abre una pregunta natural antes de cerrar la serie: ¿el ojo de *quién* hemos estado construyendo en realidad?
-
-<PublishedPost id="webgl-eye-06-models-es">
-Continúa con la [Parte VI: Modelos y poblaciones](/es/blog/webgl-eye-06-models/): preguntamos qué ojo describen nuestras dimensiones y las comparamos con Navarro y Atchison.
-</PublishedPost>
+Convertir este motor esquemático en un predictor clínico exigiría capas que dejamos fuera de alcance: poleas móviles y deformables, fusión binocular, convergencia cercana, adaptación neural (incluida la desviación secundaria cuando fija el ojo parético) y control sacádico pulso–escalón validado frente a registros reales. Aun así, nuestro ojo WebGL ya puede admitir luz, enfocar, muestrear una imagen y girar por la habitación impulsado por seis músculos envueltos sobre el globo.
 
 ## Referencias
 
