@@ -181,10 +181,7 @@ export default function PipelineCourtDiagram({
 				}
 				className="overflow-x-auto pb-2"
 			>
-				<svg
-					viewBox="0 0 660 158"
-					className="w-full min-w-[540px] h-auto block"
-				>
+				<svg viewBox="0 0 660 158" className="w-full h-auto block">
 					{/* Temporal lock firewall dashed line */}
 					<line
 						x1="138"

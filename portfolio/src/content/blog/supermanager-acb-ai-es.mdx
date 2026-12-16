@@ -59,8 +59,8 @@ El primero es el **pico de ceros**: si un jugador está lesionado o el entrenado
 $$
 \text{Puntos}_{i,t} =
 \begin{cases}
-0 & \text{si el jugador } i \text{ no juega (DNP)} \\
-V_{i,t} + 0{,}2 \cdot \max(V_{i,t}, 0) \cdot \mathbb{1}[\text{victoria}_{i,t}] & \text{en caso contrario}
+0 & \text{si DNP} \\
+V_{i,t} + 0{,}2 \max(V_{i,t}, 0)\,\mathbb{1}[\text{gana}] & \text{si juega}
 \end{cases}
 $$
 

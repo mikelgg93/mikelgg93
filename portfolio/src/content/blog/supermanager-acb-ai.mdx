@@ -59,8 +59,8 @@ First comes **zero inflation**: an injured player or a healthy scratch scores ex
 $$
 \text{Points}_{i,t} =
 \begin{cases}
-0 & \text{if player } i \text{ does not play (DNP)} \\
-V_{i,t} + 0.2 \cdot \max(V_{i,t}, 0) \cdot \mathbb{1}[\text{win}_{i,t}] & \text{otherwise}
+0 & \text{if DNP} \\
+V_{i,t} + 0.2 \max(V_{i,t}, 0)\,\mathbb{1}[\text{win}] & \text{if played}
 \end{cases}
 $$
 
