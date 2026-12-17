@@ -82,6 +82,49 @@
 	color: var(--primary-foreground);
 	font-weight: 700;
 }
+.motility-demo.retina-demo.lens-demo .lens-buttons {
+	gap: 8px;
+}
+.motility-demo.retina-demo.lens-demo .lens-buttons button:not(.parameter-icon) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0;
+	min-height: 38px;
+	padding: 0 13px;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--foreground) 6%, transparent);
+	color: var(--foreground);
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1;
+	cursor: pointer;
+	transition:
+		background-color 0.15s ease,
+		border-color 0.15s ease,
+		color 0.15s ease;
+}
+.motility-demo.retina-demo.lens-demo
+	.lens-buttons
+	button:not(.parameter-icon)::before {
+	content: none;
+}
+.motility-demo.retina-demo.lens-demo
+	.lens-buttons
+	button:not(.parameter-icon):hover {
+	border-color: var(--primary);
+	background: color-mix(in srgb, var(--primary) 16%, transparent);
+	color: var(--foreground);
+}
+.motility-demo.retina-demo.lens-demo
+	.lens-buttons
+	button:not(.parameter-icon)[aria-pressed="true"] {
+	background: var(--primary);
+	border-color: var(--primary);
+	color: var(--primary-foreground);
+	font-weight: 600;
+}
 .motility-measurements {
 	padding: 12px 16px;
 	border-top: 1px solid var(--border);
@@ -251,6 +294,14 @@
 	line-height: 1.45;
 }
 @media (max-width: 767px) {
+	.motility-demo .lens-scene {
+		max-height: none;
+	}
+	.motility-demo.retina-demo.lens-demo
+		.lens-buttons
+		button:not(.parameter-icon) {
+		min-height: 44px;
+	}
 	.motility-ip-field input {
 		font-size: 16px;
 	}
