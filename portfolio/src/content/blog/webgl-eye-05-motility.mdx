@@ -1,6 +1,7 @@
 ---
 title: "Modelling the eye V: Muscles and motility"
 published: false
+date: 2026-12-18
 description: "Place the six extraocular muscles around our WebGL eye, wrap their tendons over the sclera, and solve 3D binocular gaze from muscle forces."
 author: "Miguel García"
 tags: ["webgl", "threejs", "vision science", "anatomy", "eye movements"]
@@ -13,6 +14,7 @@ import InteractiveViewer from '../../components/ui/InteractiveViewer.astro';
 import SourceFiles from '../../components/ui/SourceFiles.astro';
 import ExtraocularDemo from '../../components/eye/motility/ExtraocularDemo';
 import MotilityHardwareSync from '../../components/eye/motility/MotilityHardwareSync';
+import OrbitalAxesDiagram from '../../components/eye/motility/OrbitalAxesDiagram.astro';
 import { motilitySources } from '../../components/eye/motility/motilitySources';
 
 Our eye can admit light, change focus and project an image onto a curved retina. Yet the whole model still stares straight ahead. To shift gaze from the horizon to a word on this page, the entire globe must rotate smoothly inside the eye socket.
@@ -90,9 +92,9 @@ For any distant target, we first solve for muscle activations between 0 and 1 (s
 
 Next, following **Hering's law of equal innervation** (both eyes receive matched conjugate commands while the healthy left eye holds fixation), we keep those commands fixed and alter one mechanical property of the right eye:
 
-- **Lateral rectus weakness (25% active force):** weakens outward pull so the eye drifts inward, echoing a **sixth-nerve (CN VI) palsy**.
-- **Superior oblique weakness (25% active force):** weakens downward and inward-rolling pull, letting the eye drift upward and roll outward at the top (**excyclotorsion**, typical of a **fourth-nerve / CN IV palsy**).
-- **Inferior rectus restriction (4× passive stiffness):** stiffens the lower muscle passively, tethering the globe downward in upgaze without any loss of nerve drive, as seen in **thyroid eye disease** or orbital entrapment.
+- **Lateral rectus weakness (25% active force):** weakens outward pull so the eye drifts inward, worsening when looking outward (abduction), echoing a **sixth-nerve (CN VI) palsy**.
+- **Superior oblique weakness (25% active force):** weakens downward and inward-rolling pull, letting the eye drift upward (most clearly when looking inward in adduction) and roll outward at the top (**excyclotorsion**, typical of a **fourth-nerve / CN IV palsy**).
+- **Inferior rectus restriction (4× passive stiffness):** stiffens the lower muscle passively, tethering the globe downward in upgaze without any loss of nerve drive (producing a **positive forced duction test**), as seen in **thyroid eye disease** or orbital entrapment.
 
 The right eye (shown on the **left side of the viewer**, as if facing the person) is then free to settle into its new **3D equilibrium**, including roll, while the left eye holds the target. Use the 3×3 gaze pad below to test how each imbalance changes with gaze direction.
 
@@ -101,15 +103,15 @@ The right eye (shown on the **left side of the viewer**, as if facing the person
   <div slot="code"><SourceFiles files={motilitySources} /></div>
 </InteractiveViewer>
 
-The readout reports the right eye's horizontal (**H**, positive toward the nose), vertical (**V**, positive upward) and torsional deviation from target fixation, measured in horizontal yaw, vertical pitch and Listing torsion (positive torsion means the 12 o'clock meridian tilts temporally, **excyclotorsion**). Beneath it, each muscle's total tension (active plus passive, in newtons) updates for the new equilibrium; open **Debug** to inspect individual components and residual torque.
+The readout reports the right eye's horizontal (**H**, positive toward the nose), vertical (**V**, positive upward) and torsional deviation from target fixation, measured in horizontal yaw, vertical pitch and Listing torsion (positive torsion means the 12 o'clock meridian tilts temporally, **excyclotorsion**). Beneath it, each muscle's total tension (active plus passive, in newtons) updates for the new equilibrium; open the **Debug** tab to inspect individual components and residual torque.
 
 Between gaze targets, the eyes animate by integrating muscle torque, rotational inertia and orbital damping in 2 ms substeps with an implicit velocity solve (or jump straight to equilibrium when reduced motion is enabled). Because the controller feeds only the static equilibrium **step** command, these transitions are physically **overdamped step responses**, not full physiological saccades: real saccades add a brief, high-frequency **pulse** burst to overcome orbital viscosity rapidly before the tonic step holds the new position (Robinson, 1975; Leigh & Zee, 2015).
 
 ## Why gaze direction isolates different muscles
 
-Near primary position, each muscle's main anatomical actions and cranial nerve supply follow the classic mnemonic **LR6 SO4 R3**:
+Near primary position, each muscle's anatomical actions (listed in primary, secondary and tertiary order) and cranial nerve supply follow the classic mnemonic **LR6 SO4 R3**:
 
-| Muscle | Primary actions near straight ahead | Motor nerve |
+| Muscle | Actions in primary position (primary, secondary, tertiary) | Motor nerve |
 | --- | --- | --- |
 | Medial rectus (MR) | Adduction (inward) | III |
 | Lateral rectus (LR) | Abduction (outward) | VI |
@@ -117,6 +119,8 @@ Near primary position, each muscle's main anatomical actions and cranial nerve s
 | Inferior rectus (IR) | Depression, excyclotorsion, adduction | III |
 | Superior oblique (SO) | Incyclotorsion, depression, abduction | IV |
 | Inferior oblique (IO) | Excyclotorsion, elevation, abduction | III |
+
+<OrbitalAxesDiagram lang="en" />
 
 Because the orbital axis sits ~23° nasally while the superior oblique approaches at ~51°, the balance between vertical tilt and roll shifts strongly with horizontal gaze. Looking **outward (abduction)** aligns the eye with the vertical recti so SR and IR act as nearly pure elevators and depressors; looking **inward (adduction)** aligns the eye with the obliques so SO and IO dominate vertical movement (Shumway et al., 2023). That geometry is why clinicians test eye muscles across all nine diagnostic positions of gaze.
 
@@ -141,7 +145,7 @@ Without a Neon headset connected, the viewer plays a calibrated simulated stream
 
 Even with fixed pulleys and a simplified orbit, solving the six-muscle torque balance in 3D reproduces the core mechanical divide between **active weakness** and **passive restriction** across all nine gaze directions. Automated tests check virtual-work torque consistency, quaternion sign invariance, local stability and equilibrium convergence. All geometry and solver code are written from scratch, using UPAT v4 parameters and OpenSim force curves as reference data; the perturbation scales (25% and 4×) are illustrative teaching settings rather than patient-fitted clinical grades.
 
-Turning this schematic engine into a clinical predictor would require several layers beyond our scope: compliant moving pulleys, binocular fusion, near convergence, neural adaptation (including secondary deviation when the paretic eye fixates), and pulse–step saccadic timing validated against eye-movement recordings. Even so, our WebGL eye can now admit light, focus, sample an image, and turn across the room driven by six wrapped muscles.
+Turning this schematic engine into a clinical predictor would require several layers beyond our scope: compliant moving pulleys, binocular fusion, near convergence, secondary deviation when the paretic eye fixates (under Hering's law), neural adaptation, and pulse–step saccadic timing validated against eye-movement recordings. Even so, our WebGL eye can now admit light, focus, sample an image, and turn across the room driven by six wrapped muscles.
 
 ## References
 

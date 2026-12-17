@@ -1,0 +1,201 @@
+---
+interface Props {
+	lang?: "en" | "es";
+}
+
+const { lang = "en" } = Astro.props;
+const es = lang === "es";
+
+const copy = es
+	? {
+			aria: "Vista superior del ojo derecho mostrando el eje visual recto, el eje orbitario a 23 grados nasal de los rectos verticales y el ángulo de 51 grados del oblicuo superior desde la tróclea",
+			title: "Ojo derecho · Vista superior",
+			front: "Al frente (+z)",
+			nasal: "Nasal (nariz)",
+			temporal: "Temporal (sien)",
+			abduction: "Abducción (23°)",
+			adduction: "Aducción (51°)",
+			srir: "Eje SR / IR",
+			soio: "Tracción SO / IO",
+			trochlea: "Tróclea (SO)",
+			apex: "Vértice orbitario (anillo de Zinn)",
+			caption:
+				"Mirar hacia la sien alinea la pupila con los rectos verticales (23°); mirar hacia la nariz la alinea con los oblicuos (51°).",
+		}
+	: {
+			aria: "Top-down view of the right eye showing the straight-ahead gaze axis, the 23-degree nasal orbital axis of the vertical recti, and the 51-degree superior oblique pull from the trochlea",
+			title: "Right eye · Top-down view",
+			front: "Straight ahead (+z)",
+			nasal: "Nasal (nose)",
+			temporal: "Temporal (temple)",
+			abduction: "Abduction (23°)",
+			adduction: "Adduction (51°)",
+			srir: "SR / IR axis",
+			soio: "SO / IO pull",
+			trochlea: "Trochlea (SO)",
+			apex: "Orbital apex (annulus of Zinn)",
+			caption:
+				"Looking toward the temple aligns the eye with the vertical recti (23°); looking toward the nose aligns it with the obliques (51°).",
+		};
+---
+
+<figure class="my-8 rounded-xl border border-border/70 bg-card/60 px-4 py-5 sm:px-6">
+	<svg
+		viewBox="0 0 560 310"
+		role="img"
+		aria-label={copy.aria}
+		class="mx-auto block w-full max-w-[540px] select-none"
+		xmlns="http://www.w3.org/2000/svg"
+	>
+		<defs>
+			<marker
+				id="motility-arrow-muted"
+				viewBox="0 0 10 10"
+				refX="8"
+				refY="5"
+				markerWidth="6"
+				markerHeight="6"
+				orient="auto-start-reverse"
+			>
+				<path d="M 1 2 L 8 5 L 1 8 z" fill="var(--muted-foreground)" />
+			</marker>
+			<marker
+				id="motility-arrow-primary"
+				viewBox="0 0 10 10"
+				refX="8"
+				refY="5"
+				markerWidth="6"
+				markerHeight="6"
+				orient="auto-start-reverse"
+			>
+				<path d="M 1 2 L 8 5 L 1 8 z" fill="var(--primary)" />
+			</marker>
+			<marker
+				id="motility-arrow-accent"
+				viewBox="0 0 10 10"
+				refX="8"
+				refY="5"
+				markerWidth="6"
+				markerHeight="6"
+				orient="auto-start-reverse"
+			>
+				<path d="M 1 2 L 8 5 L 1 8 z" fill="#c97b63" />
+			</marker>
+		</defs>
+
+		<!-- Header & side orientation labels -->
+		<text x="16" y="22" font-size="11" font-weight="600" fill="var(--muted-foreground)">
+			{copy.title}
+		</text>
+		<text x="16" y="168" font-size="11" fill="var(--muted-foreground)">
+			← {copy.nasal}
+		</text>
+		<text x="544" y="168" text-anchor="end" font-size="11" fill="var(--muted-foreground)">
+			{copy.temporal} →
+		</text>
+
+		<!-- Straight-ahead gaze axis (+z) through centre (280, 165) -->
+		<line
+			x1="280"
+			y1="265"
+			x2="280"
+			y2="46"
+			stroke="var(--muted-foreground)"
+			stroke-width="1.25"
+			stroke-dasharray="4 4"
+			opacity="0.7"
+			marker-end="url(#motility-arrow-muted)"
+		/>
+		<text x="280" y="34" text-anchor="middle" font-size="11" font-weight="600" fill="var(--foreground)">
+			{copy.front}
+		</text>
+
+		<!-- Right-eye globe & cornea bulge -->
+		<circle
+			cx="280"
+			cy="165"
+			r="56"
+			fill="color-mix(in srgb, var(--foreground) 5%, transparent)"
+			stroke="var(--foreground)"
+			stroke-opacity="0.35"
+			stroke-width="1.5"
+		/>
+		<!-- Corneal dome at top (+z) -->
+		<path
+			d="M 254 115 Q 280 99 306 115"
+			fill="color-mix(in srgb, var(--foreground) 8%, transparent)"
+			stroke="var(--foreground)"
+			stroke-opacity="0.55"
+			stroke-width="1.5"
+		/>
+		<!-- Centre of rotation dot -->
+		<circle cx="280" cy="165" r="3" fill="var(--foreground)" opacity="0.75" />
+
+		<!-- 23° Orbital axis (SR / IR): posterior-nasal apex (237, 266) -> globe -> anterior-temporal (322, 66) -->
+		<line
+			x1="237"
+			y1="266"
+			x2="322"
+			y2="66"
+			stroke="var(--primary)"
+			stroke-width="2.2"
+			marker-end="url(#motility-arrow-primary)"
+		/>
+		<!-- Orbital apex / Annulus of Zinn -->
+		<circle cx="237" cy="266" r="5" fill="var(--primary)" />
+		<text x="237" y="286" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">
+			{copy.apex}
+		</text>
+		<!-- 23° angle arc -->
+		<path
+			d="M 280 97 A 68 68 0 0 1 306.5 102.4"
+			fill="none"
+			stroke="var(--primary)"
+			stroke-width="1.4"
+		/>
+		<text x="294" y="88" text-anchor="middle" font-size="11" font-weight="600" fill="var(--primary)">23°</text>
+		<text x="332" y="64" font-size="11" font-weight="600" fill="var(--primary)">
+			{copy.srir}
+		</text>
+		<text x="332" y="78" font-size="10.5" fill="var(--muted-foreground)">
+			{copy.abduction}
+		</text>
+
+		<!-- 51° Superior Oblique (SO / IO): trochlea anterior-nasal (198, 99) -> globe -> posterior-temporal (358, 228) -->
+		<line
+			x1="352"
+			y1="223"
+			x2="202"
+			y2="102"
+			stroke="#c97b63"
+			stroke-width="2.2"
+			marker-end="url(#motility-arrow-accent)"
+		/>
+		<!-- Trochlea ring -->
+		<circle
+			cx="196"
+			cy="97"
+			r="5.5"
+			fill="var(--card)"
+			stroke="#c97b63"
+			stroke-width="2.2"
+		/>
+		<text x="184" y="84" text-anchor="end" font-size="11" font-weight="600" fill="#c97b63">
+			{copy.soio}
+		</text>
+		<text x="184" y="98" text-anchor="end" font-size="10.5" fill="var(--muted-foreground)">
+			{copy.trochlea} · {copy.adduction}
+		</text>
+		<!-- 51° angle arc -->
+		<path
+			d="M 280 105 A 60 60 0 0 0 233.4 127.2"
+			fill="none"
+			stroke="#c97b63"
+			stroke-width="1.4"
+		/>
+		<text x="242" y="101" text-anchor="end" font-size="11" font-weight="600" fill="#c97b63">51°</text>
+	</svg>
+	<figcaption class="mt-3 text-center text-xs text-muted-foreground">
+		{copy.caption}
+	</figcaption>
+</figure>

@@ -1,6 +1,7 @@
 ---
 title: "Modelando el ojo V: Músculos y motilidad"
 published: false
+date: 2026-12-18
 description: "Situamos los seis músculos extraoculares alrededor del ojo en WebGL, envolvemos sus tendones sobre la esclerótica y resolvemos la mirada binocular 3D a partir de fuerzas."
 author: "Miguel García"
 tags: ["webgl", "threejs", "ciencia de la visión", "anatomía", "movimientos oculares"]
@@ -13,6 +14,7 @@ import InteractiveViewer from '../../components/ui/InteractiveViewer.astro';
 import SourceFiles from '../../components/ui/SourceFiles.astro';
 import ExtraocularDemo from '../../components/eye/motility/ExtraocularDemo';
 import MotilityHardwareSync from '../../components/eye/motility/MotilityHardwareSync';
+import OrbitalAxesDiagram from '../../components/eye/motility/OrbitalAxesDiagram.astro';
 import { motilitySources } from '../../components/eye/motility/motilitySources';
 
 Nuestro ojo ya deja entrar luz, cambia de enfoque y proyecta la imagen sobre una retina curva. Sin embargo, todo el modelo sigue mirando en una sola dirección. Para pasar del horizonte a una palabra en esta página, el globo entero debe girar suavemente dentro de la órbita.
@@ -90,9 +92,9 @@ Para cada objetivo lejano calculamos primero activaciones entre 0 y 1 (partiendo
 
 Después, siguiendo la **ley de Hering de igual inervación** (ambos ojos reciben órdenes conjugadas equivalentes mientras el ojo izquierdo sano mantiene la fijación), conservamos esas órdenes y modificamos una propiedad mecánica del ojo derecho:
 
-- **Debilidad del recto lateral (25 % de fuerza activa):** reduce la tracción externa y desvía el ojo hacia dentro, recordando una **parálisis del VI par**.
-- **Debilidad del oblicuo superior (25 % de fuerza activa):** reduce la depresión y la inciclotorsión, permitiendo que el ojo suba y rote hacia fuera por su polo superior (**exciclotorsión**, típica de la **parálisis del IV par**).
-- **Restricción del recto inferior (4× rigidez pasiva):** endurece pasivamente el músculo inferior y ancla el globo hacia abajo al mirar arriba sin pérdida de señal nerviosa, como ocurre en la **orbitopatía tiroidea** o el atrapamiento orbitario.
+- **Debilidad del recto lateral (25 % de fuerza activa):** reduce la tracción externa y desvía el ojo hacia dentro, acentuándose al mirar hacia fuera (abducción), como en una **parálisis del VI par**.
+- **Debilidad del oblicuo superior (25 % de fuerza activa):** reduce la depresión y la inciclotorsión, dejando que el ojo suba (sobre todo al mirar hacia dentro en aducción) y rote hacia fuera por su polo superior (**exciclotorsión**, típica de la **parálisis del IV par**).
+- **Restricción del recto inferior (4× rigidez pasiva):** endurece pasivamente el músculo inferior y ancla el globo hacia abajo al mirar arriba sin pérdida de señal nerviosa (lo que produce un **test de ducción forzada positivo**), como ocurre en la **orbitopatía tiroidea** o el atrapamiento orbitario.
 
 El ojo derecho (situado a la **izquierda del visor**, como si miráramos de frente a la persona) queda libre para alcanzar su nuevo **equilibrio en 3D**, incluida la torsión, mientras el izquierdo mantiene el objetivo. Usa la cuadrícula de mirada 3×3 para comprobar cómo cambia el desequilibrio en cada dirección.
 
@@ -101,15 +103,15 @@ El ojo derecho (situado a la **izquierda del visor**, como si miráramos de fren
   <div slot="code"><SourceFiles files={motilitySources} lang="es" /></div>
 </InteractiveViewer>
 
-La lectura muestra la desviación de equilibrio del ojo derecho en horizontal (**H**, positiva hacia la nariz), vertical (**V**, positiva hacia arriba) y torsión respecto a la fijación objetivo, medida en guiñada horizontal, cabeceo vertical y torsión de Listing (positiva cuando el meridiano de las 12 se inclina hacia temporal, **exciclotorsión**). Debajo se actualiza la tensión total de cada músculo (activa más pasiva, en newtons); abre **Depuración** para inspeccionar componentes y par residual.
+La lectura muestra la desviación de equilibrio del ojo derecho en horizontal (**H**, positiva hacia la nariz), vertical (**V**, positiva hacia arriba) y torsión respecto a la fijación objetivo, medida en guiñada horizontal, cabeceo vertical y torsión de Listing (positiva cuando el meridiano de las 12 se inclina hacia temporal, **exciclotorsión**). Debajo se actualiza la tensión total de cada músculo (activa más pasiva, en newtons); abre la pestaña **Depuración** para inspeccionar componentes y par residual.
 
 Entre objetivos, los ojos se animan integrando el par muscular, la inercia rotacional y el amortiguamiento orbitario en subpasos de 2 ms con un paso implícito de velocidad (o saltan directo al equilibrio si está activo el movimiento reducido). Como el controlador solo aplica el **escalón** estático de equilibrio, estas transiciones son físicamente **respuestas sobreamortiguadas a escalón**, no sacadas fisiológicas completas: una sacada real añade un **pulso** breve de alta frecuencia para vencer rápido la viscosidad orbitaria antes de que el escalón tónico sostenga la nueva posición (Robinson, 1975; Leigh y Zee, 2015).
 
 ## Por qué la dirección de mirada aísla distintos músculos
 
-Cerca de la posición primaria, las acciones anatómicas principales y la inervación de cada músculo siguen la regla clásica **LR6 SO4 R3**:
+Cerca de la posición primaria, las acciones anatómicas de cada músculo (en orden primario, secundario y terciario) y su inervación siguen la regla clásica **LR6 SO4 R3**:
 
-| Músculo | Acciones principales cerca del frente | Nervio motor |
+| Músculo | Acciones en posición primaria (primaria, secundaria, terciaria) | Nervio motor |
 | --- | --- | --- |
 | Recto medial (MR) | Aducción (hacia dentro) | III |
 | Recto lateral (LR) | Abducción (hacia fuera) | VI |
@@ -117,6 +119,8 @@ Cerca de la posición primaria, las acciones anatómicas principales y la inerva
 | Recto inferior (IR) | Depresión, exciclotorsión, aducción | III |
 | Oblicuo superior (SO) | Inciclotorsión, depresión, abducción | IV |
 | Oblicuo inferior (IO) | Exciclotorsión, elevación, abducción | III |
+
+<OrbitalAxesDiagram lang="es" />
 
 Como el eje orbitario apunta unos 23° hacia nasal y el oblicuo superior llega a unos 51°, la proporción entre inclinación vertical y torsión cambia mucho con la mirada horizontal. Al mirar **hacia fuera (abducción)** el ojo se alinea con los rectos verticales, por lo que SR e IR actúan casi como elevador y depresor puros; al mirar **hacia dentro (aducción)** se alinea con los oblicuos, de modo que SO e IO dominan el movimiento vertical (Shumway et al., 2023). Esa geometría explica por qué la exploración clínica evalúa las nueve posiciones diagnósticas de la mirada.
 
@@ -141,7 +145,7 @@ Sin gafas Neon conectadas, el visor reproduce un flujo calibrado simulado que al
 
 Incluso con poleas fijas y una órbita simplificada, resolver el equilibrio de pares de los seis músculos en 3D reproduce la diferencia mecánica esencial entre **debilidad activa** y **restricción pasiva** en las nueve direcciones de mirada. Las pruebas automáticas verifican la coherencia por trabajo virtual, la invariancia de signo del cuaternión, la estabilidad local y la convergencia del equilibrio. Toda la geometría y el solucionador están escritos desde cero usando los parámetros de UPAT v4 y las curvas de OpenSim como referencia; los factores de perturbación (25 % y 4×) son escalas didácticas y no grados clínicos ajustados a pacientes.
 
-Convertir este motor esquemático en un predictor clínico exigiría capas que dejamos fuera de alcance: poleas móviles y deformables, fusión binocular, convergencia cercana, adaptación neural (incluida la desviación secundaria cuando fija el ojo parético) y control sacádico pulso–escalón validado frente a registros reales. Aun así, nuestro ojo WebGL ya puede admitir luz, enfocar, muestrear una imagen y girar por la habitación impulsado por seis músculos envueltos sobre el globo.
+Convertir este motor esquemático en un predictor clínico exigiría capas que dejamos fuera de alcance: poleas móviles y deformables, fusión binocular, convergencia cercana, la desviación secundaria cuando fija el ojo parético (por la ley de Hering), adaptación neural y control sacádico pulso–escalón validado frente a registros reales. Aun así, nuestro ojo WebGL ya puede admitir luz, enfocar, muestrear una imagen y girar por la habitación impulsado por seis músculos envueltos sobre el globo.
 
 ## Referencias
 
