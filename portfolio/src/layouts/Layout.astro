@@ -41,7 +41,8 @@ const ogImage = new URL(image || "/hero.png", canonicalURL);
     <meta name="description" content={pageDescription} />
     {includeUnpublished && <meta name="robots" content="noindex, nofollow" />}
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link id="site-favicon" rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="canonical" href={canonicalURL} />
     <link rel="alternate" type="application/rss+xml" title="Miguel García — Blog (EN)" href="/rss.xml" />
     <link rel="alternate" type="application/rss+xml" title="Miguel García — Blog (ES)" href="/es/rss.xml" />
@@ -84,17 +85,45 @@ const ogImage = new URL(image || "/hero.png", canonicalURL);
             : "light";
         })();
 
+        const syncFavicon = (isDark) => {
+          const icon = document.getElementById("site-favicon");
+          if (icon) {
+            const target = isDark ? "/favicon-dark.svg" : "/favicon-light.svg";
+            if (icon.getAttribute("href") !== target) {
+              icon.setAttribute("href", target);
+            }
+          }
+        };
+
         const meta = document.getElementById("theme-color-meta");
         if (theme === "light") {
           document.documentElement.classList.remove("dark");
           if (meta) meta.setAttribute("content", "#f3eee3");
+          syncFavicon(false);
         } else {
           document.documentElement.classList.add("dark");
           if (meta) meta.setAttribute("content", "#121315");
+          syncFavicon(true);
         }
       };
 
       setTheme();
+      if (!window.__faviconThemeObserver) {
+        window.__faviconThemeObserver = new MutationObserver(() => {
+          const isDark = document.documentElement.classList.contains("dark");
+          const icon = document.getElementById("site-favicon");
+          if (icon) {
+            const target = isDark ? "/favicon-dark.svg" : "/favicon-light.svg";
+            if (icon.getAttribute("href") !== target) {
+              icon.setAttribute("href", target);
+            }
+          }
+        });
+        window.__faviconThemeObserver.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ["class"],
+        });
+      }
       document.addEventListener("astro:after-swap", () => {
         setTheme();
         document.body.removeAttribute("data-scroll-locked");
