@@ -27,6 +27,7 @@ const structuredArticle = frontmatter.published ? {
 } : null;
 const ogImage = id ? `/og/${id.replace('-es', '')}.png` : frontmatter.image;
 const isSpanish = Astro.url.pathname.startsWith("/es/");
+const isWebglSeries = Astro.url.pathname.includes("/webgl-eye-");
 const hasMobileModelControls = ["webgl-eye-02-pupil", "webgl-eye-03-lens"]
   .some(slug => Astro.url.pathname.includes(slug));
 const mobileHint = hasMobileModelControls
@@ -42,13 +43,15 @@ const mobileHint = hasMobileModelControls
   <HeadingLinks />
   <InlineCitations />
   <BlogFeatures client:load />
-  {Astro.url.pathname.includes("/webgl-eye-") && <ModelThemeNotice client:load lang={isSpanish ? "es" : "en"} />}
+  {isWebglSeries && <ModelThemeNotice client:load lang={isSpanish ? "es" : "en"} />}
 
-  <div class="md:hidden relative h-0 z-40">
-    <div class="absolute top-[60px] inset-x-0 bg-amber-500/10 backdrop-blur-md border-y border-amber-500/20 text-amber-600 dark:text-amber-400 px-4 py-2.5 text-xs font-medium text-center">
-      {mobileHint}
+  {isWebglSeries && (
+    <div class="md:hidden relative h-0 z-40">
+      <div class="absolute top-[60px] inset-x-0 bg-amber-500/10 backdrop-blur-md border-y border-amber-500/20 text-amber-600 dark:text-amber-400 px-4 py-2.5 text-xs font-medium text-center">
+        {mobileHint}
+      </div>
     </div>
-  </div>
+  )}
 
   {
     frontmatter.image && (

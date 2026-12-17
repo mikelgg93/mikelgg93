@@ -271,3 +271,25 @@
   border-color: var(--muted-foreground);
   color: var(--foreground);
 }
+
+/* Keep display KaTeX equations and prose tables responsive on mobile */
+.katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.katex-display::-webkit-scrollbar {
+  display: none;
+}
+@media (max-width: 640px) {
+  .katex-display {
+    font-size: 0.78em;
+  }
+  .prose table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
