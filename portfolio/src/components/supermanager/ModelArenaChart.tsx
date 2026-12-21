@@ -18,96 +18,95 @@ interface ModelRow {
 const J1_J12_MODELS: ModelRow[] = [
 	{
 		name: "EsoEsAntideportiva (Human)",
-		points: 2023.2,
-		wealth: 9.1,
+		points: 2157.0,
+		wealth: 8.97,
 		tag: "human",
-		noteEn: "My actual team through J12 (#11,145 / 97,926 · €9.10M Bróker).",
-		noteEs: "Mi equipo real hasta la J12 (#11.145 / 97.926 · 9,10 M€ Bróker).",
+		noteEn: "My actual team through J13 (#11,810 / 98,293 · €8.97M Bróker).",
+		noteEs: "Mi equipo real hasta la J13 (#11.810 / 98.293 · 8,97 M€ Bróker).",
 	},
 	{
-		name: "Direct CatBoost + Bróker",
-		points: 2005.2,
-		wealth: 10.22,
+		name: "Staged CatBoost + Bróker",
+		points: 2132.0,
+		wealth: 9.07,
 		tag: "winner",
 		noteEn:
-			"Best AI model over J1–J12 (1,241.0 in J1–J7 · 60.7% of legal oracle · €10.22M · ~Top 13.6%).",
+			"Best AI model over J1–J13 (1,231.2 in J1–J7 · 59.6% of legal oracle · €9.07M · ~Top 14.5%).",
 		noteEs:
-			"Mejor IA en J1–J12 (1.241,0 en J1–J7 · 60,7 % del oráculo · 10,22 M€ · ~Top 13,6 %).",
+			"Mejor IA en J1–J13 (1.231,2 en J1–J7 · 59,6 % del oráculo · 9,07 M€ · ~Top 14,5 %).",
 	},
 	{
-		name: "Opp + Personal (+ Bróker)",
-		points: 1982.0,
-		wealth: 9.39,
+		name: "Ridge (points only)",
+		points: 2099.0,
+		wealth: 8.8,
+		tag: "challenger",
+		noteEn: "Single-stage linear L2 model on points only (€8.80M, ~Top 18.0%).",
+		noteEs:
+			"Modelo lineal Ridge en 1 paso solo a puntos (8,80 M€, ~Top 18,0 %).",
+	},
+	{
+		name: "Staged CatBoost (points only)",
+		points: 2075.2,
+		wealth: 8.16,
 		tag: "challenger",
 		noteEn:
-			"Matched 87-feature statistical control with the exact same Bróker objective (€9.39M, ~Top 16.2%).",
+			"Pure-points objective (ew=0): −56.8 pts behind the Bróker-aware version (€8.16M).",
 		noteEs:
-			"Control estadístico de 87 variables con el mismo Bróker (9,39 M€, ~Top 16,2 %).",
-	},
-	{
-		name: "Recent-5 form",
-		points: 1959.8,
-		wealth: 9.64,
-		tag: "baseline",
-		noteEn:
-			"Lagged CatBoost by −200.6 pts in J1–J7, then its €9.64M Bróker rallied to 1,959.8 (~Top 18.6%).",
-		noteEs:
-			"Iba −200,6 pts detrás en J1–J7; su Bróker de 9,64 M€ remontó hasta 1.959,8 (~Top 18,6 %).",
-	},
-	{
-		name: "Ridge (+ Bróker)",
-		points: 1877.0,
-		wealth: 10.14,
-		tag: "challenger",
-		noteEn:
-			"Single-stage linear L2 model with same Bróker objective (€10.14M, ~Top 27.9%).",
-		noteEs:
-			"Modelo lineal Ridge en 1 paso con el mismo Bróker (10,14 M€, ~Top 27,9 %).",
+			"Objetivo solo puntos (ew=0): −56,8 pts detrás de la versión con Bróker (8,16 M€).",
 	},
 	{
 		name: "Anchored CatBoost (+ Bróker)",
-		points: 1854.4,
-		wealth: 9.36,
+		points: 2068.8,
+		wealth: 9.45,
 		tag: "challenger",
 		noteEn:
-			"Residual corrections around personal rate × minutes with same Bróker (€9.36M, ~Top 30.4%).",
+			"Residual corrections around personal rate × minutes with same Bróker (€9.45M, ~Top 21.4%).",
 		noteEs:
-			"Correcciones sobre tasa personal × minutos con el mismo Bróker (9,36 M€, ~Top 30,4 %).",
+			"Correcciones sobre tasa personal × minutos con el mismo Bróker (9,45 M€, ~Top 21,4 %).",
 	},
 	{
-		name: "Direct CatBoost (points only)",
-		points: 1831.8,
-		wealth: 8.38,
+		name: "LightGBM (points only)",
+		points: 2043.2,
+		wealth: 8.09,
 		tag: "challenger",
 		noteEn:
-			"Pure-points objective (ew=0): 55.4% of the legal oracle (€8.38M Bróker).",
+			"Single-stage LightGBM (ew=0): −88.8 pts behind Staged CatBoost + Bróker (~Top 24.3%).",
 		noteEs:
-			"Objetivo solo puntos (ew=0): 55,4 % del oráculo legal (8,38 M€ Bróker).",
+			"LightGBM en 1 paso (ew=0): −88,8 pts detrás de Staged CatBoost + Bróker (~Top 24,3 %).",
 	},
 	{
-		name: "LightGBM (+ Bróker)",
-		points: 1800.2,
-		wealth: 9.05,
+		name: "Broquerón (Live AI team)",
+		points: 2014.6,
+		wealth: 8.44,
 		tag: "challenger",
 		noteEn:
-			"Single-stage LightGBM with same Bróker objective: −205.0 pts behind 4-stage CatBoost.",
+			"Live automated account (#27,110 / 98,293 · Top 27.6%): 186.2 pts in J13 (#1,463 of the round).",
 		noteEs:
-			"LightGBM en 1 paso con el mismo Bróker: −205,0 pts detrás de CatBoost por etapas.",
+			"Cuenta automatizada en vivo (#27.110 / 98.293 · Top 27,6 %): 186,2 pts en J13 (#1.463 de la jornada).",
 	},
 	{
-		name: "XGBoost (+ Bróker)",
-		points: 1798.2,
+		name: "Recent-5 form",
+		points: 1988.2,
 		wealth: 9.25,
+		tag: "baseline",
+		noteEn:
+			"Chasing 5-game hot streaks: lagged early, rallied on €9.25M Bróker (~Top 30.6%).",
+		noteEs:
+			"Perseguir rachas de 5 partidos: arrancó flojo y remontó con 9,25 M€ (~Top 30,6 %).",
+	},
+	{
+		name: "XGBoost (points only)",
+		points: 1974.4,
+		wealth: 8.29,
 		tag: "challenger",
 		noteEn:
-			"Single-stage XGBoost with same Bróker objective: −207.0 pts behind 4-stage CatBoost.",
+			"Single-stage XGBoost (ew=0): −157.6 pts behind Staged CatBoost + Bróker (~Top 32.0%).",
 		noteEs:
-			"XGBoost en 1 paso con el mismo Bróker: −207,0 pts detrás de CatBoost por etapas.",
+			"XGBoost en 1 paso (ew=0): −157,6 pts detrás de Staged CatBoost + Bróker (~Top 32,0 %).",
 	},
 	{
 		name: "Price-only control",
-		points: 1071.6,
-		wealth: 4.69,
+		points: 1243.2,
+		wealth: 4.9,
 		tag: "baseline",
 		noteEn: "Simple market-price proxy excluding confirmed outs.",
 		noteEs:
@@ -251,12 +250,12 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 					<div className="font-sans text-sm font-medium text-foreground">
 						{view === "replay"
 							? es
-								? "Comparativa de modelos · Simulación real J1–J12 (puntos acumulados)"
-								: "Model bake-off · Real J1–J12 replay (cumulative points)"
+								? "Comparativa de modelos · Simulación real J1–J13 (puntos acumulados)"
+								: "Model bake-off · Real J1–J13 replay (cumulative points)"
 							: view === "pareto"
 								? es
-									? "La paradoja del Bróker · Puntos vs. riqueza final en J12"
-									: "The Bróker paradox · Points vs. final J12 squad wealth"
+									? "La paradoja del Bróker · Puntos vs. riqueza final en J13"
+									: "The Bróker paradox · Points vs. final J13 squad wealth"
 								: es
 									? "Prueba congelada en vivo · Jornada 8 (context-v3)"
 									: "Frozen live trial · Round 8 (context-v3)"}
@@ -264,12 +263,12 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 					<div className="font-mono text-[11px] text-muted-foreground mt-0.5">
 						{view === "replay"
 							? es
-								? "Actas ACB + Euroliga/EuroCup + partes médicos oficiales J1–J12 (corte jul 2026)"
-								: "Official ACB + EuroLeague/EuroCup boxes + J1–J12 medical bulletins (pre-Jul 2026)"
+								? "Actas ACB + Euroliga/EuroCup + partes médicos oficiales J1–J13 (corte jul 2026)"
+								: "Official ACB + EuroLeague/EuroCup boxes + J1–J13 medical bulletins (pre-Jul 2026)"
 							: view === "pareto"
 								? es
-									? "Bróker + precisión: CatBoost + Bróker lidera a todas las IA en puntos (2.005,2) y capital (10,22 M€)"
-									: "Bróker + accuracy: CatBoost + Bróker leads all AI models in both points (2,005.2) and wealth (€10.22M)"
+									? "Bróker + precisión: Staged CatBoost + Bróker lidera a todas las IA en puntos (2.132,0) con 9,07 M€"
+									: "Bróker + accuracy: Staged CatBoost + Bróker leads all AI models in points (2,132.0) with €9.07M"
 								: es
 									? "Escala desde 0 · paquete sellado con hash el 12 nov 2026 antes del cierre de J8"
 									: "Zero-based scale · hash-sealed packet on Nov 12, 2026 before J8 lock"}
@@ -283,7 +282,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 				>
 					{(
 						[
-							["replay", es ? "J1–J12" : "J1–J12 Replay"],
+							["replay", es ? "J1–J13" : "J1–J13 Replay"],
 							["pareto", es ? "Puntos vs. Bróker" : "Score vs. Wealth"],
 							["prospective", es ? "J8 en vivo" : "J8 Live Trial"],
 						] as const
@@ -328,7 +327,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 								<BasketballMark size={13} className="text-foreground" />
 								{es ? "Mi equipo" : "My team"}
 							</span>
-							<span>{es ? "Líder #1: 2.357,6" : "#1 Leader: 2,357.6"}</span>
+							<span>{es ? "Líder #1: 2.559,8" : "#1 Leader: 2,559.8"}</span>
 						</div>
 						<label className="inline-flex items-center gap-2 cursor-pointer select-none">
 							<input
@@ -339,8 +338,8 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 							/>
 							<span>
 								{es
-									? "Mostrar oráculo J1–J12 (3.305,2)"
-									: "Show J1–J12 oracle (3,305.2)"}
+									? "Mostrar oráculo J1–J13 (3.577,8)"
+									: "Show J1–J13 oracle (3,577.8)"}
 							</span>
 						</label>
 					</div>
@@ -441,8 +440,8 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 
 					<figcaption className="mt-5 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
 						{es
-							? "Replay continuo J1–J12 (corte jul 2026) con los 12 partes médicos oficiales de acb.com y actas europeas. Líneas verticales: Mediana 50 % (1.680,5), Top 25 % (1.902,6) y Líder #1 (2.357,6)."
-							: "Continuous J1–J12 replay (pre-Jul 2026) with all 12 official acb.com medical bulletins and European box scores. Vertical guides: 50% Median (1,680.5), Top 25% (1,902.6), and #1 Leader (2,357.6)."}
+							? "Replay continuo J1–J13 (corte jul 2026) con los 13 partes médicos oficiales de acb.com y actas europeas. Líneas verticales: Mediana 50 % (1.805,8), Top 25 % (2.037,0) y Líder #1 (2.559,8)."
+							: "Continuous J1–J13 replay (pre-Jul 2026) with all 13 official acb.com medical bulletins and European box scores. Vertical guides: 50% Median (1,805.8), Top 25% (2,037.0), and #1 Leader (2,559.8)."}
 					</figcaption>
 				</div>
 			)}
@@ -590,8 +589,8 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 							fontFamily="var(--font-mono)"
 						>
 							{es
-								? "Riqueza final de plantilla en J12 (Bróker €M)"
-								: "Final J12 squad wealth (Bróker €M)"}
+								? "Riqueza final de plantilla en J13 (Bróker €M)"
+								: "Final J13 squad wealth (Bróker €M)"}
 						</text>
 					</svg>
 				</div>

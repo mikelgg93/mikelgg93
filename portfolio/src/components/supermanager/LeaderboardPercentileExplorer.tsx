@@ -6,8 +6,8 @@ interface LeaderboardPercentileExplorerProps {
 
 type FieldMode = "all" | "scoring";
 
-const OFFICIAL_TOTAL = 97_926;
-const OFFICIAL_SCORING = 93_683;
+const OFFICIAL_TOTAL = 98_293;
+const OFFICIAL_SCORING = 94_050;
 
 export default function LeaderboardPercentileExplorer({
 	lang = "en",
@@ -17,39 +17,39 @@ export default function LeaderboardPercentileExplorer({
 
 	const locale = es ? "es-ES" : "en-US";
 	const fieldSize = fieldMode === "all" ? OFFICIAL_TOTAL : OFFICIAL_SCORING;
-	const myRank = 11_145;
+	const myRank = 11_810;
 	const myPct = (myRank / fieldSize) * 100;
 
 	const oracleMarks = [
 		{
-			label: es ? "CatBoost + Bróker (J1–J12)" : "CatBoost + Bróker (J1–J12)",
-			pct: 60.7,
-			pts: "2,005.2",
+			label: es ? "CatBoost + Bróker (J1–J13)" : "CatBoost + Bróker (J1–J13)",
+			pct: 59.6,
+			pts: "2,132.0",
 			tone: "bg-[var(--sm-orange)]",
 		},
 		{
-			label: "EsoEsAntideportiva (J1–J12)",
-			pct: 61.2,
-			pts: "2,023.2",
+			label: "EsoEsAntideportiva (J1–J13)",
+			pct: 60.3,
+			pts: "2,157.0",
 			tone: "bg-foreground",
 		},
 		{
-			label: "SHORTS INFINITS (#1, J1–J12)",
-			pct: 71.3,
-			pts: "2,357.6",
+			label: "Baskonia_Ron (#1, J1–J13)",
+			pct: 71.5,
+			pts: "2,559.8",
 			tone: "bg-muted-foreground",
 		},
 	];
 
 	const cutoffs = [
-		{ label: "#1", pts: 2357.6 },
-		{ label: "Top 1%", pts: 2190.4 },
-		{ label: "Top 5%", pts: 2099.4 },
-		{ label: "Top 10%", pts: fieldMode === "all" ? 2037.6 : 2042.0 },
-		{ label: "Top 25%", pts: fieldMode === "all" ? 1902.6 : 1911.8 },
+		{ label: "#1", pts: 2559.8 },
+		{ label: "Top 1%", pts: 2345.2 },
+		{ label: "Top 5%", pts: 2244.6 },
+		{ label: "Top 10%", pts: fieldMode === "all" ? 2178.2 : 2182.8 },
+		{ label: "Top 25%", pts: fieldMode === "all" ? 2037.0 : 2046.5 },
 		{
 			label: es ? "Mediana 50%" : "Median 50%",
-			pts: fieldMode === "all" ? 1680.5 : 1702.2,
+			pts: fieldMode === "all" ? 1805.8 : 1827.0,
 		},
 	];
 
@@ -60,8 +60,8 @@ export default function LeaderboardPercentileExplorer({
 				<div>
 					<div className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground mb-1">
 						{es
-							? "Clasificación oficial verificada en API · Tras J12 (Dic 2026)"
-							: "API-Verified Classic Standing · Through Round 12 (Dec 2026)"}
+							? "Clasificación oficial verificada en API · Tras J13 (Dic 2026)"
+							: "API-Verified Classic Standing · Through Round 13 (Dec 2026)"}
 					</div>
 					<div className="flex items-baseline gap-4 flex-wrap">
 						<span className="font-sans text-5xl sm:text-6xl font-semibold tracking-tight tabular-nums text-foreground leading-none">
@@ -82,7 +82,7 @@ export default function LeaderboardPercentileExplorer({
 								: es
 									? "equipos con >0 pts"
 									: "scoring teams"}{" "}
-							· {es ? "85,8 % del líder #1" : "85.8% of #1 leader"}
+							· {es ? "84,3 % del líder #1" : "84.3% of #1 leader"}
 						</span>
 					</div>
 				</div>
@@ -94,8 +94,8 @@ export default function LeaderboardPercentileExplorer({
 				>
 					{(
 						[
-							["all", es ? "Todos (97.926)" : "All (97,926)"],
-							["scoring", es ? "Con puntos (93.683)" : "Scoring (93,683)"],
+							["all", es ? "Todos (98.293)" : "All (98,293)"],
+							["scoring", es ? "Con puntos (94.050)" : "Scoring (94,050)"],
 						] as const
 					).map(([id, label]) => {
 						const active = fieldMode === id;
@@ -139,8 +139,8 @@ export default function LeaderboardPercentileExplorer({
 				<div className="flex flex-wrap items-baseline justify-between gap-2">
 					<span className="font-sans text-xs font-medium text-foreground">
 						{es
-							? "Captura del techo perfecto (oráculo legal J1–J12 = 3.305,2 pts)"
-							: "Share of perfect hindsight oracle (legal J1–J12 ceiling = 3,305.2 pts)"}
+							? "Captura del techo perfecto (oráculo legal J1–J13 = 3.577,8 pts)"
+							: "Share of perfect hindsight oracle (legal J1–J13 ceiling = 3,577.8 pts)"}
 					</span>
 					<span className="font-mono text-[11px] text-muted-foreground">
 						0% → 100%
@@ -151,7 +151,7 @@ export default function LeaderboardPercentileExplorer({
 					<div className="w-full h-1.5 rounded-full bg-muted/60" />
 					<div
 						className="absolute left-0 h-1.5 rounded-full bg-[var(--sm-orange)]/75"
-						style={{ width: "60.7%" }}
+						style={{ width: "59.6%" }}
 					/>
 					{oracleMarks.map((m) => (
 						<div
@@ -193,23 +193,23 @@ export default function LeaderboardPercentileExplorer({
 							</th>
 							<th className="py-2 px-3 text-right font-medium">J1–J7</th>
 							<th className="py-2 px-3 text-right font-medium">
-								{es ? "J1–J12 (oficial)" : "J1–J12 (official)"}
+								{es ? "J1–J13 (oficial)" : "J1–J13 (official)"}
 							</th>
 							<th className="py-2 pl-3 text-right font-medium">
-								{es ? "Puesto J12" : "J12 Rank"}
+								{es ? "Puesto J13" : "J13 Rank"}
 							</th>
 						</tr>
 					</thead>
 					<tbody className="divide-y divide-border/40 font-mono tabular-nums">
 						<tr>
 							<td className="py-2.5 pr-4 font-sans font-medium text-foreground">
-								SHORTS INFINITS (#1)
+								Baskonia_Ron (#1)
 							</td>
 							<td className="py-2.5 px-3 text-right text-muted-foreground">
 								{(1446.6).toLocaleString(locale, { minimumFractionDigits: 1 })}
 							</td>
 							<td className="py-2.5 px-3 text-right text-foreground font-semibold">
-								{(2357.6).toLocaleString(locale, { minimumFractionDigits: 1 })}
+								{(2559.8).toLocaleString(locale, { minimumFractionDigits: 1 })}
 							</td>
 							<td className="py-2.5 pl-3 text-right text-foreground">#1</td>
 						</tr>
@@ -221,7 +221,7 @@ export default function LeaderboardPercentileExplorer({
 								{(1235.8).toLocaleString(locale, { minimumFractionDigits: 1 })}
 							</td>
 							<td className="py-2.5 px-3 text-right text-foreground font-semibold">
-								{(2023.2).toLocaleString(locale, { minimumFractionDigits: 1 })}
+								{(2157.0).toLocaleString(locale, { minimumFractionDigits: 1 })}
 							</td>
 							<td className="py-2.5 pl-3 text-right text-[var(--sm-orange)] font-semibold">
 								#{myRank.toLocaleString(locale)} (Top {myPct.toFixed(1)}%)
@@ -232,19 +232,33 @@ export default function LeaderboardPercentileExplorer({
 								{es ? "CatBoost + Bróker (IA)" : "CatBoost + Bróker (AI)"}
 							</td>
 							<td className="py-2.5 px-3 text-right text-[var(--sm-orange)] font-semibold">
-								{(1241.0).toLocaleString(locale, { minimumFractionDigits: 1 })}
+								{(1231.2).toLocaleString(locale, { minimumFractionDigits: 1 })}
 							</td>
 							<td className="py-2.5 px-3 text-right text-[var(--sm-orange)] font-semibold">
-								{(2005.2).toLocaleString(locale, { minimumFractionDigits: 1 })}
+								{(2132.0).toLocaleString(locale, { minimumFractionDigits: 1 })}
 							</td>
 							<td className="py-2.5 pl-3 text-right text-muted-foreground">
 								{fieldMode === "all"
 									? es
-										? "~Top 13,6 %"
-										: "~Top 13.6%"
+										? "~Top 14,5 %"
+										: "~Top 14.5%"
 									: es
-										? "~Top 14,2 %"
-										: "~Top 14.2%"}
+										? "~Top 15,2 %"
+										: "~Top 15.2%"}
+							</td>
+						</tr>
+						<tr>
+							<td className="py-2.5 pr-4 font-sans font-medium text-foreground">
+								Broquerón ({es ? "IA en vivo" : "live AI"})
+							</td>
+							<td className="py-2.5 px-3 text-right text-muted-foreground">
+								—
+							</td>
+							<td className="py-2.5 px-3 text-right text-foreground font-semibold">
+								{(2014.6).toLocaleString(locale, { minimumFractionDigits: 1 })}
+							</td>
+							<td className="py-2.5 pl-3 text-right text-muted-foreground">
+								#27,110 (Top 27.6%)
 							</td>
 						</tr>
 					</tbody>
