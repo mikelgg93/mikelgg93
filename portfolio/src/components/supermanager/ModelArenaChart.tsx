@@ -74,16 +74,6 @@ const J1_J12_MODELS: ModelRow[] = [
 			"LightGBM en 1 paso (ew=0): −88,8 pts detrás de Staged CatBoost + Bróker (~Top 24,3 %).",
 	},
 	{
-		name: "Broquerón (Live AI team)",
-		points: 2014.6,
-		wealth: 8.44,
-		tag: "challenger",
-		noteEn:
-			"Live automated account (#27,110 / 98,293 · Top 27.6%): 186.2 pts in J13 (#1,463 of the round).",
-		noteEs:
-			"Cuenta automatizada en vivo (#27.110 / 98.293 · Top 27,6 %): 186,2 pts en J13 (#1.463 de la jornada).",
-	},
-	{
 		name: "Recent-5 form",
 		points: 1988.2,
 		wealth: 9.25,

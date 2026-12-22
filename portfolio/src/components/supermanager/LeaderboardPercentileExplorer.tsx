@@ -247,20 +247,6 @@ export default function LeaderboardPercentileExplorer({
 										: "~Top 15.2%"}
 							</td>
 						</tr>
-						<tr>
-							<td className="py-2.5 pr-4 font-sans font-medium text-foreground">
-								Broquerón ({es ? "IA en vivo" : "live AI"})
-							</td>
-							<td className="py-2.5 px-3 text-right text-muted-foreground">
-								—
-							</td>
-							<td className="py-2.5 px-3 text-right text-foreground font-semibold">
-								{(2014.6).toLocaleString(locale, { minimumFractionDigits: 1 })}
-							</td>
-							<td className="py-2.5 pl-3 text-right text-muted-foreground">
-								#27,110 (Top 27.6%)
-							</td>
-						</tr>
 					</tbody>
 				</table>
 			</div>
