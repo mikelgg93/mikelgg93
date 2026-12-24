@@ -40,9 +40,19 @@ const J1_J12_MODELS: ModelRow[] = [
 		wealth: 8.56,
 		tag: "winner",
 		noteEn:
-			"Best forecaster (MAE 4.990 · Newcomer MAE 4.832 · 10 foreign leagues + 72h fatigue + tapered Bróker to €8.5M · 59.3% of oracle · ~Top 16.2%).",
+			"Best forecaster (MAE 4.990 · Newcomer MAE 4.832 · 10 foreign leagues + 72h fatigue + market-adaptive Bróker · 59.3% of oracle · ~Top 16.2%).",
 		noteEs:
-			"Mejor predictor (MAE 4,990 · Debutantes 4,832 · 10 ligas extranjeras + fatiga 72h + Bróker decreciente hasta 8,5 M€ · 59,3 % del oráculo · ~Top 16,2 %).",
+			"Mejor predictor (MAE 4,990 · Debutantes 4,832 · 10 ligas extranjeras + fatiga 72h + Bróker adaptativo · 59,3 % del oráculo · ~Top 16,2 %).",
+	},
+	{
+		name: "Staged CatBoost v2 (points only)",
+		points: 2125.6,
+		wealth: 8.34,
+		tag: "challenger",
+		noteEn:
+			"Same v2 forecaster on pure points (ew=0): 1,247.2 in J1–J7, €8.34M final Bróker (~Top 15.6%).",
+		noteEs:
+			"Mismo predictor v2 solo a puntos (ew=0): 1.247,2 en J1–J7, 8,34 M€ Bróker (~Top 15,6 %).",
 	},
 	{
 		name: "Ridge (points only)",
@@ -54,44 +64,14 @@ const J1_J12_MODELS: ModelRow[] = [
 			"Modelo lineal Ridge en 1 paso solo a puntos (8,80 M€, ~Top 18,0 %).",
 	},
 	{
-		name: "Staged CatBoost (points only)",
-		points: 2075.2,
-		wealth: 8.16,
-		tag: "challenger",
-		noteEn:
-			"Pure-points objective (ew=0): −56.8 pts behind the Bróker-aware version (€8.16M).",
-		noteEs:
-			"Objetivo solo puntos (ew=0): −56,8 pts detrás de la versión con Bróker (8,16 M€).",
-	},
-	{
-		name: "Anchored CatBoost (+ Bróker)",
-		points: 2068.8,
-		wealth: 9.45,
-		tag: "challenger",
-		noteEn:
-			"Residual corrections around personal rate × minutes with same Bróker (€9.45M, ~Top 21.4%).",
-		noteEs:
-			"Correcciones sobre tasa personal × minutos con el mismo Bróker (9,45 M€, ~Top 21,4 %).",
-	},
-	{
 		name: "LightGBM (points only)",
 		points: 2043.2,
 		wealth: 8.09,
 		tag: "challenger",
 		noteEn:
-			"Single-stage LightGBM (ew=0): −88.8 pts behind Staged CatBoost + Bróker (~Top 24.3%).",
+			"Single-stage LightGBM (ew=0): −76.8 pts behind Staged CatBoost v2 (~Top 24.3%).",
 		noteEs:
-			"LightGBM en 1 paso (ew=0): −88,8 pts detrás de Staged CatBoost + Bróker (~Top 24,3 %).",
-	},
-	{
-		name: "Recent-5 form",
-		points: 1988.2,
-		wealth: 9.25,
-		tag: "baseline",
-		noteEn:
-			"Chasing 5-game hot streaks: lagged early, rallied on €9.25M Bróker (~Top 30.6%).",
-		noteEs:
-			"Perseguir rachas de 5 partidos: arrancó flojo y remontó con 9,25 M€ (~Top 30,6 %).",
+			"LightGBM en 1 paso (ew=0): −76,8 pts detrás de Staged CatBoost v2 (~Top 24,3 %).",
 	},
 	{
 		name: "XGBoost (points only)",
@@ -99,18 +79,28 @@ const J1_J12_MODELS: ModelRow[] = [
 		wealth: 8.29,
 		tag: "challenger",
 		noteEn:
-			"Single-stage XGBoost (ew=0): −157.6 pts behind Staged CatBoost + Bróker (~Top 32.0%).",
+			"Single-stage XGBoost (ew=0): −145.6 pts behind Staged CatBoost v2 (~Top 32.0%).",
 		noteEs:
-			"XGBoost en 1 paso (ew=0): −157,6 pts detrás de Staged CatBoost + Bróker (~Top 32,0 %).",
+			"XGBoost en 1 paso (ew=0): −145,6 pts detrás de Staged CatBoost v2 (~Top 32,0 %).",
+	},
+	{
+		name: "Recent-5 form",
+		points: 1940.6,
+		wealth: 9.49,
+		tag: "baseline",
+		noteEn:
+			"Chasing 5-game hot streaks: lagged early (948.8), rallied on €9.49M Bróker (~Top 34%).",
+		noteEs:
+			"Perseguir rachas de 5 partidos: arrancó flojo (948,8) y remontó con 9,49 M€ (~Top 34 %).",
 	},
 	{
 		name: "Price-only control",
-		points: 1243.2,
-		wealth: 4.9,
+		points: 1281.4,
+		wealth: 5.42,
 		tag: "baseline",
-		noteEn: "Simple market-price proxy excluding confirmed outs.",
+		noteEn: "Simple market-price proxy excluding confirmed outs (€5.42M).",
 		noteEs:
-			"Control simple por precio de mercado excluyendo bajas confirmadas.",
+			"Control simple por precio de mercado excluyendo bajas confirmadas (5,42 M€).",
 	},
 ];
 
@@ -195,8 +185,8 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 			maximumFractionDigits: decimals,
 		});
 
-	const minDomain = 800;
-	const maxDomain = showOracle ? 3400 : 2450;
+	const minDomain = 1000;
+	const maxDomain = showOracle ? 3700 : 2650;
 	const pct = (v: number) =>
 		Math.max(
 			0,
@@ -267,8 +257,8 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 								: "Official ACB + EuroLeague/EuroCup boxes + J1–J13 medical bulletins (pre-Jul 2026)"
 							: view === "pareto"
 								? es
-									? "Precisión récord (MAE 4,990) + Bróker decreciente: CatBoost v2 suma 2.120,0 pts (8,56 M€) sin acaparar caja"
-									: "Record accuracy (MAE 4.990) + tapered Bróker: CatBoost v2 scores 2,120.0 pts (€8.56M) without hoarding cash"
+									? "Precisión récord (MAE 4,990) + Bróker adaptativo al mercado: CatBoost v2 suma 2.120,0 pts (8,56 M€) sin acaparar caja"
+									: "Record accuracy (MAE 4.990) + market-adaptive Bróker: CatBoost v2 scores 2,120.0 pts (€8.56M) without hoarding cash"
 								: es
 									? "Escala desde 0 · paquete sellado con hash el 12 nov 2026 antes del cierre de J8"
 									: "Zero-based scale · hash-sealed packet on Nov 12, 2026 before J8 lock"}
@@ -347,29 +337,22 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 					<div className="space-y-2.5">
 						{J1_J12_MODELS.map((row, idx) => {
 							const left = pct(row.points);
-							const leaderLeft = pct(2357.6);
-							const top25Left = pct(1902.6);
-							const medianLeft = pct(1680.5);
-							const oracleLeft = pct(3305.2);
+							const leaderLeft = pct(2559.8);
+							const top25Left = pct(2037.0);
+							const medianLeft = pct(1805.8);
+							const oracleLeft = pct(3577.8);
 							const highlight = row.tag === "winner" || row.tag === "human";
+							const estPct =
+								row.points >= 2178.2
+									? 10.0 - ((row.points - 2178.2) / (2244.6 - 2178.2)) * 5.0
+									: row.points >= 2037.0
+										? 10.0 + ((2178.2 - row.points) / (2178.2 - 2037.0)) * 15.0
+										: row.points >= 1805.8
+											? 25.0 +
+												((2037.0 - row.points) / (2037.0 - 1805.8)) * 25.0
+											: 55.0;
 							const pctTag =
-								row.points >= 2020
-									? "Top 11%"
-									: row.points >= 2000
-										? "~Top 14%"
-										: row.points >= 1980
-											? "~Top 16%"
-											: row.points >= 1955
-												? "~Top 19%"
-												: row.points >= 1875
-													? "~Top 28%"
-													: row.points >= 1850
-														? "~Top 30%"
-														: row.points >= 1820
-															? "~Top 33%"
-															: row.points >= 1790
-																? "~Top 37%"
-																: ">50%";
+								estPct > 50 ? ">50%" : `~Top ${estPct.toFixed(1)}%`;
 							return (
 								<div
 									key={row.name}
@@ -460,8 +443,8 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 						role="img"
 						aria-label={
 							es
-								? "Dispersión de puntos acumulados frente a riqueza en Bróker al final de J12"
-								: "Scatter plot of J1–J12 points versus final Bróker wealth"
+								? "Dispersión de puntos acumulados frente a riqueza en Bróker al final de J13"
+								: "Scatter plot of J1–J13 points versus final Bróker wealth"
 						}
 					>
 						{/* Axes */}
@@ -482,7 +465,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 							strokeWidth="1"
 						/>
 
-						{/* Grid ticks: X wealth 7.7M..10.5M, Y points 1780..2080 */}
+						{/* Grid ticks: X wealth 7.7M..10.5M, Y points 1900..2220 */}
 						{[8.0, 8.8, 9.6, 10.4].map((w) => {
 							const x = 68 + ((w - 7.7) / (10.5 - 7.7)) * 520;
 							return (
@@ -509,8 +492,8 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 								</g>
 							);
 						})}
-						{[1800, 1900, 2000].map((p) => {
-							const y = 220 - ((p - 1780) / (2080 - 1780)) * 188;
+						{[1950, 2050, 2150].map((p) => {
+							const y = 220 - ((p - 1900) / (2220 - 1900)) * 188;
 							return (
 								<g key={p}>
 									<line
@@ -539,7 +522,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 						{/* Points */}
 						{paretoPoints.map((m) => {
 							const x = 68 + ((m.wealth! - 7.7) / (10.5 - 7.7)) * 520;
-							const y = 220 - ((m.points - 1780) / (2080 - 1780)) * 188;
+							const y = 220 - ((m.points - 1900) / (2220 - 1900)) * 188;
 							const isWin = m.tag === "winner";
 							const isHuman = m.tag === "human";
 							const isXgb = m.name.startsWith("XGBoost");

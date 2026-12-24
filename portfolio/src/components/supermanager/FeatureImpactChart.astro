@@ -51,8 +51,8 @@ const GROUPS = [
 	<div class="flex flex-wrap items-baseline justify-between gap-2 mb-5">
 		<span class="font-sans text-sm font-medium text-foreground">
 			{es
-				? "Qué señales mueven más la predicción (87 variables causales)"
-				: "Which signals drive the forecast most (87 causal features)"}
+				? "Qué señales mueven más la predicción (85 variables pre-cierre)"
+				: "Which signals drive the forecast most (85 pre-lock features)"}
 		</span>
 		<span class="font-mono text-[11px] text-muted-foreground">
 			200 trees · depth 5 · lr 0.04 · L2 20
@@ -82,8 +82,8 @@ const GROUPS = [
 
 	<figcaption class="mt-4 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
 		{es
-			? "Impacto relativo por familia de variables en los submodelos CatBoost. Regularización fuerte (L2 = 20) y árboles poco profundos (profundidad 5) evitan memorizar partidos atípicos."
-			: "Relative impact by feature family across the staged CatBoost heads. Strong L2 regularization (20) and shallow trees (depth 5) prevent memorizing fluke single-game explosions."}
+			? "Peso relativo normalizado (0–100, ganancia por corte agregada entre los 4 submodelos CatBoost). Regularización fuerte (L2 = 20) y árboles poco profundos (profundidad 5) evitan memorizar partidos atípicos."
+			: "Normalized relative split-gain weight (0–100) aggregated across the 4 staged CatBoost heads. Strong L2 regularization (20) and shallow trees (depth 5) prevent memorizing fluke single-game explosions."}
 	</figcaption>
 </figure>
 

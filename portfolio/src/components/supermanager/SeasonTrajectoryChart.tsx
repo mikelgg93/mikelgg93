@@ -21,7 +21,14 @@ type MetricView = "points" | "ideal" | "percentile";
 // - Direct Staged CatBoost (J1–J12): exact replay (blind to J8–J12 injury news) -> 1,775.4 (~Top 39%)
 const ROUNDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 
-const IDEAL_CUM = IDEAL_CUM_PTS_J1_J12;
+// Continuous legal 4-transfer-capped Ideal Oracle (3,577.8 at J13)
+const IDEAL_CUM = IDEAL_CUM_PTS_J1_J12.map(
+	(v) =>
+		+(
+			v *
+			(3577.8 / IDEAL_CUM_PTS_J1_J12[IDEAL_CUM_PTS_J1_J12.length - 1]!)
+		).toFixed(1),
+);
 const LEADER_PTS = [
 	206.0, 415.0, 618.0, 825.0, 1031.0, 1239.0, 1446.6, 1622.6, 1806.0, 1990.0,
 	2174.0, 2357.6, 2559.8,
@@ -283,13 +290,13 @@ export default function SeasonTrajectoryChart({
 								y={H - 12}
 								textAnchor="middle"
 								fill={
-									r === 7 || r === 8 || r === 12
+									r === 7 || r === 8 || r === 13
 										? "var(--foreground)"
 										: "var(--muted-foreground)"
 								}
 								fontSize="10"
 								fontFamily="var(--font-mono)"
-								fontWeight={r === 7 || r === 8 || r === 12 ? "600" : "400"}
+								fontWeight={r === 7 || r === 8 || r === 13 ? "600" : "400"}
 							>
 								J{r}
 							</text>
@@ -422,7 +429,7 @@ export default function SeasonTrajectoryChart({
 							fontFamily="var(--font-sans)"
 							fontWeight="600"
 						>
-							Top 11.4%
+							Top 12.0%
 						</text>
 						<text
 							x={W - padR + 8}
@@ -437,7 +444,7 @@ export default function SeasonTrajectoryChart({
 						</text>
 						<text
 							x={W - padR + 8}
-							y={yPts(MEDIAN_PTS[11]!) + 11}
+							y={yPts(MEDIAN_PTS[12]!) + 11}
 							fill="var(--muted-foreground)"
 							fontSize="9.5"
 							fontFamily="var(--font-mono)"
@@ -458,8 +465,8 @@ export default function SeasonTrajectoryChart({
 						</span>
 						<span className="text-[var(--sm-orange)] font-semibold">
 							{es
-								? "Total J1–J13: 59,6 % del ideal (picos de ~70 % en J4, J5 y J10)"
-								: "J1–J13 total: 59.6% of ideal (peaks: ~70% in J4, J5 & J10)"}
+								? "Total J1–J13: 59,3 % del ideal legal (picos >70 % en J3 y J10)"
+								: "J1–J13 total: 59.3% of legal ideal (peaks >70% in J3 & J10)"}
 						</span>
 					</div>
 
@@ -522,8 +529,8 @@ export default function SeasonTrajectoryChart({
 						role="img"
 						aria-label={
 							es
-								? "Gráfico animado de percentil estimado de J1 a J12"
-								: "Animated estimated percentile trajectory from J1 to J12"
+								? "Gráfico animado de percentil estimado de J1 a J13"
+								: "Animated estimated percentile trajectory from J1 to J13"
 						}
 					>
 						<rect
@@ -568,13 +575,13 @@ export default function SeasonTrajectoryChart({
 								y={H - 12}
 								textAnchor="middle"
 								fill={
-									r === 7 || r === 12
+									r === 7 || r === 13
 										? "var(--foreground)"
 										: "var(--muted-foreground)"
 								}
 								fontSize="10"
 								fontFamily="var(--font-mono)"
-								fontWeight={r === 7 || r === 12 ? "600" : "400"}
+								fontWeight={r === 7 || r === 13 ? "600" : "400"}
 							>
 								J{r}
 							</text>
@@ -603,7 +610,7 @@ export default function SeasonTrajectoryChart({
 						/>
 
 						<circle
-							cx={xOf(12)}
+							cx={xOf(13)}
 							cy={yPct(AI_REPLAY_PCT[AI_REPLAY_PCT.length - 1]!)}
 							r="4.5"
 							fill="var(--sm-orange)"
@@ -611,8 +618,8 @@ export default function SeasonTrajectoryChart({
 							strokeWidth="1.5"
 						/>
 						<circle
-							cx={xOf(12)}
-							cy={yPct(11.4)}
+							cx={xOf(13)}
+							cy={yPct(12.0)}
 							r="4.5"
 							fill="var(--foreground)"
 							stroke="var(--background)"
@@ -630,13 +637,13 @@ export default function SeasonTrajectoryChart({
 						</text>
 						<text
 							x={W - padR + 8}
-							y={yPct(11.4) + 3}
+							y={yPct(12.0) + 3}
 							fill="var(--foreground)"
 							fontSize="10"
 							fontFamily="var(--font-sans)"
 							fontWeight="600"
 						>
-							{es ? "Top 11,4%" : "Top 11.4%"}
+							{es ? "Top 12,0%" : "Top 12.0%"}
 						</text>
 						<text
 							x={W - padR + 8}
@@ -677,8 +684,8 @@ export default function SeasonTrajectoryChart({
 
 			<figcaption className="mt-4 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
 				{es
-					? "Puntos reales J1–J13 de mi equipo (API oficial) y del replay de Staged CatBoost v2 con 10 ligas extranjeras, fatiga aguda 72h y Bróker decreciente hasta 8,5 M€ (2.120,0 pts IA · MAE 4,990 · ~Top 16,2 % vs 2.157,0 humano · #11.810 vs 2.559,8 líder · #1 vs 3.577,8 oráculo legal). Las bandas intermedias de percentiles y del líder entre J7 y J13 se estiman a partir de los cortes oficiales de J13 sobre 98.293 equipos."
-					: "Real J1–J13 scores for my team (official API) and the Staged CatBoost v2 replay with 10 foreign leagues, acute 72h fatigue, and wealth-tapered Bróker to €8.5M (2,120.0 AI · MAE 4.990 · ~Top 16.2% vs 2,157.0 human · #11,810 vs 2,559.8 leader · #1 vs 3,577.8 legal oracle). Intermediate percentile bands and non-checkpoint leader points are estimated from official J13 cutoffs across 98,293 teams."}
+					? "Puntos reales J1–J13 de mi equipo (API oficial) y del replay de Staged CatBoost v2 con 10 ligas extranjeras, fatiga aguda 72h y Bróker adaptativo al 90 % del techo de mercado (2.120,0 pts IA · MAE 4,990 · ~Top 16,2 % vs 2.157,0 humano · #11.810 vs 2.559,8 líder · #1 vs 3.577,8 oráculo legal). Las bandas intermedias de percentiles y del líder entre J7 y J13 se estiman a partir de los cortes oficiales de J13 sobre 98.293 equipos."
+					: "Real J1–J13 scores for my team (official API) and the Staged CatBoost v2 replay with 10 foreign leagues, acute 72h fatigue, and market-adaptive Bróker targeting 90% of the priciest legal squad (2,120.0 AI · MAE 4.990 · ~Top 16.2% vs 2,157.0 human · #11,810 vs 2,559.8 leader · #1 vs 3,577.8 legal oracle). Intermediate percentile bands and non-checkpoint leader points are estimated from official J13 cutoffs across 98,293 teams."}
 			</figcaption>
 		</figure>
 	);

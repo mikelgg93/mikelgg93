@@ -153,7 +153,7 @@ export default function LeaderboardPercentileExplorer({
 					<div className="w-full h-1.5 rounded-full bg-muted/60" />
 					<div
 						className="absolute left-0 h-1.5 rounded-full bg-[var(--sm-orange)]/75"
-						style={{ width: "59.6%" }}
+						style={{ width: "59.3%" }}
 					/>
 					{oracleMarks.map((m) => (
 						<div
@@ -234,7 +234,7 @@ export default function LeaderboardPercentileExplorer({
 								{es ? "CatBoost + Bróker (IA)" : "CatBoost + Bróker (AI)"}
 							</td>
 							<td className="py-2.5 px-3 text-right text-[var(--sm-orange)] font-semibold">
-								{(1231.2).toLocaleString(locale, { minimumFractionDigits: 1 })}
+								{(1218.8).toLocaleString(locale, { minimumFractionDigits: 1 })}
 							</td>
 							<td className="py-2.5 px-3 text-right text-[var(--sm-orange)] font-semibold">
 								{(2120.0).toLocaleString(locale, { minimumFractionDigits: 1 })}
