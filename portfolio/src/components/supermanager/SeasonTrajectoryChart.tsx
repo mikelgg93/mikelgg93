@@ -423,7 +423,7 @@ export default function SeasonTrajectoryChart({
 							fontFamily="var(--font-sans)"
 							fontWeight="600"
 						>
-							Top 12.0%
+							{es ? "Top 12,0%" : "Top 12.0%"}
 						</text>
 						<text
 							x={W - padR + 8}

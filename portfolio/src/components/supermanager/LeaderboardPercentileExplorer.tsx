@@ -187,6 +187,12 @@ export default function LeaderboardPercentileExplorer({
 					<div className="absolute right-0 top-1 bottom-1 w-0.5 bg-border" />
 				</div>
 
+				<div className="flex items-center justify-between font-mono text-[10px] text-muted-foreground tabular-nums -mt-1.5">
+					<span>50%</span>
+					<span>75%</span>
+					<span>100%</span>
+				</div>
+
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
 					{oracleMarks.map((m) => (
 						<div key={m.label} className="flex items-center gap-2">
