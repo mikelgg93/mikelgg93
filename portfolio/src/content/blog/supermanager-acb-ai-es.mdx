@@ -172,19 +172,26 @@ Reproducir la fórmula oficial del Bróker con un margen de un solo euro en 53.9
   items={[
     {
       value: "8,56 M€",
-      label: "Bróker final con peso decreciente",
-      detail: "Frente a 9,76 M€ acaparados con peso fijo w=3 (los 10 más caros de la ACB suman 10,88 M€)",
+      label: "Bróker final con peso adaptativo",
+      detail: "Frente a 9,76 M€ acaparados con peso fijo w=3 (el equipo legal más caro sube de 7,12 M€ en J1 a 10,55 M€ en J13)",
     },
     {
       value: "+60,0 pts",
-      label: "Salto al dejar de acaparar caja en 8,5 M€",
-      detail: "De 2.060,0 pts (w=3 fijo, 9,76 M€) a 2.120,0 pts (Bróker decreciente hasta 8,5 M€)",
+      label: "Salto al indexar el Bróker al mercado",
+      detail: "De 2.060,0 pts (w=3 fijo, 9,76 M€) a 2.120,0 pts (Bróker adaptativo frente al 90 % del equipo más caro)",
       accent: true,
     },
   ]}
 />
 
-Aquí aparece la gran lección económica del juego. Los diez jugadores más caros de toda la ACB suman hoy **10,88 M€** (y con los 4 cupos obligatorios un equipo de estrellas ronda los 8,5–9,5 M€). Cuando dejé el peso del Bróker fijo (`w = 3`) en el nuevo **CatBoost v2**, el optimizador acumuló **9,76 M€** (récord absoluto de caja, +790k € sobre mi equipo), pero **estaba desperdiciando puntos por seguir persiguiendo dinero que ya no necesitaba** (`2.060,0 pts`). Al hacer que el peso del Bróker decaiga linealmente de `3` (cuando arrancas en 5 M€) a `0` al alcanzar los **8,5 M€**, el modelo deja de acaparar caja y gasta su presupuesto en puntos puros: **salta +60,0 puntos de golpe hasta 2.120,0 pts** (y hasta 2.125,6 pts jugando a puntos puros, 1.247,2 en J1–J7).
+Aquí aparece la gran lección económica del juego. En trece semanas el mercado sufre una **inflación del +48 %**: el equipo legal más caro posible (2B+4A+4P con al menos 4 cupos) pasa de costar **7,12 M€ en la J1** a **10,55 M€ en la J13**. Cuando dejé el peso del Bróker fijo (`w = 3`) en el nuevo **CatBoost v2**, el optimizador acumuló **9,76 M€** (récord absoluto de caja, +790k € sobre mi equipo), pero **estaba desperdiciando puntos por seguir persiguiendo dinero que ya no necesitaba** (`2.060,0 pts`). La solución sin números mágicos es hacer el **Bróker adaptativo al mercado de cada jornada**: cada sábado el solver calcula cuánto cuesta el equipo legal más caro ese día y reduce el peso del Bróker proporcionalmente conforme tu patrimonio se acerca al 90 % de ese techo (`w_t = 4 · max(0, 1 - patrimonio / (0,90 · techo_mercado_t))`). Así deja de acaparar caja y gasta su presupuesto en puntos puros: **salta +60,0 puntos de golpe hasta 2.120,0 pts** (y hasta 2.125,6 pts jugando a puntos puros, 1.247,2 en J1–J7).
+
+### Cuatro hallazgos curiosos al escarbar los datos
+
+- **El mito del "impuesto del cupo":** entre jugadores activos de ≥8 de valoración media, los cupos nacionales cuestan prácticamente lo mismo por punto (**49.629 €/pto**, `n=33`) que los extranjeros (**49.364 €/pto**, `n=107`). El problema real del cupo no es el precio, sino la **escasez**: solo 1 de cada 4 jugadores de élite de la liga es cupo (liderados por Pradilla `17,9`, Alonso `17,2`, Oriola `17,1`, Tavares `16,2` y Sedekerskis `15,3`).
+- **Los cohetes del Bróker 2026–27 (J1→J13):** las mayores revalorizaciones porcentuales son **Guillem Vives** (`220k → 729k €`, **+231 %**), **Timmy Allen** (`310k → 948k €`, **+206 %**) y **Clément Frisch** (`200k → 599k €`, **+199 %**), mientras que el mayor pelotazo en euros absolutos es **Chris Duarte** (`420k → 1,22 M€`, **+795k €**), seguido de **Tyson Pérez** (`+698k €`).
+- **Factor cancha y +20 %:** en las últimas tres temporadas ACB el equipo local gana el **59,8 %** de los partidos, lo que dispara la probabilidad real de cobrar el bonus de victoria jugando en casa.
+- **La trampa del sesgo de selección en Europa:** los jugadores que vienen de pegarse `≥28 min` en las últimas 72 horas siguen valorando en bruto ligeramente más (`0,504 val/min`) que el resto de la liga fresca (`0,470`) porque son las estrellas; por eso penalizar la fatiga sin controlar el nivel propio del jugador empeora las elecciones.
 
 En la pizarra de abajo puedes ver **el equipo real de la IA en movimiento (J1→J13)**, cómo rota los fichajes cada semana (con la tarjeta saliente apilada detrás) y a cuántos puntos se queda del equipo ideal de esa jornada.
 

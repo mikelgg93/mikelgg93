@@ -172,19 +172,26 @@ Reproducing the official Bróker formula within €1 on 53,910 out of 53,911 his
   items={[
     {
       value: "€8.56M",
-      label: "Final wealth with tapered Bróker",
-      detail: "Down from €9.76M hoarded at fixed w=3 (ACB's 10 priciest players total €10.88M)",
+      label: "Final wealth with adaptive Bróker",
+      detail: "Down from €9.76M hoarded at fixed w=3 (priciest legal squad inflates from €7.12M in J1 to €10.55M in J13)",
     },
     {
       value: "+60.0 pts",
-      label: "Gain from stopping cash hoarding at €8.5M",
-      detail: "From 2,060.0 pts (fixed w=3, €9.76M) to 2,120.0 pts (wealth-tapered Bróker to €8.5M)",
+      label: "Gain from indexing Bróker to the market",
+      detail: "From 2,060.0 pts (fixed w=3, €9.76M) to 2,120.0 pts (adaptive Bróker vs. 90% of priciest legal squad)",
       accent: true,
     },
   ]}
 />
 
-Here is the core economic lesson of the game. The ten most expensive players in the entire ACB total **€10.88M** (and once you include the mandatory 4 domestic cupos, an elite all-star squad costs roughly €8.5–9.5M). When I left the Bróker weight fixed at `w = 3` on **CatBoost v2**, the optimizer hoarded an all-time record **€9.76M** (+€790k ahead of my own squad), but **it was sacrificing weekly points to chase cash it no longer needed** (`2,060.0 pts`). Tapering the Bróker weight linearly from `3` (at €5M) down to `0` once squad wealth hits **€8.5M** tells the optimizer to stop hoarding and spend its war chest on pure scoring: it immediately **jumps +60.0 points to 2,120.0 pts** (and 2,125.6 pts on pure points, 1,247.2 in J1–J7).
+Here is the core economic lesson of the game. Across thirteen weeks the market inflates by **+48%**: the single most expensive legal ten-man squad (2G+4W+4B with at least 4 domestic cupos) climbs from **€7.12M in J1** to **€10.55M in J13**. When I left the Bróker weight fixed at `w = 3` on **CatBoost v2**, the optimizer hoarded an all-time record **€9.76M** (+€790k ahead of my own squad), but **it was sacrificing weekly points to chase cash it no longer needed** (`2,060.0 pts`). The zero-magic-number fix is **market-adaptive Bróker**: every Saturday the solver computes the exact cost of that matchday's priciest legal roster and scales Bróker priority down smoothly as your wealth approaches 90% of that ceiling (`w_t = 4 · max(0, 1 - wealth / (0.90 · market_ceiling_t))`). It stops hoarding cash and spends its budget on pure points: **jumping +60.0 points to 2,120.0 pts** (and 2,125.6 pts on pure points, 1,247.2 in J1–J7).
+
+### Four curious findings hiding in the data
+
+- **The "cupo tax" myth:** among active players averaging 8+ PIR, domestic cupos cost almost the exact same per point (**€49,629/pt**, `n=33`) as non-cupos (**€49,364/pt**, `n=107`). The real bottleneck is **scarcity**, not price: barely 1 in 4 elite producers is a cupo (led by Pradilla `17.9`, Alonso `17.2`, Oriola `17.1`, Tavares `16.2`, and Sedekerskis `15.3`).
+- **2026–27 Bróker rockets (J1→J13):** the biggest percentage surges so far are **Guillem Vives** (`€220k → €729k`, **+231%**), **Timmy Allen** (`€310k → €948k`, **+206%**), and **Clément Frisch** (`€200k → €599k`, **+199%**), while the biggest absolute cash winner is **Chris Duarte** (`€420k → €1.22M`, **+€795k**), followed by **Tyson Pérez** (`+€698k`).
+- **Home court and the +20% bonus:** across the last three ACB seasons, home teams win **59.8%** of games, heavily tilting expected win-bonus payouts toward home fixtures.
+- **European fatigue selection bias:** players coming off `≥28 min` within 72 hours still post slightly higher raw PIR/min (`0.504`) than rested players (`0.470`) simply because stars carry the heaviest EuroLeague loads; penalizing fatigue without conditioning on each player's baseline hurts roster quality.
 
 Below you can watch **the AI's actual roster play out round by round (J1→J13)**, see its weekly transfers unfold (with the outgoing card stacked behind), and check how close each weekend gets to the ideal team.
 
