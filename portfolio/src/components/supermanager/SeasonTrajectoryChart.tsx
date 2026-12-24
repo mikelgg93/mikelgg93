@@ -47,7 +47,7 @@ const HUMAN_PCT = [
 	13.2, 12.7, 12.3, 10.2, 11.1, 12.1, 11.5, 12.1, 11.8, 11.6, 10.4, 11.4, 12.0,
 ];
 const AI_REPLAY_PCT = [
-	14.2, 22.8, 19.6, 10.4, 10.8, 11.6, 10.9, 17.5, 19.8, 14.2, 13.8, 13.9, 14.5,
+	5.0, 37.6, 24.6, 19.4, 16.2, 13.4, 12.3, 18.4, 19.4, 11.5, 13.0, 12.8, 16.2,
 ];
 
 export default function SeasonTrajectoryChart({
@@ -645,7 +645,7 @@ export default function SeasonTrajectoryChart({
 							fontSize="10"
 							fontFamily="var(--font-mono)"
 						>
-							{es ? "IA ~Top 14,5%" : "AI ~Top 14.5%"}
+							{es ? "IA ~Top 16,2%" : "AI ~Top 16.2%"}
 						</text>
 					</svg>
 				</div>
@@ -677,8 +677,8 @@ export default function SeasonTrajectoryChart({
 
 			<figcaption className="mt-4 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
 				{es
-					? "Puntos reales J1–J13 de mi equipo (API oficial) y del replay de Staged CatBoost + Bróker constante (2.132,0 pts IA · ~Top 14,5 % vs 2.157,0 humano · #11.810 vs 2.559,8 líder · #1 vs 3.577,8 oráculo legal). Las bandas intermedias de percentiles y del líder entre J7 y J13 se estiman a partir de los cortes oficiales de J13 sobre 98.293 equipos."
-					: "Real J1–J13 scores for my team (official API) and the constant-Bróker Staged CatBoost replay (2,132.0 AI · ~Top 14.5% vs 2,157.0 human · #11,810 vs 2,559.8 leader · #1 vs 3,577.8 legal oracle). Intermediate percentile bands and non-checkpoint leader points are estimated from official J13 cutoffs across 98,293 teams."}
+					? "Puntos reales J1–J13 de mi equipo (API oficial) y del replay de Staged CatBoost v2 con 10 ligas extranjeras, fatiga aguda 72h y Bróker decreciente hasta 8,5 M€ (2.120,0 pts IA · MAE 4,990 · ~Top 16,2 % vs 2.157,0 humano · #11.810 vs 2.559,8 líder · #1 vs 3.577,8 oráculo legal). Las bandas intermedias de percentiles y del líder entre J7 y J13 se estiman a partir de los cortes oficiales de J13 sobre 98.293 equipos."
+					: "Real J1–J13 scores for my team (official API) and the Staged CatBoost v2 replay with 10 foreign leagues, acute 72h fatigue, and wealth-tapered Bróker to €8.5M (2,120.0 AI · MAE 4.990 · ~Top 16.2% vs 2,157.0 human · #11,810 vs 2,559.8 leader · #1 vs 3,577.8 legal oracle). Intermediate percentile bands and non-checkpoint leader points are estimated from official J13 cutoffs across 98,293 teams."}
 			</figcaption>
 		</figure>
 	);

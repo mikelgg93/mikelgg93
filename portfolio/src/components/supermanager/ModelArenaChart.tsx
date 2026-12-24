@@ -17,6 +17,16 @@ interface ModelRow {
 
 const J1_J12_MODELS: ModelRow[] = [
 	{
+		name: "Staged CatBoost v1 (ACB only)",
+		points: 2176.4,
+		wealth: 9.28,
+		tag: "challenger",
+		noteEn:
+			"ACB-only baseline (MAE 5.020 · €9.28M · ~Top 10.2%). Edges v2 on this 13-round path despite higher per-player error.",
+		noteEs:
+			"Baseline solo ACB (MAE 5,020 · 9,28 M€ · ~Top 10,2 %). Supera a v2 en esta trayectoria de 13 jornadas pese a tener peor MAE.",
+	},
+	{
 		name: "EsoEsAntideportiva (Human)",
 		points: 2157.0,
 		wealth: 8.97,
@@ -25,14 +35,14 @@ const J1_J12_MODELS: ModelRow[] = [
 		noteEs: "Mi equipo real hasta la J13 (#11.810 / 98.293 · 8,97 M€ Bróker).",
 	},
 	{
-		name: "Staged CatBoost + Bróker",
-		points: 2132.0,
-		wealth: 9.07,
+		name: "Staged CatBoost v2 (Selected · MAE 4.99)",
+		points: 2120.0,
+		wealth: 8.56,
 		tag: "winner",
 		noteEn:
-			"Best AI model over J1–J13 (1,231.2 in J1–J7 · 59.6% of legal oracle · €9.07M · ~Top 14.5%).",
+			"Best forecaster (MAE 4.990 · Newcomer MAE 4.832 · 10 foreign leagues + 72h fatigue + tapered Bróker to €8.5M · 59.3% of oracle · ~Top 16.2%).",
 		noteEs:
-			"Mejor IA en J1–J13 (1.231,2 en J1–J7 · 59,6 % del oráculo · 9,07 M€ · ~Top 14,5 %).",
+			"Mejor predictor (MAE 4,990 · Debutantes 4,832 · 10 ligas extranjeras + fatiga 72h + Bróker decreciente hasta 8,5 M€ · 59,3 % del oráculo · ~Top 16,2 %).",
 	},
 	{
 		name: "Ridge (points only)",
@@ -257,8 +267,8 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 								: "Official ACB + EuroLeague/EuroCup boxes + J1–J13 medical bulletins (pre-Jul 2026)"
 							: view === "pareto"
 								? es
-									? "Bróker + precisión: Staged CatBoost + Bróker lidera a todas las IA en puntos (2.132,0) con 9,07 M€"
-									: "Bróker + accuracy: Staged CatBoost + Bróker leads all AI models in points (2,132.0) with €9.07M"
+									? "Precisión récord (MAE 4,990) + Bróker decreciente: CatBoost v2 suma 2.120,0 pts (8,56 M€) sin acaparar caja"
+									: "Record accuracy (MAE 4.990) + tapered Bróker: CatBoost v2 scores 2,120.0 pts (€8.56M) without hoarding cash"
 								: es
 									? "Escala desde 0 · paquete sellado con hash el 12 nov 2026 antes del cierre de J8"
 									: "Zero-based scale · hash-sealed packet on Nov 12, 2026 before J8 lock"}
