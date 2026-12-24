@@ -12,6 +12,7 @@ lang: "es"
 
 import StatCalloutBand from "@/components/supermanager/StatCalloutBand.astro";
 import ScoringKinkDiagram from "@/components/supermanager/ScoringKinkDiagram.astro";
+import LeagueTranslationChart from "@/components/supermanager/LeagueTranslationChart.astro";
 import FeatureImpactChart from "@/components/supermanager/FeatureImpactChart.astro";
 import StagedCatBoost3D from "@/components/supermanager/StagedCatBoost3D";
 import PipelineCourtDiagram from "@/components/supermanager/PipelineCourtDiagram";
@@ -19,6 +20,7 @@ import ModelArenaChart from "@/components/supermanager/ModelArenaChart";
 import CourtLineupOptimizer from "@/components/supermanager/CourtLineupOptimizer";
 import SeasonTrajectoryChart from "@/components/supermanager/SeasonTrajectoryChart";
 import LeaderboardPercentileExplorer from "@/components/supermanager/LeaderboardPercentileExplorer";
+import LabExperimentsChart from "@/components/supermanager/LabExperimentsChart";
 
 Sigo la Liga Endesa, animando cada finde al San Pablo Burgos, y también llevo dos años dándole mil vueltas cada viernes a mis cambios del **SuperManager ACB**. Si no has jugado nunca, la premisa engancha rápido: tienes un presupuesto ajustado para montar un equipo de diez jugadores, sumas puntos según las actas reales del fin de semana e intentas hacer crecer tu dinero (el famoso **Bróker**) mientras compites contra **98.293 equipos** inscritos en el Clásico.
 
@@ -27,23 +29,33 @@ Esta temporada 2026–27 mi equipo **EsoEsAntideportiva** marcha en el puesto **
 <StatCalloutBand
   items={[
     {
-      value: "Top 16,2%",
-      label: "CatBoost v2 (error medio 5,0 pts · ~#15.900)",
-      detail: "2.120,0 pts · 59,3 % del equipo ideal (3.577,8 pts)",
+      value: "2.120,0",
+      label: "IA elegida (v2 · Mejor MAE)",
+      detail: "~Top 16,2 % · MAE 4,990 · 59,3 % del ideal",
       accent: true,
     },
     {
-      value: "Top 12,0%",
-      label: "Mi equipo (#11.810)",
-      detail: "EsoEsAntideportiva · 2.157,0 pts · 60,3 % del ideal",
+      value: "2.176,4",
+      label: "IA mejor score (v1)",
+      detail: "~Top 10,2 % · MAE 5,020 · 60,8 % del ideal",
     },
     {
-      value: "#1",
-      label: "Líder de España (Top 0,001%)",
-      detail: "Baskonia_Ron · 2.559,8 pts · 71,5 % del ideal",
+      value: "2.157,0",
+      label: "Mi equipo (#11.810)",
+      detail: "EsoEsAntideportiva · Top 12,0 % · 60,3 %",
+    },
+    {
+      value: "2.559,8",
+      label: "Mejor equipo (#1)",
+      detail: "Baskonia_Ron · #1 / 98.293 · 71,5 %",
+    },
+    {
+      value: "3.577,8",
+      label: "Equipo ideal (techo)",
+      detail: "100 % teórico con bola de cristal (4 cambios/sem.)",
     },
   ]}
-  caption="Marcador real tras 13 jornadas sobre 98.293 equipos del Clásico. El 100 % sería el equipo ideal teórico con bola de cristal (3.577,8 pts)."
+  caption="Marcador real acumulado tras 13 jornadas (J1–J13) sobre 98.293 equipos del Clásico. La IA elegida (v2) es el mejor predictor fuera de muestra; la v1 marca el techo de puntos en estas 13 semanas."
 />
 
 La respuesta corta es que **sí, una IA ya compite de tú a tú en el primer sexto de toda España** (ganando a más de cinco de cada seis mánagers humanos y quedándose a solo 37 puntos de mi equipo), pero solo cuando dejas de pedirle consejos a un chatbot. Un LLM genérico juega fatal al SuperManager porque no conoce los precios vivos del mercado, no sabe quién se pegó 35 minutos el jueves en Euroliga y se salta las reglas de plantilla a la primera de cambio.
@@ -88,11 +100,11 @@ Antes de entrenar un solo árbol necesitaba una base de datos histórica complet
 
 ### Qué tan difícil es cada liga extranjera (y qué fichajes salen en el radar)
 
-Un problema clásico de las primeras jornadas es qué hacer con un fichaje nuevo que llega de fuera con cero partidos en ACB. En lugar de inventarme multiplicadores a ojo, comparé la valoración por minuto de cada jugador que saltó de una liga extranjera a la ACB **estrictamente antes de julio de 2026**. El ranking empírico de dificultad que aprendió el modelo clava la realidad del baloncesto: **NBA (1,66×)** y **Euroliga (1,55×)** lideran con claridad, seguidas por **EuroCup (1,22×)** e **Italia Serie A (1,21×)**, luego **Grecia (1,15×)** y el bloque **ABA Adriática (1,09×), Israel (1,08×), Francia Pro A (1,08×), Turquía (1,07×) y Australia NBL (1,07×)**. Esa tasa traducida guía al modelo en las primeras jornadas y se va diluyendo suavemente (`5 / (partidos_ACB + 5)`) en cuanto el jugador acumula minutos reales en España.
+Un problema clásico de las primeras jornadas es qué hacer con un fichaje nuevo que llega de fuera con cero partidos en ACB. En lugar de inventarme multiplicadores a ojo, comparé la valoración por minuto de cada jugador que saltó de una liga extranjera a la ACB **estrictamente antes de julio de 2026**. El ranking empírico de dificultad que aprendió el modelo clava la realidad del baloncesto: **NBA (1,66×)** y **Euroliga (1,55×)** lideran con claridad, seguidas por **EuroCup (1,22×)** e **Italia Serie A (1,21×)**, luego **Grecia (1,15×)** y el bloque **ABA Adriática (1,09×), Israel (1,08×), Francia Pro A (1,08×), Turquía (1,07×) y Australia NBL (1,07×)**.
 
-Cruzando ese traductor con la temporada 2025–26 aparecen tanto confirmaciones tempranas como tapados muy interesantes para seguir en la ACB 2026–27: **Theo Maledon** (Real Madrid, tasa traducida `0,73/min`, ya #1 de la liga con 27,2 de media), **Zacharie Perrin** (Baskonia, `0,73/min` desde EuroCup) y **Kenan Kamenjas** (Baskonia, `0,71/min` desde ABA, 17,2 de media por 694k €). Entre los jugadores aún baratos cuyo techo extranjero avisa de potencial subida destacan **Nikola Mirotic** (Valencia, 541k €), **Justin Robinson** (Barça, 645k €) y **Aleksa Ilić** (Breogán, 291k €).
+<LeagueTranslationChart lang="es" />
 
-A ese perfil extranjero sumé una señal quirúrgica de **minutada aguda en las últimas 72 horas** (minutos por encima de 24 en un partido reciente): jugar 31 minutos el jueves en Euroliga puede no quitarte minutos el domingo, pero pesa en las piernas y el acierto exterior. Juntas, ambas señales lograron nuestro **récord absoluto de precisión fuera de muestra**: el error medio por jugador (**MAE**, la distancia media en puntos entre lo que predice la IA y lo que acaba haciendo cada uno de los 272 jugadores cada jornada) bajó por primera vez de 5 puntos (**`4,990`** frente a `5,020` del solo ACB), y en **debutantes** cayó de `4,891` a **`4,832`**. Otras ideas populares que descarté con datos fueron la defensa rival por posición y el ritmo a 10 partidos (meten más ruido que señal) y mirar una jornada por delante en el optimizador (cuesta ~65–80 puntos porque con 4 cambios semanales ya sobra flexibilidad). En cambio, medir las **bajas del rival en tu misma posición**, perfilar al entrenador tras Europa y premiar la **asimetría de techo** (un jugador de media 15 con techo en 30 vale más que uno plano con techo en 19) sí mostraron señal real para validar en la segunda vuelta.
+A ese traductor de ligas extranjeras sumé una señal quirúrgica de **minutada aguda en las últimas 72 horas** (minutos por encima de 24 en un partido reciente): jugar 31 minutos el jueves en Euroliga puede no quitarte minutos el domingo, pero pesa en las piernas y en el acierto exterior. Juntas, ambas señales lograron nuestro **récord absoluto de precisión fuera de muestra**: el error medio por jugador (**MAE**, la distancia media en puntos entre lo que predice la IA y lo que acaba haciendo cada uno de los 272 jugadores cada jornada) bajó por primera vez de 5 puntos (**`4,990`** frente a `5,020` del solo ACB), y en **debutantes** cayó de `4,891` a **`4,832`**.
 
 Pero lo más útil de ensuciarse las manos con los datos fue descubrir tres trampas silenciosas:
 
@@ -193,7 +205,7 @@ Aquí aparece la gran lección económica del juego. En trece semanas el mercado
 - **Factor cancha y +20 %:** en las últimas tres temporadas ACB el equipo local gana el **59,8 %** de los partidos, lo que dispara la probabilidad real de cobrar el bonus de victoria jugando en casa.
 - **La trampa del sesgo de selección en Europa:** los jugadores que vienen de pegarse `≥28 min` en las últimas 72 horas siguen valorando en bruto ligeramente más (`0,504 val/min`) que el resto de la liga fresca (`0,470`) porque son las estrellas; por eso penalizar la fatiga sin controlar el nivel propio del jugador empeora las elecciones.
 
-En la pizarra de abajo puedes ver **el equipo real de la IA en movimiento (J1→J13)**, cómo rota los fichajes cada semana (con la tarjeta saliente apilada detrás) y a cuántos puntos se queda del equipo ideal de esa jornada.
+En la pizarra de abajo puedes ver **el equipo real de la IA en movimiento (J1→J13 + predicción en vivo de la J14★)**, alternar entre **CatBoost v2 (mejor MAE)** y **CatBoost v1 (mejor score · Top 10,2 %)**, y comparar en cada jornada los puntos estimados por la IA, los reales, el mejor equipo de España (#1) y el equipo ideal.
 
 <CourtLineupOptimizer client:visible lang="es" />
 
@@ -214,6 +226,18 @@ En la gráfica de abajo puedes ver las tres perspectivas juntas y animadas: el r
 <SeasonTrajectoryChart client:visible lang="es" />
 
 <LeaderboardPercentileExplorer client:visible lang="es" />
+
+## En el laboratorio: qué probé, qué descarté y qué falta para batir al #1
+
+Una vez que el esqueleto de cuatro etapas funcionaba, me hice la misma pregunta que se hace cualquier jugador un viernes por la noche: *¿qué detalles de baloncesto real le faltan a la máquina para acercarse al número uno?* Probé cada intuición una a una y dejé que los datos decidieran cuáles merecían entrar y cuáles eran humo.
+
+- **Lo que sí mejoró el modelo (y ya corre en CatBoost v2):** la **traducción de 10 ligas extranjeras** para no ir a ciegas con los debutantes de la Jornada 1, la **minutada aguda en 72 horas** para detectar piernas pesadas tras un partido largo de Euroliga, y el **Bróker adaptativo al 90 % del techo de mercado** para dejar de acaparar millones que ya no hacen falta.
+- **Tres ideas de cancha muy prometedoras para la segunda vuelta (J14→J34):** primero, el **perfilado del entrenador** (saber qué técnico rota a sus estrellas tras jugar Europa, quién las exprime 30 minutos y cuándo un cambio de entrenador rompe la dinámica anterior). Segundo, las **bajas del rival en tu misma posición**: si se lesiona el pívot titular contrario, tu interior tiene mucha más pista libre. Tercero, distinguir **suelo (`p10`) y techo (`p90`)**: dos jugadores pueden promediar exactamente 15 puntos, pero uno oscilar entre 12 y 19 y el otro entre 10 y 30. En un juego con cuatro cambios semanales puedes vender al explosivo si pincha, pero te quedas con sus tardes de 30 puntos y su subida máxima de Bróker (premiarlo en CatBoost v1 lo subió hasta `2.201,4 pts`, ~Top 9 %).
+- **Lo que sonaba bien y los datos tumbaron:** la defensa rival genérica por posición (`DvP`) y el ritmo a 10 partidos metieron más ruido que señal; mirar una jornada por delante (`J+1`) en el optimizador restó entre 65 y 80 puntos porque cuatro cambios cada semana ya dan margen de sobra; y prohibir fichar a nadie por debajo del 80 % de probabilidad de jugar recortó ceros pero se dejó ~150 puntos por vetar estrellas de Euroliga.
+
+<LabExperimentsChart client:visible lang="es" />
+
+¿Y qué falta todavía para recortar esos **12,2 puntos porcentuales** hasta el líder #1? Tres piezas que no viven en las actas históricas: **las cuotas y hándicaps de las casas de apuestas justo antes del cierre** (una señal mucho más afinada que el Elo para estimar quién va a cobrar el `+20 %` por victoria), un **monitor del sábado por la mañana para descartes técnicos de última hora** que no salen en el parte médico del viernes, y **validar todo en directo de la J14 a la J34** sin tocar ni un parámetro a posteriori.
 
 ## Qué me llevo de todo esto
 

@@ -12,6 +12,7 @@ lang: "en"
 
 import StatCalloutBand from "@/components/supermanager/StatCalloutBand.astro";
 import ScoringKinkDiagram from "@/components/supermanager/ScoringKinkDiagram.astro";
+import LeagueTranslationChart from "@/components/supermanager/LeagueTranslationChart.astro";
 import FeatureImpactChart from "@/components/supermanager/FeatureImpactChart.astro";
 import StagedCatBoost3D from "@/components/supermanager/StagedCatBoost3D";
 import PipelineCourtDiagram from "@/components/supermanager/PipelineCourtDiagram";
@@ -19,6 +20,7 @@ import ModelArenaChart from "@/components/supermanager/ModelArenaChart";
 import CourtLineupOptimizer from "@/components/supermanager/CourtLineupOptimizer";
 import SeasonTrajectoryChart from "@/components/supermanager/SeasonTrajectoryChart";
 import LeaderboardPercentileExplorer from "@/components/supermanager/LeaderboardPercentileExplorer";
+import LabExperimentsChart from "@/components/supermanager/LabExperimentsChart";
 
 I follow Spain's Liga Endesa, cheering on San Pablo Burgos every weekend, and I have also spent the last two years overthinking my Friday transfers in **SuperManager ACB**. If you have never played it, the hook is simple: you manage a ten-player roster on a tight salary cap, score points straight from real weekend box scores, and try to grow your budget (**Bróker**) against **98,293 registered teams** in the Classic leaderboard.
 
@@ -27,23 +29,33 @@ This 2026–27 season, my team **EsoEsAntideportiva** sits at **#11,810** overal
 <StatCalloutBand
   items={[
     {
-      value: "Top 16.2%",
-      label: "CatBoost v2 (avg error 5.0 pts · ~#15,900)",
-      detail: "2,120.0 pts · 59.3% of the ideal team (3,577.8 pts)",
+      value: "2,120.0",
+      label: "Selected AI (v2 · Best MAE)",
+      detail: "~Top 16.2% · MAE 4.990 · 59.3% of ideal",
       accent: true,
     },
     {
-      value: "Top 12.0%",
-      label: "My team (#11,810)",
-      detail: "EsoEsAntideportiva · 2,157.0 pts · 60.3% of ideal",
+      value: "2,176.4",
+      label: "Best-score AI (v1)",
+      detail: "~Top 10.2% · MAE 5.020 · 60.8% of ideal",
     },
     {
-      value: "#1",
-      label: "Spain's #1 leader (Top 0.001%)",
-      detail: "Baskonia_Ron · 2,559.8 pts · 71.5% of ideal",
+      value: "2,157.0",
+      label: "My team (#11,810)",
+      detail: "EsoEsAntideportiva · Top 12.0% · 60.3%",
+    },
+    {
+      value: "2,559.8",
+      label: "Best team (#1)",
+      detail: "Baskonia_Ron · #1 / 98,293 · 71.5%",
+    },
+    {
+      value: "3,577.8",
+      label: "Ideal team (ceiling)",
+      detail: "100% crystal-ball oracle (4 transfers/wk)",
     },
   ]}
-  caption="Actual standings through Round 13 across 98,293 Classic teams. 100% represents the theoretical crystal-ball ideal team (3,577.8 pts)."
+  caption="Actual cumulative scoreboard through 13 rounds (J1–J13) across 98,293 Classic teams. Selected AI (v2) is our strongest out-of-sample forecaster; v1 marks the highest AI score across these 13 weeks."
 />
 
 The short answer is **yes, an AI can already play toe-to-toe in the top sixth of Spain** (beating more than five out of six human managers and landing just 37 points behind my squad), provided you stop treating the game like a chatbot prompt. A generic LLM plays terrible SuperManager because it does not know live market prices, misses who just logged 35 minutes in EuroLeague on Thursday night, and routinely hallucinates illegal rosters.
@@ -88,11 +100,11 @@ Before training a single tree, I needed a chronological database with **zero fut
 
 ### How tough each foreign league is (and which imports stand out)
 
-One of the hardest problems in the opening rounds is evaluating a brand-new import with zero ACB games. Instead of inventing league multipliers by hand, I compared each transfer's PIR per minute before and after moving to Spain **strictly before July 2026**. The empirical difficulty ladder learned straight from the data mirrors real basketball: **NBA (1.66×)** and **EuroLeague (1.55×)** sit clearly on top, followed by **EuroCup (1.22×)** and **Italy Serie A (1.21×)**, then **Greece (1.15×)** and the cluster of **ABA Adriatic (1.09×), Israel (1.08×), France Pro A (1.08×), Turkey (1.07×), and Australia NBL (1.07×)**. That translated prior guides the model early and decays smoothly (`5 / (acb_games + 5)`) as soon as real ACB minutes arrive.
+One of the hardest problems in the opening rounds is evaluating a brand-new import with zero ACB games. Instead of inventing league multipliers by hand, I compared each transfer's PIR per minute before and after moving to Spain **strictly before July 2026**. The empirical difficulty ladder learned straight from the data mirrors real basketball: **NBA (1.66×)** and **EuroLeague (1.55×)** sit clearly on top, followed by **EuroCup (1.22×)** and **Italy Serie A (1.21×)**, then **Greece (1.15×)** and the cluster of **ABA Adriatic (1.09×), Israel (1.08×), France Pro A (1.08×), Turkey (1.07×), and Australia NBL (1.07×)**.
 
-Running that translator over 2025–26 foreign stats surfaces both early breakouts and intriguing value targets to watch in 2026–27 ACB: **Theo Maledon** (Real Madrid, translated rate `0.73/min`, already #1 in ACB at 27.2 avg), **Zacharie Perrin** (Baskonia, `0.73/min` from EuroCup), and **Kenan Kamenjas** (Baskonia, `0.71/min` from ABA, 17.2 avg for €694k). Among still-cheap players whose foreign efficiency hints at upside are **Nikola Mirotic** (Valencia, €541k), **Justin Robinson** (Barça, €645k), and deep sleeper **Aleksa Ilić** (Breogán, €291k).
+<LeagueTranslationChart lang="en" />
 
-Pairing those foreign priors with an **acute 72-hour heavy-minutes fatigue** feature (minutes logged above 24 in a recent mid-week game) captures a subtle edge: playing 31 minutes on Thursday in EuroLeague may not cut a starter's Sunday minutes, yet it shows up in heavy legs and shooting percentages. Together, both signals delivered our **all-time lowest out-of-sample error**: average per-player error (**MAE**, the mean point gap between forecast and actual across all 272 players every week) broke below 5.00 for the first time (**`4.990`** vs `5.020` for ACB-only), while **newcomer error** dropped from `4.891` to **`4.832`**. Other popular ideas failed when tested honestly: generic 10-game opponent defense-by-position and pace added more noise than signal, and adding a one-week lookahead to the optimizer cost ~65–80 points because four weekly transfers already provide plenty of agility. By contrast, tracking **opponent injury-vacated minutes at the same position**, profiling coaches after Europe, and rewarding **asymmetric ceiling upside** (preferring a 15-mean player with a 30-point ceiling over a flat 15-mean player) all showed real promise for prospective second-half testing.
+Pairing those foreign priors with an **acute 72-hour heavy-minutes fatigue** feature (minutes logged above 24 in a recent mid-week game) captures a subtle edge: playing 31 minutes on Thursday in EuroLeague may not cut a starter's Sunday minutes, yet it shows up in heavy legs and shooting percentages. Together, both signals delivered our **all-time lowest out-of-sample error**: average per-player error (**MAE**, the mean point gap between forecast and actual across all 272 players every week) broke below 5.00 for the first time (**`4.990`** vs `5.020` for ACB-only), while **newcomer error** dropped from `4.891` to **`4.832`**.
 
 Cleaning that raw data also surfaced three silent traps:
 
@@ -193,7 +205,7 @@ Here is the core economic lesson of the game. Across thirteen weeks the market i
 - **Home court and the +20% bonus:** across the last three ACB seasons, home teams win **59.8%** of games, heavily tilting expected win-bonus payouts toward home fixtures.
 - **European fatigue selection bias:** players coming off `≥28 min` within 72 hours still post slightly higher raw PIR/min (`0.504`) than rested players (`0.470`) simply because stars carry the heaviest EuroLeague loads; penalizing fatigue without conditioning on each player's baseline hurts roster quality.
 
-Below you can watch **the AI's actual roster play out round by round (J1→J13)**, see its weekly transfers unfold (with the outgoing card stacked behind), and check how close each weekend gets to the ideal team.
+Below you can watch **the AI's actual roster play out round by round (J1→J13 + live J14★ forecast)**, toggle between **CatBoost v2 (best MAE)** and **CatBoost v1 (best score · Top 10.2%)**, and compare AI projected points, actual points, Spain's #1 team, and the ideal roster every single weekend.
 
 <CourtLineupOptimizer client:visible lang="en" />
 
@@ -214,6 +226,18 @@ Below you can explore all three views with animated transitions: cumulative pace
 <SeasonTrajectoryChart client:visible lang="en" />
 
 <LeaderboardPercentileExplorer client:visible lang="en" />
+
+## Inside the lab: what worked, what didn't, and what's still missing
+
+Once the four-stage backbone was working, I asked the exact question every fantasy manager asks on Friday night: *what real-basketball details does the machine still miss?* I tested each intuition one by one and let out-of-sample data separate real edge from noise.
+
+- **What improved the model (and shipped in CatBoost v2):** the **10 foreign-league translation baseline** so the AI stops guessing blindly on Round 1 newcomers, **acute 72-hour heavy-minutes fatigue** to flag tired legs after a long EuroLeague Thursday, and **market-adaptive Bróker targeting 90% of each round's priciest legal roster** so the optimizer stops hoarding unused cash.
+- **Three promising basketball signals queued for live second-half testing (J14→J34):** first, **coach profiling** (separating coaches who rest starters after Europe from those who ride them 30+ minutes, and flagging mid-season coaching changes that reset old rotation habits). Second, **opponent injury-vacated minutes at the same position**: when the opponent's starting center is ruled out, your big man gets a far easier night inside. Third, separating **floor (`p10`) from ceiling (`p90`)**: two players can both average 15 points, yet one lives between 12 and 19 while the other swings from 10 to 30. With four weekly transfers acting as a safety net, you can sell the volatile player after a dud while pocketing his 30-point explosions and maximum Bróker spikes (rewarding that upside on CatBoost v1 pushed its score to `2,201.4 pts`, ~Top 9%).
+- **What sounded smart and failed in the data:** generic 10-game opponent defense-by-position (`DvP`) and pace added more noise than signal; adding a `J+1` lookahead to the optimizer cost 65–80 points because four weekly transfers already buy plenty of flexibility; and hard anti-DNP filters (below 80% play probability) trimmed zeros at the cost of ~150 points by banning high-ceiling EuroLeague stars.
+
+<LabExperimentsChart client:visible lang="en" />
+
+So what is still missing to close those **12.2 percentage points** to #1 overall? Three inputs that do not live in historical box scores: **pre-lock betting spreads** (a sharper market signal than Elo for predicting the `+20%` victory bonus), a **Saturday-morning technical-scratch monitor** for late roster cuts absent from Friday's medical bulletin, and **live prospective validation across Rounds 14–34** with zero post-hoc tuning.
 
 ## What I learned
 
