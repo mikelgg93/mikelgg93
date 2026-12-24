@@ -23,8 +23,8 @@ export default function LeaderboardPercentileExplorer({
 	const oracleMarks = [
 		{
 			label: es
-				? "IA elegida v2 · Mejor MAE (J1–J13)"
-				: "Selected AI v2 · Best MAE (J1–J13)",
+				? "IA principal · Menor error (J1–J13)"
+				: "Main AI · Lowest error (J1–J13)",
 			pct: 59.3,
 			pts: es ? "2.120,0" : "2,120.0",
 			tone: "bg-[var(--sm-orange)]",
@@ -38,9 +38,7 @@ export default function LeaderboardPercentileExplorer({
 			tone: "bg-foreground",
 		},
 		{
-			label: es
-				? "IA mejor score v1 · Top 10,2 %"
-				: "Best-score AI v1 · Top 10.2%",
+			label: es ? "IA solo ACB · Top 10,2 %" : "ACB-only AI · Top 10.2%",
 			pct: 60.8,
 			pts: es ? "2.176,4" : "2,176.4",
 			tone: "bg-sky-500",
@@ -241,8 +239,8 @@ export default function LeaderboardPercentileExplorer({
 						<tr>
 							<td className="py-2.5 pr-4 font-sans font-medium text-sky-600 dark:text-sky-400">
 								{es
-									? "CatBoost v1 · Mejor score (IA)"
-									: "CatBoost v1 · Best score (AI)"}
+									? "CatBoost solo ACB · Mayor puntuación (IA)"
+									: "ACB-only CatBoost · Highest score (AI)"}
 							</td>
 							<td className="py-2.5 px-3 text-right text-muted-foreground">
 								{(1234.4).toLocaleString(locale, { minimumFractionDigits: 1 })}
@@ -278,8 +276,8 @@ export default function LeaderboardPercentileExplorer({
 						<tr>
 							<td className="py-2.5 pr-4 font-sans font-medium text-[var(--sm-orange)]">
 								{es
-									? "CatBoost v2 · Mejor MAE (IA elegida)"
-									: "CatBoost v2 · Best MAE (Selected AI)"}
+									? "CatBoost completo · Menor error (IA principal)"
+									: "Full CatBoost · Lowest error (Main AI)"}
 							</td>
 							<td className="py-2.5 px-3 text-right text-[var(--sm-orange)] font-semibold">
 								{(1218.8).toLocaleString(locale, { minimumFractionDigits: 1 })}

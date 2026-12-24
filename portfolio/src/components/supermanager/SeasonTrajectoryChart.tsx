@@ -228,8 +228,8 @@ export default function SeasonTrajectoryChart({
 						role="img"
 						aria-label={
 							es
-								? "Gráfico animado de puntos acumulados de J1 a J13 comparando equipo ideal legal, líder #1, EsoEsAntideportiva, Staged CatBoost v2 y percentiles"
-								: "Animated line chart of cumulative points from J1 to J13 comparing legal ideal oracle, #1 leader, EsoEsAntideportiva, Staged CatBoost v2, and percentiles"
+								? "Gráfico animado de puntos acumulados de J1 a J13 comparando equipo ideal continuo, líder #1, EsoEsAntideportiva, CatBoost completo y percentiles"
+								: "Animated line chart of cumulative points from J1 to J13 comparing continuous ideal team, #1 leader, EsoEsAntideportiva, Full CatBoost, and percentiles"
 						}
 					>
 						{/* Shaded gap from AI to Ideal Oracle (J1–J12) */}
@@ -678,8 +678,8 @@ export default function SeasonTrajectoryChart({
 
 			<figcaption className="mt-4 pt-3 border-t border-border/40 font-sans text-[11px] text-muted-foreground leading-relaxed">
 				{es
-					? "Puntos reales J1–J13 de mi equipo (API oficial) y del replay de Staged CatBoost v2 con 10 ligas extranjeras, fatiga aguda 72h y Bróker adaptativo al 90 % del techo de mercado (2.120,0 pts IA · MAE 4,990 · ~Top 16,2 % vs 2.157,0 humano · #11.810 vs 2.559,8 líder · #1 vs 3.577,8 oráculo legal). Las bandas intermedias de percentiles y del líder entre J7 y J13 se estiman a partir de los cortes oficiales de J13 sobre 98.293 equipos."
-					: "Real J1–J13 scores for my team (official API) and the Staged CatBoost v2 replay with 10 foreign leagues, acute 72h fatigue, and market-adaptive Bróker targeting 90% of the priciest legal squad (2,120.0 AI · MAE 4.990 · ~Top 16.2% vs 2,157.0 human · #11,810 vs 2,559.8 leader · #1 vs 3,577.8 legal oracle). Intermediate percentile bands and non-checkpoint leader points are estimated from official J13 cutoffs across 98,293 teams."}
+					? "Puntos reales J1–J13 de mi equipo (API oficial) y del modelo CatBoost completo con 10 ligas extranjeras, fatiga aguda 72h y Bróker adaptativo (2.120,0 pts IA · error medio 4,990 · ~Top 16,2 % vs 2.157,0 humano · #11.810 vs 2.559,8 líder · #1 vs 3.577,8 equipo ideal continuo). Las bandas intermedias entre J7 y J13 se estiman a partir de los cortes oficiales de J13 sobre 98.293 equipos."
+					: "Real J1–J13 scores for my team (official API) and the Full CatBoost model with 10 foreign leagues, acute 72h fatigue, and market-adaptive Bróker (2,120.0 AI · 4.990 avg error · ~Top 16.2% vs 2,157.0 human · #11,810 vs 2,559.8 leader · #1 vs 3,577.8 continuous ideal team). Intermediate percentile bands between J7 and J13 are estimated from official J13 cutoffs across 98,293 teams."}
 			</figcaption>
 		</figure>
 	);

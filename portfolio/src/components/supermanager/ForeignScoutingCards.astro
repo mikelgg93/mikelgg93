@@ -6,6 +6,7 @@ interface Props {
 const es = (Astro.props.lang ?? "en") === "es";
 
 interface TargetCard {
+	no: string;
 	name: string;
 	url: string;
 	posEn: string;
@@ -15,12 +16,16 @@ interface TargetCard {
 	leagueEn: string;
 	leagueEs: string;
 	leagueUrl: string;
+	accent: string;
 	rateEn: string;
 	rateEs: string;
 	projPirEn: string;
 	projPirEs: string;
-	statsEn: string;
-	statsEs: string;
+	pts: string;
+	reb: string;
+	extraLabelEn: string;
+	extraLabelEs: string;
+	extraVal: string;
 	priceTagEn: string;
 	priceTagEs: string;
 	priceKnown: boolean;
@@ -30,6 +35,7 @@ interface TargetCard {
 
 const TARGETS: TargetCard[] = [
 	{
+		no: "#01",
 		name: "Austin Wiley",
 		url: "https://www.basketball-reference.com/international/players/austin-wiley-1.html",
 		posEn: "Center",
@@ -39,12 +45,16 @@ const TARGETS: TargetCard[] = [
 		leagueEn: "EuroCup",
 		leagueEs: "EuroCup",
 		leagueUrl: "https://www.euroleaguebasketball.net/eurocup/",
-		rateEn: "0.96 PIR/min",
-		rateEs: "0,96 val/min",
+		accent: "#00B2A9",
+		rateEn: "0.96",
+		rateEs: "0,96",
 		projPirEn: "~18.8 PIR/g",
 		projPirEs: "~18,8 val/p",
-		statsEn: "10.4 pts · 9.5 reb · 19.6 min",
-		statsEs: "10,4 pts · 9,5 reb · 19,6 min",
+		pts: "10,4",
+		reb: "9,5",
+		extraLabelEn: "MIN",
+		extraLabelEs: "MIN",
+		extraVal: "19,6",
 		priceTagEn: "~€690k net reported",
 		priceTagEs: "~690k € netos",
 		priceKnown: true,
@@ -52,6 +62,7 @@ const TARGETS: TargetCard[] = [
 		noteEs: "Eficiencia brutal en el rebote; saltó a Euroliga con el Bayern en jul. 2026.",
 	},
 	{
+		no: "#02",
 		name: "Dušan Miletić",
 		url: "https://www.basketball-reference.com/international/players/dusan-miletic-1.html",
 		posEn: "Center",
@@ -61,12 +72,16 @@ const TARGETS: TargetCard[] = [
 		leagueEn: "EuroCup + ABA",
 		leagueEs: "EuroCup + ABA",
 		leagueUrl: "https://www.aba-liga.com/",
-		rateEn: "0.91 PIR/min",
-		rateEs: "0,91 val/min",
+		accent: "#0B4F8A",
+		rateEn: "0.91",
+		rateEs: "0,91",
 		projPirEn: "~20.2 PIR/g",
 		projPirEs: "~20,2 val/p",
-		statsEn: "12.7 pts · 7.7 reb · 2.3 ast · 22.3 min",
-		statsEs: "12,7 pts · 7,7 reb · 2,3 ast · 22,3 min",
+		pts: "12,7",
+		reb: "7,7",
+		extraLabelEn: "AST",
+		extraLabelEs: "AST",
+		extraVal: "2,3",
 		priceTagEn: "Undisclosed salary",
 		priceTagEs: "Salario privado",
 		priceKnown: false,
@@ -74,6 +89,7 @@ const TARGETS: TargetCard[] = [
 		noteEs: "Brilla en dos competiciones; pívot pasador de perfil ACB de primera fila.",
 	},
 	{
+		no: "#03",
 		name: "Nadir Hifi",
 		url: "https://www.basketball-reference.com/international/players/nadir-hifi-1.html",
 		posEn: "Guard",
@@ -83,12 +99,16 @@ const TARGETS: TargetCard[] = [
 		leagueEn: "France Pro A",
 		leagueEs: "Francia Pro A",
 		leagueUrl: "https://www.lnb.fr/",
-		rateEn: "0.87 PIR/min",
-		rateEs: "0,87 val/min",
+		accent: "#002395",
+		rateEn: "0.87",
+		rateEs: "0,87",
 		projPirEn: "~18.6 PIR/g",
 		projPirEs: "~18,6 val/p",
-		statsEn: "20.4 pts · 3.7 ast · 21.4 min",
-		statsEs: "20,4 pts · 3,7 ast · 21,4 min",
+		pts: "20,4",
+		reb: "2,9",
+		extraLabelEn: "AST",
+		extraLabelEs: "AST",
+		extraVal: "3,7",
 		priceTagEn: "~€1.0M net/yr reported",
 		priceTagEs: "~1,0 M€ netos/año",
 		priceKnown: true,
@@ -96,6 +116,7 @@ const TARGETS: TargetCard[] = [
 		noteEs: "Anotador eléctrico; renovado hasta 2028 con cláusula solo NBA.",
 	},
 	{
+		no: "#04",
 		name: "Adama Sanogo",
 		url: "https://www.basketball-reference.com/international/players/adama-sanogo-1.html",
 		posEn: "Center",
@@ -105,12 +126,16 @@ const TARGETS: TargetCard[] = [
 		leagueEn: "Israel BSL",
 		leagueEs: "Israel BSL",
 		leagueUrl: "https://basket.co.il/",
-		rateEn: "0.82 PIR/min",
-		rateEs: "0,82 val/min",
+		accent: "#0038B8",
+		rateEn: "0.82",
+		rateEs: "0,82",
 		projPirEn: "~21.3 PIR/g",
 		projPirEs: "~21,3 val/p",
-		statsEn: "17.6 pts · 11.2 reb · 26.7 min",
-		statsEs: "17,6 pts · 11,2 reb · 26,7 min",
+		pts: "17,6",
+		reb: "11,2",
+		extraLabelEn: "MIN",
+		extraLabelEs: "MIN",
+		extraVal: "26,7",
 		priceTagEn: "~$450k (~€415k) reported",
 		priceTagEs: "~450k $ (~415k €)",
 		priceKnown: true,
@@ -118,6 +143,7 @@ const TARGETS: TargetCard[] = [
 		noteEs: "Doble-doble constante en pintura; gran relación calidad/precio.",
 	},
 	{
+		no: "#05",
 		name: "Tyrell Harrison",
 		url: "https://www.basketball-reference.com/international/players/tyrell-harrison-1.html",
 		posEn: "Center",
@@ -127,12 +153,16 @@ const TARGETS: TargetCard[] = [
 		leagueEn: "Australia NBL",
 		leagueEs: "Australia NBL",
 		leagueUrl: "https://www.nbl.com.au/",
-		rateEn: "0.77 PIR/min",
-		rateEs: "0,77 val/min",
+		accent: "#006847",
+		rateEn: "0.77",
+		rateEs: "0,77",
 		projPirEn: "~19.6 PIR/g",
 		projPirEs: "~19,6 val/p",
-		statsEn: "15.0 pts · 8.8 reb · 25.4 min",
-		statsEs: "15,0 pts · 8,8 reb · 25,4 min",
+		pts: "15,0",
+		reb: "8,8",
+		extraLabelEn: "MIN",
+		extraLabelEs: "MIN",
+		extraVal: "25,4",
 		priceTagEn: "Undisclosed (2-yr NBL ext.)",
 		priceTagEs: "Salario privado (ext. 2 años)",
 		priceKnown: false,
@@ -140,6 +170,7 @@ const TARGETS: TargetCard[] = [
 		noteEs: "Pívot grande y productivo fuera del foco europeo habitual.",
 	},
 	{
+		no: "#06",
 		name: "Marcquise Reed",
 		url: "https://www.basketball-reference.com/international/players/marcquise-reed-1.html",
 		posEn: "Guard",
@@ -149,12 +180,16 @@ const TARGETS: TargetCard[] = [
 		leagueEn: "Turkey BSL",
 		leagueEs: "Turquía BSL",
 		leagueUrl: "https://www.tbf.org.tr/ligler/bsl",
-		rateEn: "0.73 PIR/min",
-		rateEs: "0,73 val/min",
+		accent: "#E30A17",
+		rateEn: "0.73",
+		rateEs: "0,73",
 		projPirEn: "~19.1 PIR/g",
 		projPirEs: "~19,1 val/p",
-		statsEn: "23.4 pts · 3.6 reb · 5.2 ast · 31.1 min",
-		statsEs: "23,4 pts · 3,6 reb · 5,2 ast · 31,1 min",
+		pts: "23,4",
+		reb: "3,6",
+		extraLabelEn: "AST",
+		extraLabelEs: "AST",
+		extraVal: "5,2",
 		priceTagEn: "Undisclosed salary",
 		priceTagEs: "Salario privado",
 		priceKnown: false,
@@ -162,6 +197,7 @@ const TARGETS: TargetCard[] = [
 		noteEs: "Exterior anotador y generador contrastado en la liga turca.",
 	},
 	{
+		no: "#07",
 		name: "Jason Burnell",
 		url: "https://www.basketball-reference.com/international/players/jason-burnell-1.html",
 		posEn: "Forward",
@@ -171,12 +207,16 @@ const TARGETS: TargetCard[] = [
 		leagueEn: "Italy Serie A",
 		leagueEs: "Italia Serie A",
 		leagueUrl: "https://www.legabasket.it/",
-		rateEn: "0.73 PIR/min",
-		rateEs: "0,73 val/min",
+		accent: "#008C45",
+		rateEn: "0.73",
+		rateEs: "0,73",
 		projPirEn: "~19.0 PIR/g",
 		projPirEs: "~19,0 val/p",
-		statsEn: "14.1 pts · 6.9 reb · 3.1 ast · 27.4 min",
-		statsEs: "14,1 pts · 6,9 reb · 3,1 ast · 27,4 min",
+		pts: "14,1",
+		reb: "6,9",
+		extraLabelEn: "AST",
+		extraLabelEs: "AST",
+		extraVal: "3,1",
 		priceTagEn: "Undisclosed salary",
 		priceTagEs: "Salario privado",
 		priceKnown: false,
@@ -211,100 +251,133 @@ const STARS = [
 		url: "https://www.basketball-reference.com/international/players/mfiondu-kabengele-1.html",
 	},
 ];
+
+const fmtStat = (v: string) => (es ? v : v.replace(",", "."));
 ---
 
 <figure class="not-prose my-9 border-y border-border/60 py-7 space-y-5 font-sans">
 	<div>
 		<div class="text-sm font-semibold text-foreground">
 			{es
-				? "Radar de fichajes extranjeros 2025–26 para clubes ACB"
-				: "2025–26 foreign scouting cards flagged for ACB clubs"}
+				? "Cromos de scouting 2025–26: fichajes extranjeros en el radar ACB"
+				: "2025–26 scouting cards: foreign targets flagged for ACB clubs"}
 		</div>
 		<div class="text-xs text-muted-foreground mt-0.5">
 			{es
-				? "Jugadores fuera de la ACB 2026–27 ordenados por valoración/min proyectada · Pulsa el jugador o el logo de su liga"
-				: "Non-ACB players ranked by translated ACB PIR/min · Click any player or league crest"}
+				? "Jugadores fuera de la ACB 2026–27 ordenados por proyección por minuto · Pulsa el nombre o el escudo de su liga"
+				: "Non-ACB players ranked by projected ACB PIR/min · Click any player or league logo"}
 		</div>
 	</div>
 
-	<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+	<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 		{TARGETS.map((t) => (
-			<article class="rounded-lg border border-border/60 bg-muted/15 p-4 flex flex-col justify-between gap-3 hover:border-[var(--sm-orange)]/50 transition-colors">
-				<div class="space-y-2.5">
-					<div class="flex items-start justify-between gap-2">
-						<div class="min-w-0">
-							<div class="flex flex-wrap items-center gap-1.5">
-								<a
-									href={t.url}
-									target="_blank"
-									rel="noopener noreferrer"
-									class="text-sm font-semibold text-foreground hover:text-[var(--sm-orange)] transition-colors underline decoration-border/70 underline-offset-4"
-								>
-									{t.name}
-								</a>
-								<span class="rounded bg-muted px-1.5 py-0.5 text-[10.5px] font-medium text-foreground/80">
-									{es ? t.posEs : t.posEn}
-								</span>
-							</div>
-							<div class="text-xs text-muted-foreground truncate mt-0.5">
-								{t.club}
-							</div>
-						</div>
+			<article
+				class="group relative rounded-xl p-[2px] shadow-sm transition-transform hover:-translate-y-1"
+				style={`background: linear-gradient(145deg, ${t.accent}70, color-mix(in srgb, var(--border) 65%, transparent) 48%, color-mix(in srgb, var(--sm-orange) 45%, transparent));`}
+			>
+				<div class="relative h-full rounded-[10px] bg-card overflow-hidden flex flex-col justify-between">
+					{/* Subtle diagonal trading-card foil sheen */}
+					<div
+						class="pointer-events-none absolute inset-0 opacity-[0.07]"
+						style={`background: linear-gradient(125deg, transparent 20%, ${t.accent} 48%, transparent 72%);`}
+					/>
 
-						{/* Clickable Official League Logo + Label */}
+					{/* Card Top Bar: Card No + Position + Official League Logo (no background box) */}
+					<div class="relative z-10 px-3.5 pt-3 pb-2 flex items-center justify-between gap-2 border-b border-border/40">
+						<div class="flex items-center gap-1.5">
+							<span class="text-[10.5px] font-bold tracking-wider text-muted-foreground tabular-nums">
+								{t.no}
+							</span>
+							<span class="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-foreground/85">
+								{es ? t.posEs : t.posEn}
+							</span>
+						</div>
 						<a
 							href={t.leagueUrl}
 							target="_blank"
 							rel="noopener noreferrer"
-							class="shrink-0 group flex items-center gap-1.5 rounded-full border border-border/50 bg-background/80 pl-1 pr-2 py-0.5 hover:border-[var(--sm-orange)] transition-colors no-underline"
+							class="inline-flex items-center gap-1.5 no-underline hover:opacity-80 transition-opacity"
 							title={es ? `Web oficial de ${t.leagueEs}` : `Official ${t.leagueEn} site`}
 						>
-							<span class="w-5 h-5 rounded-full bg-white p-0.5 flex items-center justify-center overflow-hidden shrink-0 border border-border/30">
-								<img
-									src={t.leagueLogo}
-									alt={es ? `Logo ${t.leagueEs}` : `${t.leagueEn} logo`}
-									class="w-full h-full object-contain"
-									loading="lazy"
-								/>
-							</span>
-							<span class="text-[10.5px] font-medium text-foreground/85 group-hover:text-[var(--sm-orange)] transition-colors whitespace-nowrap">
+							<img
+								src={t.leagueLogo}
+								alt={es ? `Logo ${t.leagueEs}` : `${t.leagueEn} logo`}
+								class="w-5 h-5 object-contain shrink-0"
+								loading="lazy"
+							/>
+							<span class="text-[10.5px] font-medium text-muted-foreground">
 								{es ? t.leagueEs : t.leagueEn}
 							</span>
 						</a>
 					</div>
 
-					<div class="flex items-baseline justify-between gap-2 rounded-md bg-background/70 border border-border/40 px-2.5 py-2 tabular-nums">
-						<span class="text-sm font-bold text-[var(--sm-orange)]">
-							{es ? t.rateEs : t.rateEn}
-						</span>
-						<span class="text-xs font-medium text-foreground">
-							{es ? t.projPirEs : t.projPirEn}
-						</span>
+					{/* Centerpiece Hero Banner: Rating Crest + Nameplate */}
+					<div class="relative z-10 px-3.5 py-3.5 flex items-center justify-between gap-3">
+						<div class="min-w-0">
+							<a
+								href={t.url}
+								target="_blank"
+								rel="noopener noreferrer"
+								class="block text-base font-bold tracking-tight text-foreground hover:text-[var(--sm-orange)] transition-colors truncate underline decoration-border/60 underline-offset-4"
+							>
+								{t.name}
+							</a>
+							<div class="text-xs text-muted-foreground truncate mt-0.5">
+								{t.club}
+							</div>
+						</div>
+						<div class="shrink-0 text-right tabular-nums">
+							<div class="text-2xl font-extrabold leading-none text-[var(--sm-orange)]">
+								{es ? t.rateEs : t.rateEn}
+							</div>
+							<div class="text-[10px] font-medium text-muted-foreground mt-0.5">
+								{es ? "val/min ACB" : "ACB PIR/min"}
+							</div>
+							<div class="text-[10.5px] font-semibold text-foreground mt-0.5">
+								{es ? t.projPirEs : t.projPirEn}
+							</div>
+						</div>
 					</div>
 
-					<div class="text-xs text-muted-foreground tabular-nums">
-						{es ? t.statsEs : t.statsEn}
+					{/* 3-Column Trading Card Stat Strip */}
+					<div class="relative z-10 mx-3.5 grid grid-cols-3 divide-x divide-border/50 rounded-md border border-border/50 bg-muted/30 py-1.5 text-center tabular-nums">
+						<div>
+							<div class="text-xs font-bold text-foreground">{fmtStat(t.pts)}</div>
+							<div class="text-[9.5px] font-medium text-muted-foreground">PTS</div>
+						</div>
+						<div>
+							<div class="text-xs font-bold text-foreground">{fmtStat(t.reb)}</div>
+							<div class="text-[9.5px] font-medium text-muted-foreground">REB</div>
+						</div>
+						<div>
+							<div class="text-xs font-bold text-foreground">{fmtStat(t.extraVal)}</div>
+							<div class="text-[9.5px] font-medium text-muted-foreground">
+								{es ? t.extraLabelEs : t.extraLabelEn}
+							</div>
+						</div>
 					</div>
 
-					<p class="text-xs text-foreground/85 leading-relaxed m-0">
-						{es ? t.noteEs : t.noteEn}
-					</p>
-				</div>
-
-				<div class="pt-2 border-t border-border/40 flex items-center justify-between gap-2">
-					<span class="text-[11px] font-medium text-muted-foreground">
-						{es ? "Contrato" : "Market"}
-					</span>
-					<span
-						class:list={[
-							"text-[11px] px-2 py-0.5 rounded border tabular-nums",
-							t.priceKnown
-								? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-medium"
-								: "border-border/50 bg-muted/40 text-muted-foreground",
-						]}
-					>
-						{es ? t.priceTagEs : t.priceTagEn}
-					</span>
+					{/* Scouting Note + Contract Footer */}
+					<div class="relative z-10 px-3.5 pt-2.5 pb-3 space-y-2.5">
+						<p class="text-xs text-foreground/85 leading-relaxed m-0">
+							{es ? t.noteEs : t.noteEn}
+						</p>
+						<div class="pt-2 border-t border-border/40 flex items-center justify-between gap-2">
+							<span class="text-[10.5px] font-medium text-muted-foreground">
+								{es ? "Mercado" : "Market"}
+							</span>
+							<span
+								class:list={[
+									"text-[10.5px] px-2 py-0.5 rounded-full border tabular-nums",
+									t.priceKnown
+										? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold"
+										: "border-border/50 bg-muted/40 text-muted-foreground",
+								]}
+							>
+								{es ? t.priceTagEs : t.priceTagEn}
+							</span>
+						</div>
+					</div>
 				</div>
 			</article>
 		))}
@@ -317,14 +390,12 @@ const STARS = [
 			rel="noopener noreferrer"
 			class="inline-flex items-center gap-2 text-xs font-semibold text-foreground hover:text-[var(--sm-orange)] transition-colors no-underline"
 		>
-			<span class="w-6 h-6 rounded-md bg-white p-0.5 flex items-center justify-center shrink-0 border border-border/40">
-				<img
-					src="/images/leagues/el.png"
-					alt={es ? "Logo oficial Euroliga" : "Official EuroLeague logo"}
-					class="w-full h-full object-contain"
-					loading="lazy"
-				/>
-			</span>
+			<img
+				src="/images/leagues/el.png"
+				alt={es ? "Logo oficial Euroliga" : "Official EuroLeague logo"}
+				class="w-5 h-5 object-contain shrink-0"
+				loading="lazy"
+			/>
 			<span>{es ? "Escalón superestrellas Euroliga" : "EuroLeague superstar tier"}</span>
 		</a>
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">

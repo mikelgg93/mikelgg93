@@ -17,14 +17,14 @@ interface ModelRow {
 
 const J1_J12_MODELS: ModelRow[] = [
 	{
-		name: "Staged CatBoost v1 (ACB only)",
+		name: "CatBoost (ACB only)",
 		points: 2176.4,
 		wealth: 9.28,
 		tag: "challenger",
 		noteEn:
-			"ACB-only baseline (MAE 5.020 · €9.28M · ~Top 10.2%). Edges v2 on this 13-round path despite higher per-player error.",
+			"ACB-only model (5.020 avg error · €9.28M · ~Top 10.2%). Edges the full model on this 13-round path despite higher per-player error.",
 		noteEs:
-			"Baseline solo ACB (MAE 5,020 · 9,28 M€ · ~Top 10,2 %). Supera a v2 en esta trayectoria de 13 jornadas pese a tener peor MAE.",
+			"Modelo solo ACB (error medio 5,020 · 9,28 M€ · ~Top 10,2 %). Supera al modelo completo en estas 13 jornadas pese a tener mayor error por jugador.",
 	},
 	{
 		name: "EsoEsAntideportiva (Human)",
@@ -35,24 +35,24 @@ const J1_J12_MODELS: ModelRow[] = [
 		noteEs: "Mi equipo real hasta la J13 (#11.810 / 98.293 · 8,97 M€ Bróker).",
 	},
 	{
-		name: "Staged CatBoost v2 (points only)",
+		name: "Full CatBoost (points only)",
 		points: 2125.6,
 		wealth: 8.34,
 		tag: "challenger",
 		noteEn:
-			"Same v2 forecaster on pure points (ew=0): 1,247.2 in J1–J7, €8.34M final Bróker (~Top 15.6%).",
+			"Same full forecaster on pure points: 1,247.2 in J1–J7, €8.34M final Bróker (~Top 15.6%).",
 		noteEs:
-			"Mismo predictor v2 solo a puntos (ew=0): 1.247,2 en J1–J7, 8,34 M€ Bróker (~Top 15,6 %).",
+			"Mismo modelo completo jugando solo a puntos: 1.247,2 en J1–J7, 8,34 M€ Bróker (~Top 15,6 %).",
 	},
 	{
-		name: "Staged CatBoost v2 (Selected · MAE 4.99)",
+		name: "Full CatBoost (Main · 4.99 error)",
 		points: 2120.0,
 		wealth: 8.56,
 		tag: "winner",
 		noteEn:
-			"Best forecaster (MAE 4.990 · Newcomer MAE 4.832 · 10 foreign leagues + 72h fatigue + market-adaptive Bróker · 59.3% of oracle · ~Top 16.2%).",
+			"Sharpest forecaster (4.990 avg error · 4.832 newcomers · 10 foreign leagues + 72h fatigue + adaptive Bróker · 59.3% of ideal · ~Top 16.2%).",
 		noteEs:
-			"Mejor predictor (MAE 4,990 · Debutantes 4,832 · 10 ligas extranjeras + fatiga 72h + Bróker adaptativo · 59,3 % del oráculo · ~Top 16,2 %).",
+			"Predictor más preciso (error medio 4,990 · debutantes 4,832 · 10 ligas extranjeras + fatiga 72h + Bróker adaptativo · 59,3 % del ideal · ~Top 16,2 %).",
 	},
 	{
 		name: "Ridge (points only)",
@@ -69,9 +69,9 @@ const J1_J12_MODELS: ModelRow[] = [
 		wealth: 8.09,
 		tag: "challenger",
 		noteEn:
-			"Single-stage LightGBM (ew=0): −76.8 pts behind Staged CatBoost v2 (~Top 24.3%).",
+			"Single-stage LightGBM: −76.8 pts behind Full CatBoost (~Top 24.3%).",
 		noteEs:
-			"LightGBM en 1 paso (ew=0): −76,8 pts detrás de Staged CatBoost v2 (~Top 24,3 %).",
+			"LightGBM en 1 paso: −76,8 pts detrás de CatBoost completo (~Top 24,3 %).",
 	},
 	{
 		name: "XGBoost (points only)",
@@ -79,9 +79,9 @@ const J1_J12_MODELS: ModelRow[] = [
 		wealth: 8.29,
 		tag: "challenger",
 		noteEn:
-			"Single-stage XGBoost (ew=0): −145.6 pts behind Staged CatBoost v2 (~Top 32.0%).",
+			"Single-stage XGBoost: −145.6 pts behind Full CatBoost (~Top 32.0%).",
 		noteEs:
-			"XGBoost en 1 paso (ew=0): −145,6 pts detrás de Staged CatBoost v2 (~Top 32,0 %).",
+			"XGBoost en 1 paso: −145,6 pts detrás de CatBoost completo (~Top 32,0 %).",
 	},
 	{
 		name: "Recent-5 form",
@@ -257,8 +257,8 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 								: "Official ACB + EuroLeague/EuroCup boxes + J1–J13 medical bulletins (pre-Jul 2026)"
 							: view === "pareto"
 								? es
-									? "Precisión récord (MAE 4,990) + Bróker adaptativo al mercado: CatBoost v2 suma 2.120,0 pts (8,56 M€) sin acaparar caja"
-									: "Record accuracy (MAE 4.990) + market-adaptive Bróker: CatBoost v2 scores 2,120.0 pts (€8.56M) without hoarding cash"
+									? "Menor error del proyecto (4,990) + Bróker adaptativo: el modelo completo suma 2.120,0 pts (8,56 M€) sin acaparar caja"
+									: "Lowest project error (4.990) + market-adaptive Bróker: the full model scores 2,120.0 pts (€8.56M) without hoarding cash"
 								: es
 									? "Escala desde 0 · paquete sellado con hash el 12 nov 2026 antes del cierre de J8"
 									: "Zero-based scale · hash-sealed packet on Nov 12, 2026 before J8 lock"}
@@ -531,7 +531,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 							const isHuman = m.tag === "human";
 							const isXgb = m.name.startsWith("XGBoost");
 							const isLgb = m.name.startsWith("LightGBM");
-							const isV2Pts = m.name.includes("v2 (points only)");
+							const isV2Pts = m.name.includes("Full CatBoost (points only)");
 							const isRidge = m.name.startsWith("Ridge");
 							const labelLeft =
 								isLgb || isV2Pts
