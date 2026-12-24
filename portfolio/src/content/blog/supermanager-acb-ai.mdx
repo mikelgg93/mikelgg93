@@ -11,6 +11,7 @@ lang: "en"
 ---
 
 import StatCalloutBand from "@/components/supermanager/StatCalloutBand.astro";
+import InlineBadgeLink from "@/components/supermanager/InlineBadgeLink.astro";
 import ScoringKinkDiagram from "@/components/supermanager/ScoringKinkDiagram.astro";
 import LeagueTranslationChart from "@/components/supermanager/LeagueTranslationChart.astro";
 import FeatureImpactChart from "@/components/supermanager/FeatureImpactChart.astro";
@@ -24,7 +25,7 @@ import LeaderboardPercentileExplorer from "@/components/supermanager/Leaderboard
 import LabExperimentsChart from "@/components/supermanager/LabExperimentsChart";
 import ForeignScoutingCards from "@/components/supermanager/ForeignScoutingCards.astro";
 
-I follow Spain's [Liga Endesa](https://www.acb.com/), cheering on [San Pablo Burgos](https://www.sanpabloburgos.com/) every weekend, and I have also spent the last two years overthinking my Friday transfers in **[SuperManager ACB](https://supermanager.acb.com/)**. If you have never played it, the hook is simple: you manage a ten-player roster on a tight salary cap, score points straight from real weekend box scores, and try to grow your budget (**Bróker**) against **98,293 registered teams** in the Classic leaderboard.
+I follow Spain's <InlineBadgeLink href="https://www.acb.com/" icon="/images/leagues/acb.png" label="Liga Endesa" />, cheering on <InlineBadgeLink href="https://www.sanpabloburgos.com/" icon="/images/leagues/spb.png" label="San Pablo Burgos" /> every weekend, and I have also spent the last two years overthinking my Friday transfers in <InlineBadgeLink href="https://supermanager.acb.com/" icon="/images/leagues/sm.png" label="SuperManager ACB" bold />. If you have never played it, the hook is simple: you manage a ten-player roster on a tight salary cap, score points straight from real weekend box scores, and try to grow your budget (**Bróker**) against **98,293 registered teams** in the Classic leaderboard.
 
 This 2026–27 season, my team **EsoEsAntideportiva** sits at **#11,810** overall through Round 13 (**Top 12.0%**, just 21.2 points shy of the official Top 10%). For scale if you have never played: a solid ten-man weekend scores around **150–160 points** (15–16 per player), and **180+** is a monster round. That gave me a concrete benchmark and a weekend obsession: *how far can an AI get playing SuperManager on its own? Can it beat you (and me)?*
 

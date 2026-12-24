@@ -1,0 +1,26 @@
+---
+interface Props {
+	href: string;
+	icon: string;
+	label: string;
+	bold?: boolean;
+}
+
+const { href, icon, label, bold = false } = Astro.props;
+---
+
+<a
+	href={href}
+	target="_blank"
+	rel="noopener noreferrer"
+	class:list={[
+		"inline-flex items-center gap-1 align-baseline no-underline hover:text-[var(--sm-orange)] transition-colors",
+		bold ? "font-semibold" : "font-medium",
+	]}
+><img
+		src={icon}
+		alt=""
+		aria-hidden="true"
+		class="!m-0 !inline-block w-4 h-4 rounded-sm bg-white p-[1px] object-contain align-[-0.18em] shrink-0 border border-border/40"
+		loading="eager"
+	/><span class="underline decoration-border/70 underline-offset-4">{label}</span></a>
