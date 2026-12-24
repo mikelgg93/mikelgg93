@@ -24,10 +24,12 @@ const POS_BAR: Record<Position, string> = {
 function PlayerTile({
 	pl,
 	selected,
+	isForecast,
 	onSelect,
 }: {
 	pl: RealCourtPlayer;
 	selected: boolean;
+	isForecast?: boolean;
 	onSelect: () => void;
 }) {
 	const hasTransfer = Boolean(pl.swappedIn && pl.replacedNick);
@@ -66,7 +68,7 @@ function PlayerTile({
 							: "bg-background/85 text-foreground"
 					}`}
 				>
-					{pl.pts.toFixed(1)}
+					{isForecast ? `~${pl.pred.toFixed(1)}` : pl.pts.toFixed(1)}
 				</span>
 
 				{pl.cupo && (
@@ -234,8 +236,12 @@ export default function CourtLineupOptimizer({
 	const wings = round.players.filter((p) => p.pos === "Alero");
 	const bigs = round.players.filter((p) => p.pos === "Pivot");
 
-	const pctOfIdeal = (round.aiPts / round.idealPts) * 100;
-	const gapToIdeal = round.idealPts - round.aiPts;
+	const isForecast = Boolean(round.isForecast);
+	const pctOfIdeal =
+		!isForecast && round.idealPts > 0
+			? (round.aiPts / round.idealPts) * 100
+			: 0;
+	const gapToIdeal = !isForecast ? round.idealPts - round.aiPts : 0;
 
 	const fmtNum = (n: number, d = 1) =>
 		n.toLocaleString(locale, {
@@ -264,13 +270,17 @@ export default function CourtLineupOptimizer({
 				<div>
 					<div className="font-sans text-sm font-medium text-foreground">
 						{es
-							? "Equipo real de la IA por jornada (J1–J13) · Pista ACB y distancia al ideal"
-							: "Real AI roster by round (J1–J13) · ACB court & gap to ideal"}
+							? "Equipo real de la IA por jornada (J1–J13 + predicción en vivo J14)"
+							: "Real AI roster by round (J1–J13 + live J14 forecast)"}
 					</div>
 					<div className="font-mono text-[11px] text-muted-foreground mt-0.5">
-						{es
-							? `Acumulado J1–J${round.round}: ${fmtNum(round.cumAiPts)} pts (~Top ${fmtNum(cumTopPct)} % de 98.293 equipos)`
-							: `J1–J${round.round} cumulative: ${fmtNum(round.cumAiPts)} pts (~Top ${fmtNum(cumTopPct)}% of 98,293 teams)`}
+						{isForecast
+							? es
+								? `Predicción en vivo J14 (cierre 27 dic · 12:00 CET): ${fmtNum(round.predPts)} pts proyectados · ${round.transfers} cambios`
+								: `Live J14 forecast (locks Dec 27 · 12:00 CET): ${fmtNum(round.predPts)} projected pts · ${round.transfers} swaps`
+							: es
+								? `Acumulado J1–J${round.round}: ${fmtNum(round.cumAiPts)} pts (~Top ${fmtNum(cumTopPct)} % de 98.293 equipos)`
+								: `J1–J${round.round} cumulative: ${fmtNum(round.cumAiPts)} pts (~Top ${fmtNum(cumTopPct)}% of 98,293 teams)`}
 					</div>
 				</div>
 
@@ -290,8 +300,8 @@ export default function CourtLineupOptimizer({
 									? "Pausar"
 									: "Pause"
 								: es
-									? "Animar J1→J13"
-									: "Play J1→J13"}
+									? "Animar J1→J14"
+									: "Play J1→J14"}
 						</span>
 					</button>
 
@@ -319,10 +329,12 @@ export default function CourtLineupOptimizer({
 									className={`px-1.5 pb-2 pt-1 min-h-[34px] font-mono text-[10.5px] font-medium transition-colors cursor-pointer border-b-2 -mb-px ${
 										active
 											? "border-[var(--sm-orange)] text-foreground font-semibold"
-											: "border-transparent text-muted-foreground hover:text-foreground"
+											: r.isForecast
+												? "border-transparent text-[var(--sm-orange)] hover:opacity-80"
+												: "border-transparent text-muted-foreground hover:text-foreground"
 									}`}
 								>
-									{r.shortLabel}
+									{r.isForecast ? `${r.shortLabel}★` : r.shortLabel}
 								</button>
 							);
 						})}
@@ -414,6 +426,7 @@ export default function CourtLineupOptimizer({
 										key={`${round.id}-${pl.nick}`}
 										pl={pl}
 										selected={pl.nick === selectedPlayer.nick}
+										isForecast={isForecast}
 										onSelect={() => {
 											setPlaying(false);
 											setSelectedNick(pl.nick);
@@ -428,6 +441,7 @@ export default function CourtLineupOptimizer({
 										key={`${round.id}-${pl.nick}`}
 										pl={pl}
 										selected={pl.nick === selectedPlayer.nick}
+										isForecast={isForecast}
 										onSelect={() => {
 											setPlaying(false);
 											setSelectedNick(pl.nick);
@@ -442,6 +456,7 @@ export default function CourtLineupOptimizer({
 										key={`${round.id}-${pl.nick}`}
 										pl={pl}
 										selected={pl.nick === selectedPlayer.nick}
+										isForecast={isForecast}
 										onSelect={() => {
 											setPlaying(false);
 											setSelectedNick(pl.nick);
@@ -483,51 +498,77 @@ export default function CourtLineupOptimizer({
 
 				{/* Right column: Distance to Ideal Round Team + Selected Player */}
 				<div className="lg:col-span-5 divide-y divide-border/50">
-					<div className="pb-4 space-y-2.5">
+					<div className="pb-4 space-y-3">
 						<div className="flex items-baseline justify-between gap-2">
 							<span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-								{es
-									? `Distancia al equipo ideal (${round.shortLabel})`
-									: `Gap to ideal round team (${round.shortLabel})`}
+								{isForecast
+									? es
+										? "Predicción en vivo · Próxima jornada (J14)"
+										: "Live prospective forecast · Next round (J14)"
+									: es
+										? `Marcador de la jornada (${round.shortLabel})`
+										: `Round scoreboard (${round.shortLabel})`}
 							</span>
-							<span className="font-mono text-xs font-semibold text-[var(--sm-orange)] tabular-nums">
-								{fmtNum(pctOfIdeal, 1)}%
-							</span>
+							{isForecast ? (
+								<span className="font-mono text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-sm bg-[var(--sm-orange)]/15 text-[var(--sm-orange)]">
+									{es ? "En vivo" : "Live"}
+								</span>
+							) : (
+								<span className="font-mono text-xs font-semibold text-[var(--sm-orange)] tabular-nums">
+									{fmtNum(pctOfIdeal, 1)}% {es ? "del ideal" : "of ideal"}
+								</span>
+							)}
 						</div>
 
-						<div className="relative h-2.5 bg-muted/50 rounded-sm overflow-hidden">
-							<div
-								className="h-full rounded-sm transition-all duration-500 ease-out"
-								style={{
-									width: `${Math.min(100, pctOfIdeal)}%`,
-									background: "var(--sm-orange)",
-								}}
-							/>
-						</div>
+						{!isForecast && (
+							<div className="relative h-2.5 bg-muted/50 rounded-sm overflow-hidden">
+								<div
+									className="h-full rounded-sm transition-all duration-500 ease-out"
+									style={{
+										width: `${Math.min(100, pctOfIdeal)}%`,
+										background: "var(--sm-orange)",
+									}}
+								/>
+							</div>
+						)}
 
-						<div className="grid grid-cols-3 gap-2 font-mono text-[11px] tabular-nums pt-0.5">
-							<div>
+						<div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 font-mono text-[11px] tabular-nums pt-0.5">
+							<div className="rounded-sm border border-border/50 bg-muted/20 px-2.5 py-1.5">
 								<div className="text-[10px] text-muted-foreground">
-									{es ? "IA" : "AI"}
+									{es ? "Estimado IA" : "AI Projected"}
 								</div>
-								<div className="text-foreground font-semibold">
-									{fmtNum(round.aiPts)}
+								<div className="text-foreground font-semibold text-xs">
+									{fmtNum(round.predPts)}
 								</div>
 							</div>
-							<div>
+							<div className="rounded-sm border border-[var(--sm-orange)]/40 bg-[var(--sm-orange)]/5 px-2.5 py-1.5">
 								<div className="text-[10px] text-muted-foreground">
-									{es ? "Ideal" : "Ideal"}
+									{es ? "Real IA" : "AI Actual"}
 								</div>
-								<div className="text-foreground font-semibold">
-									{fmtNum(round.idealPts)}
+								<div className="text-[var(--sm-orange)] font-semibold text-xs">
+									{isForecast
+										? es
+											? "27 dic"
+											: "Dec 27"
+										: fmtNum(round.aiPts)}
 								</div>
 							</div>
-							<div className="text-right">
+							<div className="rounded-sm border border-border/50 bg-muted/20 px-2.5 py-1.5">
 								<div className="text-[10px] text-muted-foreground">
-									{es ? "Brecha" : "Gap"}
+									{es ? "Mejor equipo (#1)" : "Best team (#1)"}
 								</div>
-								<div className="text-[var(--sm-orange)] font-semibold">
-									−{fmtNum(gapToIdeal)}
+								<div className="text-foreground font-semibold text-xs">
+									{isForecast ? "—" : fmtNum(round.leaderPts)}
+								</div>
+							</div>
+							<div className="rounded-sm border border-border/50 bg-muted/20 px-2.5 py-1.5">
+								<div className="text-[10px] text-muted-foreground">
+									{es ? "Equipo ideal" : "Ideal team"}
+								</div>
+								<div className="text-foreground font-semibold text-xs">
+									{isForecast
+										? "—"
+										: `${fmtNum(round.idealPts)} (−${fmtNum(gapToIdeal)})`}
 								</div>
 							</div>
 						</div>
@@ -567,11 +608,15 @@ export default function CourtLineupOptimizer({
 									<span>{selectedPlayer.pos}</span>
 									<span>·</span>
 									<span className="tabular-nums text-foreground font-medium">
-										{fmtNum(selectedPlayer.pts)} {es ? "real" : "actual"}
+										{isForecast
+											? `${es ? "prev." : "pred."} ${fmtNum(selectedPlayer.pred)}`
+											: `${fmtNum(selectedPlayer.pts)} ${es ? "real" : "actual"}`}
 									</span>
-									<span className="tabular-nums">
-										({es ? "prev." : "pred."} {fmtNum(selectedPlayer.pred)})
-									</span>
+									{!isForecast && (
+										<span className="tabular-nums">
+											({es ? "prev." : "pred."} {fmtNum(selectedPlayer.pred)})
+										</span>
+									)}
 								</div>
 							</div>
 						</div>
