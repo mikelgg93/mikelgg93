@@ -59,9 +59,9 @@ const J1_J12_MODELS: ModelRow[] = [
 		points: 2099.0,
 		wealth: 8.8,
 		tag: "challenger",
-		noteEn: "Single-stage linear L2 model on points only (€8.80M, ~Top 18.0%).",
+		noteEn: "Single-stage linear L2 model on points only (€8.80M, ~Top 18.4%).",
 		noteEs:
-			"Modelo lineal Ridge en 1 paso solo a puntos (8,80 M€, ~Top 18,0 %).",
+			"Modelo lineal Ridge en 1 paso solo a puntos (8,80 M€, ~Top 18,4 %).",
 	},
 	{
 		name: "LightGBM (points only)",
@@ -89,9 +89,9 @@ const J1_J12_MODELS: ModelRow[] = [
 		wealth: 9.49,
 		tag: "baseline",
 		noteEn:
-			"Chasing 5-game hot streaks: lagged early (948.8), rallied on €9.49M Bróker (~Top 34%).",
+			"Chasing 5-game hot streaks: lagged early (948.8), rallied on €9.49M Bróker (~Top 35.4%).",
 		noteEs:
-			"Perseguir rachas de 5 partidos: arrancó flojo (948,8) y remontó con 9,49 M€ (~Top 34 %).",
+			"Perseguir rachas de 5 partidos: arrancó flojo (948,8) y remontó con 9,49 M€ (~Top 35,4 %).",
 	},
 	{
 		name: "Price-only control",
@@ -352,7 +352,11 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 												((2037.0 - row.points) / (2037.0 - 1805.8)) * 25.0
 											: 55.0;
 							const pctTag =
-								estPct > 50 ? ">50%" : `~Top ${estPct.toFixed(1)}%`;
+								row.tag === "human"
+									? "Top 12.0%"
+									: estPct > 50
+										? ">50%"
+										: `~Top ${estPct.toFixed(1)}%`;
 							return (
 								<div
 									key={row.name}
@@ -527,8 +531,25 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 							const isHuman = m.tag === "human";
 							const isXgb = m.name.startsWith("XGBoost");
 							const isLgb = m.name.startsWith("LightGBM");
-							const labelLeft = isLgb ? true : isXgb ? false : m.wealth! > 9.0;
-							const dy = isLgb ? -6 : isXgb ? 12 : 4;
+							const isV2Pts = m.name.includes("v2 (points only)");
+							const isRidge = m.name.startsWith("Ridge");
+							const labelLeft =
+								isLgb || isV2Pts
+									? true
+									: isXgb || isWin
+										? false
+										: m.wealth! > 9.0;
+							const dy = isLgb
+								? -6
+								: isV2Pts
+									? -8
+									: isWin
+										? 12
+										: isRidge
+											? 14
+											: isXgb
+												? 12
+												: 4;
 							return (
 								<g key={m.name}>
 									<circle

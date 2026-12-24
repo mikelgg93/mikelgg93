@@ -234,8 +234,8 @@ export default function SeasonTrajectoryChart({
 						role="img"
 						aria-label={
 							es
-								? "Gráfico animado de puntos acumulados de J1 a J12 comparando equipo ideal, líder #1, EsoEsAntideportiva, CatBoost Directo y percentiles"
-								: "Animated line chart of cumulative points from J1 to J12 comparing ideal oracle, #1 leader, EsoEsAntideportiva, Direct CatBoost, and percentiles"
+								? "Gráfico animado de puntos acumulados de J1 a J13 comparando equipo ideal legal, líder #1, EsoEsAntideportiva, Staged CatBoost v2 y percentiles"
+								: "Animated line chart of cumulative points from J1 to J13 comparing legal ideal oracle, #1 leader, EsoEsAntideportiva, Staged CatBoost v2, and percentiles"
 						}
 					>
 						{/* Shaded gap from AI to Ideal Oracle (J1–J12) */}
@@ -465,8 +465,8 @@ export default function SeasonTrajectoryChart({
 						</span>
 						<span className="text-[var(--sm-orange)] font-semibold">
 							{es
-								? "Total J1–J13: 59,3 % del ideal legal (picos >70 % en J3 y J10)"
-								: "J1–J13 total: 59.3% of legal ideal (peaks >70% in J3 & J10)"}
+								? "59,3 % del ideal legal continuo (3.577,8) · 54,4 % frente al ideal libre por jornada (picos 66–68 % en J3 y J10)"
+								: "59.3% of legal continuous ideal (3,577.8) · 54.4% vs. unconstrained per-round ideal (66–68% peaks in J3 & J10)"}
 						</span>
 					</div>
 

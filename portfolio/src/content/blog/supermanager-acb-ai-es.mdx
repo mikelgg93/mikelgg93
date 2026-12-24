@@ -81,7 +81,7 @@ Antes de entrenar un solo árbol necesitaba una base de datos histórica complet
     { value: "3.175", label: "Partidos oficiales ACB", detail: "75.317 registros de actas" },
     { value: "991", label: "Actas internacionales", detail: "Euroliga, EuroCup, BCL, FEC y Ventanas FIBA" },
     { value: "965", label: "Temporadas extranjeras", detail: "10 ligas · 403 jugadores ACB enlazados" },
-    { value: "4,990", label: "MAE récord J1–J13", detail: "4,832 en debutantes (n=442)" },
+    { value: "4,990", label: "MAE récord J1–J13", detail: "4,832 en debutantes (n=442 partidos)" },
   ]}
   caption="Cada fila se reconstruye exactamente al cierre del sábado usando solo partidos, precios y rotaciones terminados antes del salto inicial."
 />
@@ -113,12 +113,12 @@ Aquí aparece una lección crucial del baloncesto aplicado a datos: nuestro **Ca
 | Familia / Modelo | Analogía rápida | Puntos J1–J13 | Posición aprox. | Qué pasó en realidad |
 | --- | --- | ---: | ---: | --- |
 | **Control por precio** | Solo mira la etiqueta del precio | 1.281,4 | >50 % | El mercado reacciona tarde a lesiones y rotaciones (5,42 M€) |
-| **Forma reciente (Recent-5)** | El cazador de rachas | 1.940,6 | ~Top 34 % | Pierde en J1–J7 (948,8), pero remonta con 9,49 M€ de Bróker |
+| **Forma reciente (Recent-5)** | El cazador de rachas | 1.940,6 | ~Top 35,4 % | Pierde en J1–J7 (948,8), pero remonta con 9,49 M€ de Bróker |
 | **XGBoost (solo puntos)** | Adivina la nota final en un solo paso | 1.974,4 | ~Top 32,0 % | Mezcla ceros DNP con el +20 % (8,29 M€) |
 | **LightGBM (solo puntos)** | Adivina la nota final en un solo paso | 2.043,2 | ~Top 24,3 % | Mismo problema que XGBoost (8,09 M€) |
-| **Ridge (solo puntos)** | Regresión lineal conservadora en 1 paso | 2.099,0 | ~Top 18,0 % | Más estable que LightGBM/XGBoost (8,80 M€), sin relaciones no lineales |
+| **Ridge (solo puntos)** | Regresión lineal conservadora en 1 paso | 2.099,0 | ~Top 18,4 % | Más estable que LightGBM/XGBoost (8,80 M€), sin relaciones no lineales |
 | **CatBoost v2 (elegido · MAE 4,990)** | 4 especialistas + 10 ligas + fatiga 72h + Bróker adaptativo | **2.120,0** | **~Top 16,2 %** | **Mejor `MAE` global y en debutantes (`4,832`), Top 5 % en J1 (8,56 M€)** |
-| **CatBoost v1 (solo ACB · MAE 5,020)** | 4 especialistas solo ACB + Bróker fijo | 2.176,4 | ~Top 10,2 % | Peor `MAE`, pero mejor suerte en 3 cruces clave de J10–J13 (9,28 M€) |
+| **CatBoost v1 (solo ACB · MAE 5,020)** | 4 especialistas solo ACB + Bróker fijo (`w=3`) | 2.176,4 | ~Top 10,2 % | Política de Bróker distinta y mejor suerte en 3 cruces de J10–J13 (9,28 M€) |
 
 Para entrenar sin hacerse trampas al solitario usé **validación cronológica**: es como tapar los resultados futuros del periódico. Cuando el modelo predice la jornada $t$, solo ha visto partidos cerrados antes del salto inicial de $t$, con pesos congelados el 1 de julio de 2026.
 
@@ -147,7 +147,7 @@ Con las previsiones sobre la mesa entra en escena el **director deportivo matem�
 
 $$
 \begin{aligned}
-\max_{x \in \{0,1\}^{N_t}} \quad &\sum_{i=1}^{N_t} \left(\widehat{\text{Puntos}}_i + w \cdot \frac{\widehat{\Delta \text{Broker}}_i}{100.000}\right) x_i \\[6pt]
+\max_{x \in \{0,1\}^{N_t}} \quad &\sum_{i=1}^{N_t} \left(\widehat{\text{Puntos}}_i + w_t \cdot \frac{\widehat{\Delta \text{Broker}}_i}{100.000}\right) x_i \\[6pt]
 \text{s.a.} \quad &\begin{cases}
 \sum_i p_{i,t} x_i \le C_{t-1} + \sum_{i \in S_{t-1}} p_{i,t} \\
 \text{posiciones} = (2, 4, 4),\; \text{cupos} \ge 4,\; \text{extras} \le 2 \\
@@ -184,7 +184,7 @@ Reproducir la fórmula oficial del Bróker con un margen de un solo euro en 53.9
   ]}
 />
 
-Aquí aparece la gran lección económica del juego. En trece semanas el mercado sufre una **inflación del +48 %**: el equipo legal más caro posible (2B+4A+4P con al menos 4 cupos) pasa de costar **7,12 M€ en la J1** a **10,55 M€ en la J13**. Cuando dejé el peso del Bróker fijo (`w = 3`) en el nuevo **CatBoost v2**, el optimizador acumuló **9,76 M€** (récord absoluto de caja, +790k € sobre mi equipo), pero **estaba desperdiciando puntos por seguir persiguiendo dinero que ya no necesitaba** (`2.060,0 pts`). La solución sin fijar un tope arbitrario en euros es hacer el **Bróker adaptativo al mercado de cada jornada**: cada sábado el solver calcula cuánto cuesta el equipo legal más caro ese día y reduce el peso del Bróker proporcionalmente conforme tu patrimonio se acerca al 90 % de ese techo (`w_t = 4 · max(0, 1 - patrimonio / (0,90 · techo_mercado_t))`). Así deja de acaparar caja y gasta su presupuesto en puntos puros: **salta +60,0 puntos de golpe hasta 2.120,0 pts** (y hasta 2.125,6 pts jugando a puntos puros, 1.247,2 en J1–J7).
+Aquí aparece la gran lección económica del juego. En trece semanas el mercado sufre una **inflación del +48 %**: el equipo legal más caro posible (2B+4A+4P con al menos 4 cupos) pasa de costar **7,12 M€ en la J1** a **10,55 M€ en la J13**. Cuando dejé el peso del Bróker fijo (`w = 3`) en el nuevo **CatBoost v2**, el optimizador acumuló **9,76 M€** (récord absoluto de caja, +790k € sobre mi equipo), pero **estaba desperdiciando puntos por seguir persiguiendo dinero que ya no necesitaba** (`2.060,0 pts`). La solución sin fijar un tope arbitrario en euros es hacer el **Bróker adaptativo al mercado de cada jornada**: cada sábado el solver calcula cuánto cuesta el equipo legal más caro ese día y reduce el peso del Bróker proporcionalmente conforme tu patrimonio se acerca al 90 % de ese techo (`w_t = 4 · max(0, 1 - patrimonio / (0,90 · techo_mercado_t))`). Así deja de acaparar caja y gasta su presupuesto en puntos puros: **salta +60,0 puntos de golpe hasta 2.120,0 pts** (y en una simulación aparte jugando solo a puntos con `w = 0`, el mismo predictor v2 suma `1.247,2` en J1–J7 y `2.125,6` en J1–J13).
 
 ### Cuatro hallazgos curiosos al escarbar los datos
 
@@ -207,7 +207,7 @@ También probé filtros duros anti-ceros (descartar a quien baje del 80 % de pro
 
 La segunda prueba fue el fuego real prospectivo: **una jornada congelada en vivo (J8, sellada el jueves 12 de noviembre de 2026 antes del cierre del fin de semana)**. Sellé criptográficamente con hash el paquete del modelo activo entonces (*context-v3*) para no poder tocarlo después. Hizo cuatro cambios, sumó **129,8 puntos** (+40,0 frente a quedarse quieto con 89,8, y 10,2 por detrás de mis 140,0 reales) y destapó un fallo de producción muy instructivo. Para forzar que los minutos de un equipo sumaran 200 (cinco jugadores por cuarenta minutos), el posprocesador inflaba al alza a los sanos cuando las bajas dejaban la suma cerca de 100. El resultado fue cómico: subió a Justin Robinson de 20,0 a 37,4 minutos proyectados (jugó 15,1) y a Andrés Feliz de 18,6 a 38,0 (jugó 24,0). La corrección fue inmediata: tope máximo de 200 minutos por equipo y prohibido inflar al alza. Pausé los envíos sellados entre J9 y J12 mientras reconstruía los cuatro submodelos de CatBoost y corregía ese normalizador.
 
-La tercera prueba fue la **calibración cronológica fuera de muestra** en el bloque de validación previo a julio de 2026: el modelo v2 mejora al baseline tanto antes de empezar la temporada (`cal_MAE` de `5,391` a `5,389`) como en las 13 jornadas de 2026–27 (`5,020` a `4,990`), confirmando que la mejora de precisión es real y no un espejismo de una sola jornada.
+La tercera prueba fue la **calibración cronológica fuera de muestra** en el bloque de validación previo a julio de 2026: el modelo v2 iguala al baseline en pretemporada (error de validación de `5,389` frente a `5,391`) antes de despegar en cuanto entran los debutantes extranjeros y la fatiga semanal de la temporada 2026–27, confirmando que no sobreajusta el pasado.
 
 En la gráfica de abajo puedes ver las tres perspectivas juntas y animadas: el ritmo acumulado frente al equipo ideal y los percentiles del Clásico, la **brecha exacta por jornada contra el equipo ideal**, y la evolución en percentiles.
 

@@ -81,7 +81,7 @@ Before training a single tree, I needed a chronological database with **zero fut
     { value: "3,175", label: "Official ACB games", detail: "75,317 box-score records" },
     { value: "991", label: "International box scores", detail: "EuroLeague, EuroCup, BCL, FEC & FIBA Windows" },
     { value: "965", label: "Foreign player-seasons", detail: "10 leagues · 403 linked ACB players" },
-    { value: "4.990", label: "Record J1–J13 MAE", detail: "4.832 on newcomers (n=442)" },
+    { value: "4.990", label: "Record J1–J13 MAE", detail: "4.832 on newcomers (n=442 player-games)" },
   ]}
   caption="Every feature is reconstructed strictly at Saturday lock using only games, prices, and coach rotations completed before tip-off."
 />
@@ -113,12 +113,12 @@ That comparison uncovered a classic basketball-analytics trap: **Staged CatBoost
 | Model family | Everyday analogy | J1–J13 pts | Est. rank | What actually happened |
 | --- | --- | ---: | ---: | --- |
 | **Price-only control** | Buys purely by price tag | 1,281.4 | >50% | Market prices lag injuries and sudden rotation shifts (€5.42M) |
-| **Recent-5 form** | The hot-hand streak chaser | 1,940.6 | ~Top 34% | Bleeds early in J1–J7 (948.8), then rallies on €9.49M Bróker |
+| **Recent-5 form** | The hot-hand streak chaser | 1,940.6 | ~Top 35.4% | Bleeds early in J1–J7 (948.8), then rallies on €9.49M Bróker |
 | **XGBoost (points only)** | Guesses final score in one shot | 1,974.4 | ~Top 32.0% | Blurs DNP zeros with the +20% bonus (€8.29M) |
 | **LightGBM (points only)** | Guesses final score in one shot | 2,043.2 | ~Top 24.3% | Same single-stage flaw as XGBoost (€8.09M) |
-| **Ridge (points only)** | Conservative linear model in one shot | 2,099.0 | ~Top 18.0% | Steadier than LightGBM/XGBoost (€8.80M), misses nonlinearities |
+| **Ridge (points only)** | Conservative linear model in one shot | 2,099.0 | ~Top 18.4% | Steadier than LightGBM/XGBoost (€8.80M), misses nonlinearities |
 | **Staged CatBoost v2 (selected · MAE 4.990)** | 4 specialists + 10 leagues + 72h fatigue + adaptive Bróker | **2,120.0** | **~Top 16.2%** | **Best global & newcomer MAE (`4.832`), Top 5% in J1 (€8.56M)** |
-| **Staged CatBoost v1 (ACB only · MAE 5.020)** | 4 specialists ACB-only + constant Bróker | 2,176.4 | ~Top 10.2% | Higher MAE, luckier on 3 late-round coin flips (€9.28M) |
+| **Staged CatBoost v1 (ACB only · MAE 5.020)** | 4 specialists ACB-only + constant Bróker (`w=3`) | 2,176.4 | ~Top 10.2% | Different Bróker policy & luckier on 3 late-round coin flips (€9.28M) |
 
 Every model is trained with **chronological validation**: think of it as covering up next week's newspaper so the model can never peek ahead. When predicting round $t$, it sees only games finished before round $t$'s lock, with weights frozen on July 1, 2026.
 
@@ -147,7 +147,7 @@ Once forecasts are ready, the **mathematical general manager** steps in: an exac
 
 $$
 \begin{aligned}
-\max_{x \in \{0,1\}^{N_t}} \quad &\sum_{i=1}^{N_t} \left(\widehat{\text{Points}}_i + w \cdot \frac{\widehat{\Delta \text{Broker}}_i}{100{,}000}\right) x_i \\[6pt]
+\max_{x \in \{0,1\}^{N_t}} \quad &\sum_{i=1}^{N_t} \left(\widehat{\text{Points}}_i + w_t \cdot \frac{\widehat{\Delta \text{Broker}}_i}{100{,}000}\right) x_i \\[6pt]
 \text{s.t.} \quad &\begin{cases}
 \sum_i p_{i,t} x_i \le C_{t-1} + \sum_{i \in S_{t-1}} p_{i,t} \\
 \text{positions} = (2, 4, 4),\; \text{cupos} \ge 4,\; \text{extras} \le 2 \\
@@ -184,7 +184,7 @@ Reproducing the official Bróker formula within €1 on 53,910 out of 53,911 his
   ]}
 />
 
-Here is the core economic lesson of the game. Across thirteen weeks the market inflates by **+48%**: the single most expensive legal ten-man squad (2G+4W+4B with at least 4 domestic cupos) climbs from **€7.12M in J1** to **€10.55M in J13**. When I left the Bróker weight fixed at `w = 3` on **CatBoost v2**, the optimizer hoarded an all-time record **€9.76M** (+€790k ahead of my own squad), but **it was sacrificing weekly points to chase cash it no longer needed** (`2,060.0 pts`). The clean fix without hardcoding a fixed euro cap is **market-adaptive Bróker**: every Saturday the solver computes the exact cost of that matchday's priciest legal roster and scales Bróker priority down smoothly as your wealth approaches 90% of that ceiling (`w_t = 4 · max(0, 1 - wealth / (0.90 · market_ceiling_t))`). It stops hoarding cash and spends its budget on pure points: **jumping +60.0 points to 2,120.0 pts** (and 2,125.6 pts on pure points, 1,247.2 in J1–J7).
+Here is the core economic lesson of the game. Across thirteen weeks the market inflates by **+48%**: the single most expensive legal ten-man squad (2G+4W+4B with at least 4 domestic cupos) climbs from **€7.12M in J1** to **€10.55M in J13**. When I left the Bróker weight fixed at `w = 3` on **CatBoost v2**, the optimizer hoarded an all-time record **€9.76M** (+€790k ahead of my own squad), but **it was sacrificing weekly points to chase cash it no longer needed** (`2,060.0 pts`). The clean fix without hardcoding a fixed euro cap is **market-adaptive Bróker**: every Saturday the solver computes the exact cost of that matchday's priciest legal roster and scales Bróker priority down smoothly as your wealth approaches 90% of that ceiling (`w_t = 4 · max(0, 1 - wealth / (0.90 · market_ceiling_t))`). It stops hoarding cash and spends its budget on pure points: **jumping +60.0 points to 2,120.0 pts** (and in a separate pure-points `w = 0` run, the same v2 forecaster scores `1,247.2` in J1–J7 and `2,125.6` over J1–J13).
 
 ### Four curious findings hiding in the data
 
@@ -207,7 +207,7 @@ I also tested aggressive anti-DNP filters (dropping any player below 80% playing
 
 The second test was real-world prospective fire: **one live round (J8, sealed on Thursday November 12, 2026 before weekend lock)**. I cryptographically timestamped (hash-sealed) the recommendation from the earlier active model (*context-v3*) so it could not be edited afterward. It made four swaps, scored **129.8 points** (+40.0 over holding the J7 roster at 89.8, and 10.2 behind my actual 140.0), and caught a real production bug. To keep team minutes summing to 200 (five players times 40 minutes), the post-processor scaled healthy players upward whenever injuries dragged the raw total near 100. That pushed Justin Robinson from 20.0 to 37.4 projected minutes (he played 15.1) and Andrés Feliz from 18.6 to 38.0 (he played 24.0). The fix was simple: cap teams at 200 minutes and never inflate upward. I paused frozen live trials during J9–J12 while rebuilding the four CatBoost heads and fixing that normalizer.
 
-The third test was **chronological out-of-sample calibration** on the pre-July 2026 validation split: v2 beats the ACB-only baseline both before the season starts (`cal_MAE` `5.391` down to `5.389`) and across all 13 rounds of 2026–27 (`5.020` down to `4.990`), confirming that the accuracy gain is genuine rather than a single-round fluke.
+The third test was **chronological out-of-sample calibration** on the pre-July 2026 validation split: v2 matches the ACB-only baseline in pre-season validation (`5.389` vs `5.391`) before pulling ahead once 2026–27 imports and mid-week fatigue kick in, confirming the added features do not overfit historical data.
 
 Below you can explore all three views with animated transitions: cumulative pace against the ideal team and Classic percentiles, the **per-round gap to the ideal team**, and percentile trajectory.
 
