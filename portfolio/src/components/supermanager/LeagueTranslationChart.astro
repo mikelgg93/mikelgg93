@@ -6,19 +6,19 @@ interface Props {
 const es = (Astro.props.lang ?? "en") === "es";
 
 const LEAGUES = [
-	{ nameEn: "NBA", nameEs: "NBA", mult: 1.66, tier: "top" },
-	{ nameEn: "EuroLeague", nameEs: "Euroliga", mult: 1.55, tier: "top" },
-	{ nameEn: "EuroCup", nameEs: "EuroCup", mult: 1.22, tier: "mid" },
-	{ nameEn: "Italy Serie A", nameEs: "Italia Serie A", mult: 1.21, tier: "mid" },
-	{ nameEn: "Greece GBL", nameEs: "Grecia GBL", mult: 1.15, tier: "mid" },
-	{ nameEn: "ABA Adriatic", nameEs: "ABA Adriática", mult: 1.09, tier: "base" },
-	{ nameEn: "Israel BSL", nameEs: "Israel BSL", mult: 1.08, tier: "base" },
-	{ nameEn: "France Pro A", nameEs: "Francia Pro A", mult: 1.08, tier: "base" },
-	{ nameEn: "Turkey BSL", nameEs: "Turquía BSL", mult: 1.07, tier: "base" },
+	{ nameEn: "NBA", nameEs: "NBA", mult: 1.27, tier: "top" },
+	{ nameEn: "EuroLeague", nameEs: "Euroliga", mult: 1.19, tier: "top" },
+	{ nameEn: "EuroCup", nameEs: "EuroCup", mult: 0.93, tier: "mid" },
+	{ nameEn: "Italy Serie A", nameEs: "Italia Serie A", mult: 0.93, tier: "mid" },
+	{ nameEn: "Greece GBL", nameEs: "Grecia GBL", mult: 0.88, tier: "mid" },
+	{ nameEn: "ABA Adriatic", nameEs: "ABA Adriática", mult: 0.83, tier: "base" },
+	{ nameEn: "Israel BSL", nameEs: "Israel BSL", mult: 0.83, tier: "base" },
+	{ nameEn: "France Pro A", nameEs: "Francia Pro A", mult: 0.83, tier: "base" },
+	{ nameEn: "Turkey BSL", nameEs: "Turquía BSL", mult: 0.82, tier: "base" },
 	{
 		nameEn: "Australia NBL",
 		nameEs: "Australia NBL",
-		mult: 1.07,
+		mult: 0.82,
 		tier: "base",
 	},
 ];
@@ -70,9 +70,9 @@ const RADAR = [
 	},
 ];
 
-// Map [0.80, 1.75] -> [0%, 100%]
-const MIN_X = 0.8;
-const MAX_X = 1.75;
+// Map [0.60, 1.35] -> [0%, 100%]
+const MIN_X = 0.6;
+const MAX_X = 1.35;
 const pct = (v: number) => (((v - MIN_X) / (MAX_X - MIN_X)) * 100).toFixed(1);
 const acbPct = pct(1.0);
 ---
@@ -188,8 +188,8 @@ const acbPct = pct(1.0);
 
 	<figcaption class="mt-4 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
 		{es
-			? "El prior extranjero guía al modelo en las primeras jornadas y se diluye suavemente (5 / (partidos_ACB + 5)) en cuanto llegan minutos reales en España. Error en debutantes: baja de 4,891 a 4,832 MAE (n = 442 partidos)."
-			: "The foreign prior guides early rounds and decays smoothly (5 / (acb_games + 5)) as real ACB minutes accumulate. Newcomer prediction error drops from 4.891 to 4.832 MAE (n = 442 player-games)."}
+			? "Equivalencia ajustada a la misma fórmula (descontando el factor 1,31× de faltas recibidas que Basketball-Reference no publica): solo NBA y Euroliga superan a la ACB (1,00×). El prior extranjero guía al modelo al inicio y se diluye suavemente (5 / (partidos_ACB + 5)). Error en debutantes: baja de 4,891 a 4,832 MAE (n = 442)."
+			: "Apples-to-apples difficulty on the same formula (stripping out the 1.31× fouls-drawn offset omitted by Basketball-Reference): only NBA and EuroLeague sit above ACB (1.00×). The foreign prior guides early rounds and decays smoothly (5 / (acb_games + 5)). Newcomer error drops from 4.891 to 4.832 MAE (n = 442)."}
 	</figcaption>
 </figure>
 
