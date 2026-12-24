@@ -11,13 +11,10 @@ interface TargetCard {
 	posEn: string;
 	posEs: string;
 	club: string;
-	leagueId: string;
-	leagueShort: string;
+	leagueLogo: string;
 	leagueEn: string;
 	leagueEs: string;
 	leagueUrl: string;
-	leagueBg: string;
-	leagueAccent: string;
 	rateEn: string;
 	rateEs: string;
 	projPirEn: string;
@@ -38,13 +35,10 @@ const TARGETS: TargetCard[] = [
 		posEn: "Center",
 		posEs: "Pívot",
 		club: "Hapoel Jerusalem",
-		leagueId: "EC",
-		leagueShort: "EC",
+		leagueLogo: "/images/leagues/ec.png",
 		leagueEn: "EuroCup",
 		leagueEs: "EuroCup",
 		leagueUrl: "https://www.euroleaguebasketball.net/eurocup/",
-		leagueBg: "#0F3D5E",
-		leagueAccent: "#00B2A9",
 		rateEn: "0.96 PIR/min",
 		rateEs: "0,96 val/min",
 		projPirEn: "~18.8 PIR/g",
@@ -63,13 +57,10 @@ const TARGETS: TargetCard[] = [
 		posEn: "Center",
 		posEs: "Pívot",
 		club: "U-BT Cluj-Napoca",
-		leagueId: "ABA",
-		leagueShort: "ABA",
+		leagueLogo: "/images/leagues/aba.png",
 		leagueEn: "EuroCup + ABA",
 		leagueEs: "EuroCup + ABA",
 		leagueUrl: "https://www.aba-liga.com/",
-		leagueBg: "#0B4F8A",
-		leagueAccent: "#F4C300",
 		rateEn: "0.91 PIR/min",
 		rateEs: "0,91 val/min",
 		projPirEn: "~20.2 PIR/g",
@@ -88,13 +79,10 @@ const TARGETS: TargetCard[] = [
 		posEn: "Guard",
 		posEs: "Base-Escolta",
 		club: "Paris Basketball",
-		leagueId: "FRA",
-		leagueShort: "PRO A",
+		leagueLogo: "/images/leagues/fra.png",
 		leagueEn: "France Pro A",
 		leagueEs: "Francia Pro A",
 		leagueUrl: "https://www.lnb.fr/",
-		leagueBg: "#002395",
-		leagueAccent: "#ED2939",
 		rateEn: "0.87 PIR/min",
 		rateEs: "0,87 val/min",
 		projPirEn: "~18.6 PIR/g",
@@ -113,13 +101,10 @@ const TARGETS: TargetCard[] = [
 		posEn: "Center",
 		posEs: "Pívot",
 		club: "Hapoel Holon",
-		leagueId: "ISR",
-		leagueShort: "ISR",
+		leagueLogo: "/images/leagues/isr.png",
 		leagueEn: "Israel BSL",
 		leagueEs: "Israel BSL",
 		leagueUrl: "https://basket.co.il/",
-		leagueBg: "#0038B8",
-		leagueAccent: "#FFFFFF",
 		rateEn: "0.82 PIR/min",
 		rateEs: "0,82 val/min",
 		projPirEn: "~21.3 PIR/g",
@@ -138,13 +123,10 @@ const TARGETS: TargetCard[] = [
 		posEn: "Center",
 		posEs: "Pívot",
 		club: "Brisbane Bullets",
-		leagueId: "AUS",
-		leagueShort: "NBL",
+		leagueLogo: "/images/leagues/aus.png",
 		leagueEn: "Australia NBL",
 		leagueEs: "Australia NBL",
 		leagueUrl: "https://www.nbl.com.au/",
-		leagueBg: "#006847",
-		leagueAccent: "#FFCD00",
 		rateEn: "0.77 PIR/min",
 		rateEs: "0,77 val/min",
 		projPirEn: "~19.6 PIR/g",
@@ -163,13 +145,10 @@ const TARGETS: TargetCard[] = [
 		posEn: "Guard",
 		posEs: "Escolta",
 		club: "Trabzonspor",
-		leagueId: "TUR",
-		leagueShort: "BSL",
+		leagueLogo: "/images/leagues/tur.png",
 		leagueEn: "Turkey BSL",
 		leagueEs: "Turquía BSL",
 		leagueUrl: "https://www.tbf.org.tr/ligler/bsl",
-		leagueBg: "#E30A17",
-		leagueAccent: "#FFFFFF",
 		rateEn: "0.73 PIR/min",
 		rateEs: "0,73 val/min",
 		projPirEn: "~19.1 PIR/g",
@@ -188,13 +167,10 @@ const TARGETS: TargetCard[] = [
 		posEn: "Forward",
 		posEs: "Alero",
 		club: "Germani Brescia",
-		leagueId: "ITA",
-		leagueShort: "LBA",
+		leagueLogo: "/images/leagues/ita.png",
 		leagueEn: "Italy Serie A",
 		leagueEs: "Italia Serie A",
 		leagueUrl: "https://www.legabasket.it/",
-		leagueBg: "#008C45",
-		leagueAccent: "#CD212A",
 		rateEn: "0.73 PIR/min",
 		rateEs: "0,73 val/min",
 		projPirEn: "~19.0 PIR/g",
@@ -275,7 +251,7 @@ const STARS = [
 							</div>
 						</div>
 
-						{/* Clickable League Crest + Label */}
+						{/* Clickable Official League Logo + Label */}
 						<a
 							href={t.leagueUrl}
 							target="_blank"
@@ -283,28 +259,14 @@ const STARS = [
 							class="shrink-0 group flex items-center gap-1.5 rounded-full border border-border/50 bg-background/80 pl-1 pr-2 py-0.5 hover:border-[var(--sm-orange)] transition-colors no-underline"
 							title={es ? `Web oficial de ${t.leagueEs}` : `Official ${t.leagueEn} site`}
 						>
-							<svg viewBox="0 0 28 28" class="w-5 h-5 shrink-0" aria-hidden="true">
-								<defs>
-									<clipPath id={`card-clip-${t.name.replace(/\s+/g, "-")}`}>
-										<circle cx="14" cy="14" r="13" />
-									</clipPath>
-								</defs>
-								<g clip-path={`url(#card-clip-${t.name.replace(/\s+/g, "-")})`}>
-									<rect width="28" height="28" fill={t.leagueBg} />
-									<path d="M0 19 L28 12 L28 28 L0 28 Z" fill={t.leagueAccent} opacity="0.32" />
-									<text
-										x="14"
-										y="16.8"
-										text-anchor="middle"
-										fill="#FFFFFF"
-										font-family="system-ui, -apple-system, sans-serif"
-										font-weight="700"
-										font-size={t.leagueShort.length > 3 ? "5.8" : "7.5"}
-									>
-										{t.leagueShort}
-									</text>
-								</g>
-							</svg>
+							<span class="w-5 h-5 rounded-full bg-white p-0.5 flex items-center justify-center overflow-hidden shrink-0 border border-border/30">
+								<img
+									src={t.leagueLogo}
+									alt={es ? `Logo ${t.leagueEs}` : `${t.leagueEn} logo`}
+									class="w-full h-full object-contain"
+									loading="lazy"
+								/>
+							</span>
 							<span class="text-[10.5px] font-medium text-foreground/85 group-hover:text-[var(--sm-orange)] transition-colors whitespace-nowrap">
 								{es ? t.leagueEs : t.leagueEn}
 							</span>
@@ -355,11 +317,14 @@ const STARS = [
 			rel="noopener noreferrer"
 			class="inline-flex items-center gap-2 text-xs font-semibold text-foreground hover:text-[var(--sm-orange)] transition-colors no-underline"
 		>
-			<svg viewBox="0 0 28 28" class="w-5 h-5 shrink-0" aria-hidden="true">
-				<circle cx="14" cy="14" r="13" fill="#1A1A1A" />
-				<circle cx="14" cy="14" r="10" fill="none" stroke="#F37021" stroke-width="2" />
-				<text x="14" y="17" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-weight="700" font-size="7.5">EL</text>
-			</svg>
+			<span class="w-6 h-6 rounded-md bg-white p-0.5 flex items-center justify-center shrink-0 border border-border/40">
+				<img
+					src="/images/leagues/el.png"
+					alt={es ? "Logo oficial Euroliga" : "Official EuroLeague logo"}
+					class="w-full h-full object-contain"
+					loading="lazy"
+				/>
+			</span>
 			<span>{es ? "Escalón superestrellas Euroliga" : "EuroLeague superstar tier"}</span>
 		</a>
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">

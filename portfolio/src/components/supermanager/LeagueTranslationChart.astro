@@ -7,149 +7,115 @@ const es = (Astro.props.lang ?? "en") === "es";
 
 interface LeagueNode {
 	id: string;
-	short: string;
+	logo: string;
+	darkBg?: boolean;
 	nameEn: string;
 	nameEs: string;
 	url: string;
 	mult: number;
 	tier: "above" | "acb" | "mid" | "below";
-	bg: string;
-	accent: string;
-	text: string;
 }
 
 const LEAGUES: LeagueNode[] = [
 	{
 		id: "NBA",
-		short: "NBA",
+		logo: "/images/leagues/nba.png",
 		nameEn: "NBA",
 		nameEs: "NBA",
 		url: "https://www.nba.com/",
 		mult: 1.27,
 		tier: "above",
-		bg: "#17408B",
-		accent: "#C9082A",
-		text: "#FFFFFF",
 	},
 	{
 		id: "EL",
-		short: "EL",
+		logo: "/images/leagues/el.png",
 		nameEn: "EuroLeague",
 		nameEs: "Euroliga",
 		url: "https://www.euroleaguebasketball.net/euroleague/",
 		mult: 1.19,
 		tier: "above",
-		bg: "#1A1A1A",
-		accent: "#F37021",
-		text: "#FFFFFF",
 	},
 	{
 		id: "ACB",
-		short: "ACB",
+		logo: "/images/leagues/acb.png",
 		nameEn: "Liga Endesa",
 		nameEs: "Liga Endesa",
 		url: "https://www.acb.com/",
 		mult: 1.0,
 		tier: "acb",
-		bg: "#003B73",
-		accent: "#F5A623",
-		text: "#FFFFFF",
 	},
 	{
 		id: "EC",
-		short: "EC",
+		logo: "/images/leagues/ec.png",
 		nameEn: "EuroCup",
 		nameEs: "EuroCup",
 		url: "https://www.euroleaguebasketball.net/eurocup/",
 		mult: 0.93,
 		tier: "mid",
-		bg: "#0F3D5E",
-		accent: "#00B2A9",
-		text: "#FFFFFF",
 	},
 	{
 		id: "ITA",
-		short: "LBA",
+		logo: "/images/leagues/ita.png",
 		nameEn: "Italy",
 		nameEs: "Italia",
 		url: "https://www.legabasket.it/",
 		mult: 0.93,
 		tier: "mid",
-		bg: "#008C45",
-		accent: "#CD212A",
-		text: "#FFFFFF",
 	},
 	{
 		id: "GRE",
-		short: "GBL",
+		logo: "/images/leagues/gre.png",
+		darkBg: true,
 		nameEn: "Greece",
 		nameEs: "Grecia",
 		url: "https://www.esake.gr/",
 		mult: 0.88,
 		tier: "mid",
-		bg: "#0D5EAF",
-		accent: "#E5F0FA",
-		text: "#FFFFFF",
 	},
 	{
 		id: "ABA",
-		short: "ABA",
+		logo: "/images/leagues/aba.png",
 		nameEn: "ABA",
 		nameEs: "ABA",
 		url: "https://www.aba-liga.com/",
 		mult: 0.83,
 		tier: "below",
-		bg: "#0B4F8A",
-		accent: "#F4C300",
-		text: "#FFFFFF",
 	},
 	{
 		id: "ISR",
-		short: "ISR",
+		logo: "/images/leagues/isr.png",
 		nameEn: "Israel",
 		nameEs: "Israel",
 		url: "https://basket.co.il/",
 		mult: 0.83,
 		tier: "below",
-		bg: "#0038B8",
-		accent: "#FFFFFF",
-		text: "#FFFFFF",
 	},
 	{
 		id: "FRA",
-		short: "PRO A",
+		logo: "/images/leagues/fra.png",
 		nameEn: "France",
 		nameEs: "Francia",
 		url: "https://www.lnb.fr/",
 		mult: 0.83,
 		tier: "below",
-		bg: "#002395",
-		accent: "#ED2939",
-		text: "#FFFFFF",
 	},
 	{
 		id: "TUR",
-		short: "BSL",
+		logo: "/images/leagues/tur.png",
 		nameEn: "Turkey",
 		nameEs: "Turquía",
 		url: "https://www.tbf.org.tr/ligler/bsl",
 		mult: 0.82,
 		tier: "below",
-		bg: "#E30A17",
-		accent: "#FFFFFF",
-		text: "#FFFFFF",
 	},
 	{
 		id: "AUS",
-		short: "NBL",
+		logo: "/images/leagues/aus.png",
 		nameEn: "Australia",
 		nameEs: "Australia",
 		url: "https://www.nbl.com.au/",
 		mult: 0.82,
 		tier: "below",
-		bg: "#006847",
-		accent: "#FFCD00",
-		text: "#FFFFFF",
 	},
 ];
 
@@ -322,8 +288,8 @@ const acbTopPct = yPct(1.0);
 				</div>
 			</div>
 
-			{/* Clickable League Logos + Text Underneath */}
-			<div class="grid grid-cols-11 gap-1 pl-7 pr-1 mt-3">
+			{/* Official Clickable League Logos + Text Underneath */}
+			<div class="grid grid-cols-11 gap-1.5 pl-7 pr-1 mt-3">
 				{LEAGUES.map((lg) => (
 					<a
 						href={lg.url}
@@ -334,102 +300,19 @@ const acbTopPct = yPct(1.0);
 					>
 						<div
 							class:list={[
-								"w-9 h-9 rounded-full flex items-center justify-center shadow-sm border transition-transform group-hover:scale-110",
+								"w-10 h-10 rounded-lg p-1 flex items-center justify-center shadow-sm border transition-transform group-hover:scale-110",
+								lg.darkBg ? "bg-[#0D5EAF]" : "bg-white",
 								lg.tier === "acb"
 									? "border-[var(--sm-orange)] ring-2 ring-[var(--sm-orange)]/25"
 									: "border-border/50 group-hover:border-[var(--sm-orange)]",
 							]}
-							aria-hidden="true"
 						>
-							<svg viewBox="0 0 36 36" class="w-9 h-9">
-								<defs>
-									<clipPath id={`clip-${lg.id}`}>
-										<circle cx="18" cy="18" r="17" />
-									</clipPath>
-								</defs>
-								<g clip-path={`url(#clip-${lg.id})`}>
-									<rect width="36" height="36" fill={lg.bg} />
-									{lg.id === "NBA" && (
-										<rect x="18" y="0" width="18" height="36" fill={lg.accent} />
-									)}
-									{lg.id === "EL" && (
-										<>
-											<circle
-												cx="18"
-												cy="18"
-												r="13"
-												fill="none"
-												stroke={lg.accent}
-												stroke-width="2.5"
-											/>
-											<path
-												d="M8 18 Q18 11 28 18"
-												fill="none"
-												stroke={lg.accent}
-												stroke-width="1.6"
-											/>
-										</>
-									)}
-									{lg.id === "ACB" && (
-										<path d="M0 24 L36 14 L36 36 L0 36 Z" fill={lg.accent} opacity="0.28" />
-									)}
-									{lg.id === "EC" && (
-										<circle
-											cx="18"
-											cy="18"
-											r="13.5"
-											fill="none"
-											stroke={lg.accent}
-											stroke-width="2.2"
-											stroke-dasharray="5 3"
-										/>
-									)}
-									{lg.id === "ITA" && (
-										<>
-											<rect x="12" y="0" width="12" height="36" fill="#FFFFFF" opacity="0.22" />
-											<rect x="24" y="0" width="12" height="36" fill={lg.accent} />
-										</>
-									)}
-									{lg.id === "GRE" && (
-										<>
-											<rect x="0" y="6" width="36" height="3" fill={lg.accent} opacity="0.35" />
-											<rect x="0" y="27" width="36" height="3" fill={lg.accent} opacity="0.35" />
-										</>
-									)}
-									{lg.id === "ABA" && (
-										<path d="M0 27 L36 22 L36 36 L0 36 Z" fill={lg.accent} opacity="0.32" />
-									)}
-									{lg.id === "ISR" && (
-										<>
-											<rect x="0" y="5" width="36" height="2.5" fill={lg.accent} opacity="0.55" />
-											<rect x="0" y="28.5" width="36" height="2.5" fill={lg.accent} opacity="0.55" />
-										</>
-									)}
-									{lg.id === "FRA" && (
-										<>
-											<rect x="12" y="0" width="12" height="36" fill="#FFFFFF" opacity="0.2" />
-											<rect x="24" y="0" width="12" height="36" fill={lg.accent} />
-										</>
-									)}
-									{lg.id === "TUR" && (
-										<circle cx="18" cy="18" r="13.5" fill="none" stroke={lg.accent} stroke-width="1.6" opacity="0.45" />
-									)}
-									{lg.id === "AUS" && (
-										<path d="M0 26 L36 16 L36 36 L0 36 Z" fill={lg.accent} opacity="0.32" />
-									)}
-									<text
-										x="18"
-										y="21.5"
-										text-anchor="middle"
-										fill={lg.text}
-										font-family="system-ui, -apple-system, sans-serif"
-										font-weight="700"
-										font-size={lg.short.length > 3 ? "7.2" : "9.5"}
-									>
-										{lg.short}
-									</text>
-								</g>
-							</svg>
+							<img
+								src={lg.logo}
+								alt={es ? `Logo oficial de ${lg.nameEs}` : `Official ${lg.nameEn} logo`}
+								class="w-full h-full object-contain"
+								loading="lazy"
+							/>
 						</div>
 						<span
 							class:list={[
