@@ -72,7 +72,7 @@ export default function LeaderboardPercentileExplorer({
 			{/* Hero Big Stat + Official Field Toggle (All vs Scoring >0 pts) */}
 			<div className="flex flex-wrap items-end justify-between gap-6">
 				<div>
-					<div className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground mb-1">
+					<div className="font-sans text-[11px] uppercase tracking-wider text-muted-foreground mb-1">
 						{es
 							? "Clasificación oficial verificada en API · Tras J13 (Dic 2026)"
 							: "API-Verified Classic Standing · Through Round 13 (Dec 2026)"}
@@ -86,7 +86,7 @@ export default function LeaderboardPercentileExplorer({
 							})}
 							%
 						</span>
-						<span className="font-mono text-xs text-muted-foreground tabular-nums">
+						<span className="font-sans text-xs text-muted-foreground tabular-nums">
 							#{myRank.toLocaleString(locale)} /{" "}
 							{fieldSize.toLocaleString(locale)}{" "}
 							{fieldMode === "all"
@@ -120,7 +120,7 @@ export default function LeaderboardPercentileExplorer({
 								role="tab"
 								aria-selected={active}
 								onClick={() => setFieldMode(id)}
-								className={`pb-2 min-h-[36px] font-mono text-[11px] font-medium transition-colors cursor-pointer border-b-2 -mb-px ${
+								className={`pb-2 min-h-[36px] font-sans text-[11px] font-medium transition-colors cursor-pointer border-b-2 -mb-px ${
 									active
 										? "border-[var(--sm-orange)] text-foreground font-semibold"
 										: "border-transparent text-muted-foreground hover:text-foreground"
@@ -138,7 +138,7 @@ export default function LeaderboardPercentileExplorer({
 				{cutoffs.map((c) => (
 					<div
 						key={c.label}
-						className="border-t border-border/50 pt-2 font-mono tabular-nums"
+						className="border-t border-border/50 pt-2 font-sans tabular-nums"
 					>
 						<div className="text-[10px] text-muted-foreground">{c.label}</div>
 						<div className="text-xs font-semibold text-foreground mt-0.5">
@@ -156,7 +156,7 @@ export default function LeaderboardPercentileExplorer({
 							? "Captura del techo perfecto (oráculo legal continuo J1–J13 = 3.577,8 pts)"
 							: "Share of perfect hindsight oracle (continuous legal J1–J13 = 3,577.8 pts)"}
 					</span>
-					<span className="font-mono text-[11px] text-muted-foreground">
+					<span className="font-sans text-[11px] text-muted-foreground">
 						{es ? "Escala ampliada 50 % → 100 %" : "Zoomed scale 50% → 100%"}
 					</span>
 				</div>
@@ -187,7 +187,7 @@ export default function LeaderboardPercentileExplorer({
 					<div className="absolute right-0 top-1 bottom-1 w-0.5 bg-border" />
 				</div>
 
-				<div className="flex items-center justify-between font-mono text-[10px] text-muted-foreground tabular-nums -mt-1.5">
+				<div className="flex items-center justify-between font-sans text-[10px] text-muted-foreground tabular-nums -mt-1.5">
 					<span>50%</span>
 					<span>75%</span>
 					<span>100%</span>
@@ -200,7 +200,7 @@ export default function LeaderboardPercentileExplorer({
 							<span className="font-sans text-muted-foreground truncate">
 								{m.label}
 							</span>
-							<span className="font-mono text-foreground font-semibold tabular-nums ml-auto">
+							<span className="font-sans text-foreground font-semibold tabular-nums ml-auto">
 								{m.pct.toLocaleString(locale, { minimumFractionDigits: 1 })}%
 							</span>
 						</div>
@@ -212,7 +212,7 @@ export default function LeaderboardPercentileExplorer({
 			<div className="overflow-x-auto pt-2">
 				<table className="w-full text-left border-collapse text-xs">
 					<thead>
-						<tr className="border-b border-border/60 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+						<tr className="border-b border-border/60 font-sans text-[10px] uppercase tracking-wider text-muted-foreground">
 							<th className="py-2 pr-4 font-medium">
 								{es ? "Referencia" : "Benchmark"}
 							</th>
@@ -225,7 +225,7 @@ export default function LeaderboardPercentileExplorer({
 							</th>
 						</tr>
 					</thead>
-					<tbody className="divide-y divide-border/40 font-mono tabular-nums">
+					<tbody className="divide-y divide-border/40 font-sans tabular-nums">
 						<tr>
 							<td className="py-2.5 pr-4 font-sans font-medium text-foreground">
 								Baskonia_Ron (#1)

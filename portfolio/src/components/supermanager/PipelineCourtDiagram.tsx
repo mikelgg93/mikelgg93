@@ -164,7 +164,7 @@ export default function PipelineCourtDiagram({
 						? "Arquitectura de extremo a extremo · Del cierre de mercado al quinteto legal"
 						: "End-to-end architecture · From pre-lock data to an exact legal roster"}
 				</span>
-				<span className="font-mono text-[11px] text-muted-foreground">
+				<span className="font-sans text-[11px] text-muted-foreground">
 					{es
 						? "Pulsa cualquier bloque para inspeccionar"
 						: "Select any stage to inspect"}
@@ -199,7 +199,7 @@ export default function PipelineCourtDiagram({
 						textAnchor="middle"
 						fill="var(--sm-orange)"
 						fontSize="9"
-						fontFamily="var(--font-mono)"
+						fontFamily="var(--font-sans)"
 					>
 						t &lt; lock
 					</text>
@@ -233,7 +233,7 @@ export default function PipelineCourtDiagram({
 						textAnchor="middle"
 						fill="var(--muted-foreground)"
 						fontSize="9"
-						fontFamily="var(--font-mono)"
+						fontFamily="var(--font-sans)"
 					>
 						P(play) → min → V, V⁺
 					</text>
@@ -253,7 +253,7 @@ export default function PipelineCourtDiagram({
 						textAnchor="middle"
 						fill="var(--muted-foreground)"
 						fontSize="9"
-						fontFamily="var(--font-mono)"
+						fontFamily="var(--font-sans)"
 					>
 						2/4/4 · ≥4c · ≤2e · ≤4↔
 					</text>
@@ -312,7 +312,7 @@ export default function PipelineCourtDiagram({
 										isActive ? "var(--sm-orange)" : "var(--muted-foreground)"
 									}
 									fontSize="10"
-									fontFamily="var(--font-mono)"
+									fontFamily="var(--font-sans)"
 									fontWeight="600"
 								>
 									{item.num}
@@ -344,7 +344,7 @@ export default function PipelineCourtDiagram({
 					<h4 className="font-sans text-base font-semibold tracking-tight text-foreground m-0">
 						{stage.num} · {es ? stage.titleEs : stage.titleEn}
 					</h4>
-					<span className="font-mono text-xs text-[var(--sm-orange)] tabular-nums">
+					<span className="font-sans text-xs text-[var(--sm-orange)] tabular-nums">
 						{es ? stage.metricEs : stage.metricEn}
 					</span>
 				</div>
@@ -355,7 +355,7 @@ export default function PipelineCourtDiagram({
 
 				<div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
 					<div>
-						<div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
+						<div className="font-sans text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
 							{es
 								? "Por qué un LLM solo falla aquí"
 								: "Why an LLM alone breaks here"}
@@ -365,7 +365,7 @@ export default function PipelineCourtDiagram({
 						</p>
 					</div>
 					<div className="md:border-l md:border-border/50 md:pl-5">
-						<div className="font-mono text-[10px] uppercase tracking-wider text-[var(--sm-orange)] mb-1">
+						<div className="font-sans text-[10px] uppercase tracking-wider text-[var(--sm-orange)] mb-1">
 							{es ? "Trampa real detectada" : "Real trap caught"}
 						</div>
 						<p className="font-sans text-xs text-muted-foreground leading-relaxed m-0">

@@ -159,7 +159,7 @@ export default function LabExperimentsChart({
 						? "Cuaderno de laboratorio: qué entró en el modelo, qué quedó en cola y qué descarté"
 						: "Lab scorecard: what shipped, what is queued for live testing, and what failed"}
 				</div>
-				<div className="font-mono text-[11px] text-muted-foreground mt-0.5">
+				<div className="font-sans text-[11px] text-muted-foreground mt-0.5">
 					{es
 						? "Pruebas del predictor congeladas < 1 jul 2026 (medidas por MAE) + políticas del optimizador en J1–J13 (medidas por puntos)"
 						: "Forecaster ablations frozen < Jul 1, 2026 (judged by MAE) + ILP optimizer policies on J1–J13 (judged by points)"}
@@ -186,7 +186,7 @@ export default function LabExperimentsChart({
 											{es ? item.titleEs : item.titleEn}
 										</span>
 										<span
-											className={`font-mono text-[10px] px-1.5 py-0.5 rounded border tabular-nums ${g.badgeClass}`}
+											className={`font-sans text-[10px] px-1.5 py-0.5 rounded border tabular-nums ${g.badgeClass}`}
 										>
 											{es ? item.impactEs : item.impactEn}
 										</span>
@@ -201,7 +201,7 @@ export default function LabExperimentsChart({
 				))}
 			</div>
 
-			<figcaption className="mt-4 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
+			<figcaption className="mt-4 pt-3 border-t border-border/40 font-sans text-[11px] text-muted-foreground leading-relaxed">
 				{es
 					? "Separación estricta: las variables del predictor (ligas extranjeras, fatiga 72 h) se validan por error MAE sin ver 2026–27; las políticas del optimizador (Bróker adaptativo, J+1, filtro DNP) se evalúan en replay J1–J13. Lo prometedor queda en cola para validación en vivo J14→J34."
 					: "Strict separation: forecaster features (foreign leagues, 72h fatigue) are gated by out-of-sample MAE pre-July 2026; ILP optimizer policies (adaptive Bróker, J+1, anti-DNP) are evaluated on J1–J13 replay. Promising ideas are queued for live J14→J34 validation."}

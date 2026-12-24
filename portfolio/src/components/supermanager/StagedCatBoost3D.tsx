@@ -660,7 +660,7 @@ export default function StagedCatBoost3D({
 							? "Espacio 3D de CatBoost por etapas · Las tres dimensiones que separan fichajes de trampas"
 							: "3D Staged CatBoost feature space · Three dimensions separating picks from traps"}
 					</div>
-					<div className="font-mono text-[11px] text-muted-foreground mt-0.5">
+					<div className="font-sans text-[11px] text-muted-foreground mt-0.5">
 						{es
 							? "Arrastra para girar · Pulsa cualquier esfera o corta el cubo por cada etapa del modelo"
 							: "Drag to orbit · Click any sphere or slice the cube by each CatBoost stage"}
@@ -688,7 +688,7 @@ export default function StagedCatBoost3D({
 								role="tab"
 								aria-selected={active}
 								onClick={() => setFocus(id)}
-								className={`pb-2 min-h-[36px] font-mono text-[11px] font-medium transition-colors cursor-pointer border-b-2 -mb-px ${
+								className={`pb-2 min-h-[36px] font-sans text-[11px] font-medium transition-colors cursor-pointer border-b-2 -mb-px ${
 									active
 										? "border-[var(--sm-orange)] text-foreground font-semibold"
 										: "border-transparent text-muted-foreground hover:text-foreground"
@@ -714,7 +714,7 @@ export default function StagedCatBoost3D({
 								: "Interactive 3D feature space of CatBoost dimensions"
 						}
 					/>
-					<div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-3 font-mono text-[10.5px] text-muted-foreground bg-background/80 backdrop-blur-sm px-2.5 py-1 rounded-sm border border-border/60">
+					<div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-3 font-sans text-[10.5px] text-muted-foreground bg-background/80 backdrop-blur-sm px-2.5 py-1 rounded-sm border border-border/60">
 						<span className="inline-flex items-center gap-1.5 text-foreground">
 							<span className="w-2.5 h-2.5 rounded-full bg-[var(--sm-orange)] inline-block" />
 							{es ? "Elegido por ILP (10)" : "Selected by ILP (10)"}
@@ -734,7 +734,7 @@ export default function StagedCatBoost3D({
 								{activePlayer.name}
 							</span>
 							<span
-								className={`font-mono text-[10.5px] font-semibold uppercase ${
+								className={`font-sans text-[10.5px] font-semibold uppercase ${
 									activePlayer.selected
 										? "text-[var(--sm-orange)]"
 										: "text-muted-foreground"
@@ -749,7 +749,7 @@ export default function StagedCatBoost3D({
 										: "Filtered"}
 							</span>
 						</div>
-						<div className="font-mono text-[11px] text-muted-foreground mt-0.5">
+						<div className="font-sans text-[11px] text-muted-foreground mt-0.5">
 							{activePlayer.team} · {activePlayer.pos} ·{" "}
 							<span className="text-foreground font-semibold tabular-nums">
 								{activePlayer.expectedPts.toFixed(1)} pts {es ? "esp." : "exp."}
@@ -761,7 +761,7 @@ export default function StagedCatBoost3D({
 					</div>
 
 					{/* 3 Dimension Bars */}
-					<div className="py-4 space-y-3 font-mono text-[11px]">
+					<div className="py-4 space-y-3 font-sans text-[11px]">
 						{[
 							{
 								label: es ? "X · Tasa PIR/min (L10)" : "X · PIR/min rate (L10)",
@@ -803,7 +803,7 @@ export default function StagedCatBoost3D({
 
 					{/* Quick player selector */}
 					<div className="pt-4">
-						<div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground mb-2">
+						<div className="font-sans text-[10px] uppercase tracking-wider text-muted-foreground mb-2">
 							{es ? "Inspeccionar perfiles clave" : "Inspect key profiles"}
 						</div>
 						<div className="flex flex-wrap gap-1.5">
@@ -815,7 +815,7 @@ export default function StagedCatBoost3D({
 										key={p.name}
 										type="button"
 										onClick={() => setSelectedIdx(idx)}
-										className={`px-2 py-1 rounded-sm font-mono text-[10px] border transition-colors cursor-pointer ${
+										className={`px-2 py-1 rounded-sm font-sans text-[10px] border transition-colors cursor-pointer ${
 											isCur
 												? "border-[var(--sm-orange)] text-foreground bg-[var(--sm-orange)]/10"
 												: "border-border/60 text-muted-foreground hover:text-foreground"
@@ -830,7 +830,7 @@ export default function StagedCatBoost3D({
 				</div>
 			</div>
 
-			<figcaption className="mt-4 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
+			<figcaption className="mt-4 pt-3 border-t border-border/40 font-sans text-[11px] text-muted-foreground leading-relaxed">
 				{es
 					? "Solo los jugadores que superan simultáneamente los tres cortes de CatBoost (tasa personal en X, disponibilidad y minutos en Y, y descanso más probabilidad de victoria en Z) entran en la esquina superior naranja donde el ILP construye la plantilla."
 					: "Only players clearing all three CatBoost cuts simultaneously (personal rate on X, availability and minutes on Y, and rest plus win probability on Z) land in the upper orange corner where the ILP builds the roster."}

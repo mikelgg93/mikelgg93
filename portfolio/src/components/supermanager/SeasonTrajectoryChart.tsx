@@ -156,7 +156,7 @@ export default function SeasonTrajectoryChart({
 							? "Trayectoria por jornada (J1–J13) · IA, equipo ideal, líder #1 y percentiles"
 							: "Round-by-round trajectory (J1–J13) · AI, ideal team, #1 leader & percentiles"}
 					</div>
-					<div className="font-mono text-[11px] text-muted-foreground mt-0.5">
+					<div className="font-sans text-[11px] text-muted-foreground mt-0.5">
 						{mode === "points"
 							? es
 								? "Puntos acumulados · hitos oficiales marcados en J7, J8 y J13"
@@ -175,7 +175,7 @@ export default function SeasonTrajectoryChart({
 					<button
 						type="button"
 						onClick={replayAnimation}
-						className="font-mono text-[10.5px] text-muted-foreground hover:text-[var(--sm-orange)] transition-colors cursor-pointer"
+						className="font-sans text-[10.5px] text-muted-foreground hover:text-[var(--sm-orange)] transition-colors cursor-pointer"
 						title={es ? "Repetir animación" : "Replay animation"}
 					>
 						↻ {es ? "Animar" : "Replay"}
@@ -269,7 +269,7 @@ export default function SeasonTrajectoryChart({
 									textAnchor="end"
 									fill="var(--muted-foreground)"
 									fontSize="10"
-									fontFamily="var(--font-mono)"
+									fontFamily="var(--font-sans)"
 								>
 									{v}
 								</text>
@@ -289,7 +289,7 @@ export default function SeasonTrajectoryChart({
 										: "var(--muted-foreground)"
 								}
 								fontSize="10"
-								fontFamily="var(--font-mono)"
+								fontFamily="var(--font-sans)"
 								fontWeight={r === 7 || r === 8 || r === 13 ? "600" : "400"}
 							>
 								J{r}
@@ -400,7 +400,7 @@ export default function SeasonTrajectoryChart({
 							y={yPts(3577.8) + 3}
 							fill="var(--sm-orange)"
 							fontSize="10"
-							fontFamily="var(--font-mono)"
+							fontFamily="var(--font-sans)"
 							opacity="0.9"
 						>
 							{es ? "Ideal · 3.578" : "Ideal · 3,578"}
@@ -441,7 +441,7 @@ export default function SeasonTrajectoryChart({
 							y={yPts(MEDIAN_PTS[12]!) + 11}
 							fill="var(--muted-foreground)"
 							fontSize="9.5"
-							fontFamily="var(--font-mono)"
+							fontFamily="var(--font-sans)"
 						>
 							{es ? "Mediana 50%" : "Median 50%"}
 						</text>
@@ -451,7 +451,7 @@ export default function SeasonTrajectoryChart({
 
 			{mode === "ideal" && (
 				<div key={`ideal-${animKey}`} className="space-y-3 py-1">
-					<div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground pb-1">
+					<div className="flex flex-wrap items-center justify-between gap-2 font-sans text-[11px] text-muted-foreground pb-1">
 						<span>
 							{es
 								? "Barra naranja = IA · Barra tenue = equipo ideal de la jornada"
@@ -474,7 +474,7 @@ export default function SeasonTrajectoryChart({
 								key={row.round}
 								className="grid grid-cols-12 items-center gap-3"
 							>
-								<div className="col-span-2 sm:col-span-1 font-mono text-xs font-semibold text-foreground">
+								<div className="col-span-2 sm:col-span-1 font-sans text-xs font-semibold text-foreground">
 									{row.round}
 								</div>
 								<div className="col-span-5 sm:col-span-7 relative h-5 flex items-center">
@@ -496,7 +496,7 @@ export default function SeasonTrajectoryChart({
 										}}
 									/>
 								</div>
-								<div className="col-span-5 sm:col-span-4 font-mono text-[11px] tabular-nums text-right flex items-center justify-end gap-1.5">
+								<div className="col-span-5 sm:col-span-4 font-sans text-[11px] tabular-nums text-right flex items-center justify-end gap-1.5">
 									<span className="text-foreground font-semibold">
 										{fmtNum(row.ai)}
 									</span>
@@ -555,7 +555,7 @@ export default function SeasonTrajectoryChart({
 										p <= 10 ? "var(--foreground)" : "var(--muted-foreground)"
 									}
 									fontSize="10"
-									fontFamily="var(--font-mono)"
+									fontFamily="var(--font-sans)"
 								>
 									Top {p}%
 								</text>
@@ -574,7 +574,7 @@ export default function SeasonTrajectoryChart({
 										: "var(--muted-foreground)"
 								}
 								fontSize="10"
-								fontFamily="var(--font-mono)"
+								fontFamily="var(--font-sans)"
 								fontWeight={r === 7 || r === 13 ? "600" : "400"}
 							>
 								J{r}
@@ -644,7 +644,7 @@ export default function SeasonTrajectoryChart({
 							y={yPct(AI_REPLAY_PCT[AI_REPLAY_PCT.length - 1]!) + 11}
 							fill="var(--sm-orange)"
 							fontSize="10"
-							fontFamily="var(--font-mono)"
+							fontFamily="var(--font-sans)"
 						>
 							{es ? "IA ~Top 16,2%" : "AI ~Top 16.2%"}
 						</text>
@@ -653,7 +653,7 @@ export default function SeasonTrajectoryChart({
 			)}
 
 			{/* Legend */}
-			<div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 sm:gap-5 mt-3 font-mono text-[10.5px] sm:text-[11px] text-muted-foreground">
+			<div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 sm:gap-5 mt-3 font-sans text-[10.5px] sm:text-[11px] text-muted-foreground">
 				<span className="inline-flex items-center gap-1.5">
 					<span className="w-3 h-0.5 bg-[var(--sm-orange)] inline-block" />
 					{es
@@ -676,7 +676,7 @@ export default function SeasonTrajectoryChart({
 				</span>
 			</div>
 
-			<figcaption className="mt-4 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
+			<figcaption className="mt-4 pt-3 border-t border-border/40 font-sans text-[11px] text-muted-foreground leading-relaxed">
 				{es
 					? "Puntos reales J1–J13 de mi equipo (API oficial) y del replay de Staged CatBoost v2 con 10 ligas extranjeras, fatiga aguda 72h y Bróker adaptativo al 90 % del techo de mercado (2.120,0 pts IA · MAE 4,990 · ~Top 16,2 % vs 2.157,0 humano · #11.810 vs 2.559,8 líder · #1 vs 3.577,8 oráculo legal). Las bandas intermedias de percentiles y del líder entre J7 y J13 se estiman a partir de los cortes oficiales de J13 sobre 98.293 equipos."
 					: "Real J1–J13 scores for my team (official API) and the Staged CatBoost v2 replay with 10 foreign leagues, acute 72h fatigue, and market-adaptive Bróker targeting 90% of the priciest legal squad (2,120.0 AI · MAE 4.990 · ~Top 16.2% vs 2,157.0 human · #11,810 vs 2,559.8 leader · #1 vs 3,577.8 legal oracle). Intermediate percentile bands and non-checkpoint leader points are estimated from official J13 cutoffs across 98,293 teams."}

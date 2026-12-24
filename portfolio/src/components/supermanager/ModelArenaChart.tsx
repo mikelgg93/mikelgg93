@@ -250,7 +250,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 									? "Prueba congelada en vivo · Jornada 8 (context-v3)"
 									: "Frozen live trial · Round 8 (context-v3)"}
 					</div>
-					<div className="font-mono text-[11px] text-muted-foreground mt-0.5">
+					<div className="font-sans text-[11px] text-muted-foreground mt-0.5">
 						{view === "replay"
 							? es
 								? "Actas ACB + Euroliga/EuroCup + partes médicos oficiales J1–J13 (corte jul 2026)"
@@ -307,7 +307,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 					role="tabpanel"
 					aria-labelledby={`${baseId}-tab-replay`}
 				>
-					<div className="flex flex-wrap items-center justify-between gap-3 mb-4 text-[11px] font-mono text-muted-foreground">
+					<div className="flex flex-wrap items-center justify-between gap-3 mb-4 text-[11px] font-sans text-muted-foreground">
 						<div className="flex flex-wrap items-center gap-4">
 							<span className="inline-flex items-center gap-1.5">
 								<BasketballMark size={13} className="text-[var(--sm-orange)]" />
@@ -409,7 +409,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 										</div>
 									</div>
 									<div
-										className={`font-mono text-xs tabular-nums sm:text-right flex items-center sm:justify-end gap-2 ${
+										className={`font-sans text-xs tabular-nums sm:text-right flex items-center sm:justify-end gap-2 ${
 											row.tag === "winner"
 												? "text-[var(--sm-orange)] font-semibold"
 												: highlight
@@ -425,7 +425,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 						})}
 					</div>
 
-					<figcaption className="mt-5 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
+					<figcaption className="mt-5 pt-3 border-t border-border/40 font-sans text-[11px] text-muted-foreground leading-relaxed">
 						{es
 							? "Replay continuo J1–J13 (corte jul 2026) con los 13 partes médicos oficiales de acb.com y actas europeas. Líneas verticales: Mediana 50 % (1.805,8), Top 25 % (2.037,0) y Líder #1 (2.559,8)."
 							: "Continuous J1–J13 replay (pre-Jul 2026) with all 13 official acb.com medical bulletins and European box scores. Vertical guides: 50% Median (1,805.8), Top 25% (2,037.0), and #1 Leader (2,559.8)."}
@@ -489,7 +489,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 										textAnchor="middle"
 										fill="var(--muted-foreground)"
 										fontSize="10.5"
-										fontFamily="var(--font-mono)"
+										fontFamily="var(--font-sans)"
 									>
 										€{w.toFixed(1)}M
 									</text>
@@ -515,7 +515,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 										textAnchor="end"
 										fill="var(--muted-foreground)"
 										fontSize="10.5"
-										fontFamily="var(--font-mono)"
+										fontFamily="var(--font-sans)"
 									>
 										{p}
 									</text>
@@ -590,7 +590,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 							textAnchor="middle"
 							fill="var(--muted-foreground)"
 							fontSize="10.5"
-							fontFamily="var(--font-mono)"
+							fontFamily="var(--font-sans)"
 						>
 							{es
 								? "Riqueza final de plantilla en J13 (Bróker €M)"
@@ -638,7 +638,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 											style={{ width: `${widthPct}%` }}
 										/>
 									</div>
-									<div className="font-mono text-xs tabular-nums sm:text-right font-semibold text-foreground">
+									<div className="font-sans text-xs tabular-nums sm:text-right font-semibold text-foreground">
 										{fmt(row.points)}
 									</div>
 								</div>
@@ -654,7 +654,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 									? "El fallo de los 200 minutos en J8 · minutos sin escalar vs. inflados vs. reales"
 									: "The J8 200-minute bug · raw estimate vs. inflated projection vs. actual minutes"}
 							</span>
-							<span className="font-mono text-[10.5px] text-muted-foreground">
+							<span className="font-sans text-[10.5px] text-muted-foreground">
 								{es
 									? "Marca = sin escalar · Sombra = fallo · Barra = real"
 									: "Tick = raw · Ghost = bug · Solid = actual"}
@@ -687,7 +687,7 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 										title={`Raw: ${p.preNorm} min`}
 									/>
 								</div>
-								<span className="font-mono text-[11px] tabular-nums text-muted-foreground sm:text-right">
+								<span className="font-sans text-[11px] tabular-nums text-muted-foreground sm:text-right">
 									{fmt(p.preNorm)} →{" "}
 									<span className="text-[var(--sm-orange)] font-semibold">
 										{fmt(p.bugProjected)}

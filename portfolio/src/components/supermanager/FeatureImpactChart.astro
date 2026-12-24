@@ -61,7 +61,7 @@ const GROUPS = [
 				? "Qué señales mueven más la predicción (CatBoost v2 pre-cierre)"
 				: "Which signals drive the forecast most (pre-lock CatBoost v2)"}
 		</span>
-		<span class="font-mono text-[11px] text-muted-foreground">
+		<span class="font-sans text-[11px] text-muted-foreground">
 			200 trees · depth 5 · lr 0.04 · L2 20
 		</span>
 	</div>
@@ -73,7 +73,7 @@ const GROUPS = [
 					<span class="font-sans text-xs font-medium text-foreground">
 						{es ? g.nameEs : g.nameEn}
 					</span>
-					<span class="font-mono text-[10.5px] text-muted-foreground">
+					<span class="font-sans text-[10.5px] text-muted-foreground">
 						{es ? g.detailEs : g.detailEn}
 					</span>
 				</div>
@@ -87,7 +87,7 @@ const GROUPS = [
 		))}
 	</div>
 
-	<figcaption class="mt-4 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
+	<figcaption class="mt-4 pt-3 border-t border-border/40 font-sans text-[11px] text-muted-foreground leading-relaxed">
 		{es
 			? "Peso relativo normalizado (0–100, ganancia por corte agregada entre los 4 submodelos CatBoost). Regularización fuerte (L2 = 20) y árboles poco profundos (profundidad 5) evitan memorizar partidos atípicos."
 			: "Normalized relative split-gain weight (0–100) aggregated across the 4 staged CatBoost heads. Strong L2 regularization (20) and shallow trees (depth 5) prevent memorizing fluke single-game explosions."}

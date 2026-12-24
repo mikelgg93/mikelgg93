@@ -142,7 +142,7 @@ export default function ScoreDistributionViolin({
 							? "Anatomía visual de una predicción: fórmula paso a paso y violín de percentiles (p10 · p50 · p90)"
 							: "Visual anatomy of a forecast: step-by-step formula and percentile violin plot (p10 · p50 · p90)"}
 					</div>
-					<div className="font-mono text-[11px] text-muted-foreground mt-0.5">
+					<div className="font-sans text-[11px] text-muted-foreground mt-0.5">
 						{es
 							? "Pulsa un perfil para ver cómo se combinan las 4 etapas y por qué importa la asimetría del techo"
 							: "Click a profile to see how the 4 stages combine and why right-tail ceiling asymmetry matters"}
@@ -156,7 +156,7 @@ export default function ScoreDistributionViolin({
 								key={p.id}
 								type="button"
 								onClick={() => setActiveId(p.id)}
-								className={`px-2.5 py-1.5 rounded-md font-mono text-[11px] border transition-colors cursor-pointer ${
+								className={`px-2.5 py-1.5 rounded-md font-sans text-[11px] border transition-colors cursor-pointer ${
 									selected
 										? "border-[var(--sm-orange)] bg-[var(--sm-orange)]/10 text-foreground font-semibold"
 										: "border-border/60 text-muted-foreground hover:text-foreground"
@@ -178,61 +178,61 @@ export default function ScoreDistributionViolin({
 			{/* Visual Step-by-Step Formula Strip */}
 			<div className="grid grid-cols-2 sm:grid-cols-5 gap-2 items-stretch">
 				<div className="rounded-md border border-border/50 bg-muted/20 px-3 py-2.5">
-					<div className="font-mono text-[10px] uppercase text-muted-foreground">
+					<div className="font-sans text-[10px] uppercase text-muted-foreground">
 						{es ? "1. ¿Juega?" : "1. Plays?"}
 					</div>
 					<div className="mt-1 font-sans text-lg font-semibold tabular-nums text-foreground">
 						{Math.round(active.pPlay * 100)}%
 					</div>
-					<div className="font-mono text-[10px] text-muted-foreground">
+					<div className="font-sans text-[10px] text-muted-foreground">
 						{es ? "Parte + rol 20p" : "Medical + role"}
 					</div>
 				</div>
 
 				<div className="rounded-md border border-border/50 bg-muted/20 px-3 py-2.5">
-					<div className="font-mono text-[10px] uppercase text-muted-foreground">
+					<div className="font-sans text-[10px] uppercase text-muted-foreground">
 						{es ? "2. Minutos" : "2. Minutes"}
 					</div>
 					<div className="mt-1 font-sans text-lg font-semibold tabular-nums text-foreground">
 						{fmt(active.minutes)}′
 					</div>
-					<div className="font-mono text-[10px] text-muted-foreground">
+					<div className="font-sans text-[10px] text-muted-foreground">
 						{es ? "Rotación + bajas" : "Rotation + outs"}
 					</div>
 				</div>
 
 				<div className="rounded-md border border-border/50 bg-muted/20 px-3 py-2.5">
-					<div className="font-mono text-[10px] uppercase text-muted-foreground">
+					<div className="font-sans text-[10px] uppercase text-muted-foreground">
 						{es ? "3. Val. bruta" : "3. Raw PIR"}
 					</div>
 					<div className="mt-1 font-sans text-lg font-semibold tabular-nums text-foreground">
 						{fmt(rawPir)}
 					</div>
-					<div className="font-mono text-[10px] text-muted-foreground">
+					<div className="font-sans text-[10px] text-muted-foreground">
 						{fmt(active.pirPerMin, 2)} {es ? "val/min" : "PIR/min"}
 					</div>
 				</div>
 
 				<div className="rounded-md border border-border/50 bg-muted/20 px-3 py-2.5">
-					<div className="font-mono text-[10px] uppercase text-muted-foreground">
+					<div className="font-sans text-[10px] uppercase text-muted-foreground">
 						{es ? "4. Bonus +20 %" : "4. +20% bonus"}
 					</div>
 					<div className="mt-1 font-sans text-lg font-semibold tabular-nums text-foreground">
 						+{fmt(winBonus)}
 					</div>
-					<div className="font-mono text-[10px] text-muted-foreground">
+					<div className="font-sans text-[10px] text-muted-foreground">
 						Elo {Math.round(active.pWin * 100)}% {es ? "vic." : "win"}
 					</div>
 				</div>
 
 				<div className="col-span-2 sm:col-span-1 rounded-md border border-[var(--sm-orange)]/60 bg-[var(--sm-orange)]/10 px-3 py-2.5">
-					<div className="font-mono text-[10px] uppercase text-[var(--sm-orange)] font-semibold">
+					<div className="font-sans text-[10px] uppercase text-[var(--sm-orange)] font-semibold">
 						{es ? "Estimación" : "Forecast"}
 					</div>
 					<div className="mt-1 font-sans text-lg font-bold tabular-nums text-[var(--sm-orange)]">
 						{fmt(active.expectedPts)} pts
 					</div>
-					<div className="font-mono text-[10px] text-foreground/80">
+					<div className="font-sans text-[10px] text-foreground/80">
 						p10 {active.p10} · p90 {active.p90}
 					</div>
 				</div>
@@ -268,7 +268,7 @@ export default function ScoreDistributionViolin({
 									x={x}
 									y={H - 10}
 									textAnchor="middle"
-									className="fill-muted-foreground font-mono text-[10px]"
+									className="fill-muted-foreground font-sans text-[10px]"
 								>
 									{tick}
 								</text>
@@ -299,7 +299,7 @@ export default function ScoreDistributionViolin({
 									x={W - padR}
 									y={24}
 									textAnchor="end"
-									className="fill-muted-foreground font-mono text-[10px]"
+									className="fill-muted-foreground font-sans text-[10px]"
 								>
 									p10={p.p10} · p50={p.p50} · p90={p.p90}
 								</text>
@@ -368,7 +368,7 @@ export default function ScoreDistributionViolin({
 									x={W - padR}
 									y={114}
 									textAnchor="end"
-									className="fill-foreground font-mono text-[10px]"
+									className="fill-foreground font-sans text-[10px]"
 								>
 									p10={p.p10} · p50={p.p50} · p90={p.p90}
 								</text>
@@ -423,7 +423,7 @@ export default function ScoreDistributionViolin({
 									y={cy - 20}
 									textAnchor="middle"
 									fill="var(--sm-orange)"
-									className="font-mono text-[10px] font-semibold"
+									className="font-sans text-[10px] font-semibold"
 								>
 									{es ? "+15 pts de cola positiva" : "+15 pts upside tail"}
 								</text>
@@ -433,7 +433,7 @@ export default function ScoreDistributionViolin({
 				</svg>
 			</div>
 
-			<figcaption className="pt-2 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
+			<figcaption className="pt-2 border-t border-border/40 font-sans text-[11px] text-muted-foreground leading-relaxed">
 				{es
 					? "Ambos violines comparten mediana (p50 = 15), pero su forma cuenta historias opuestas. En el SuperManager, con 4 cambios por semana para vender un mal día (p10 = 10), la cola derecha hasta p90 = 30 dispara tanto los puntos como el +15 % de Bróker (premiar p90 − p50 elevó CatBoost v1 hasta 2.201,4 pts)."
 					: "Both violins share the exact same median (p50 = 15), yet their shapes tell opposite stories. With 4 weekly transfers to sell off a bad night (p10 = 10), the right tail up to p90 = 30 drives both week-winning scores and +15% Bróker spikes (rewarding p90 − p50 lifted CatBoost v1 to 2,201.4 pts)."}

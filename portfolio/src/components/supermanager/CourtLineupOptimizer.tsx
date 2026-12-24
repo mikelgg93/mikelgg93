@@ -58,13 +58,13 @@ function PlayerTile({
 						className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
 					/>
 				) : (
-					<div className="w-full h-full flex items-center justify-center font-mono text-xs text-muted-foreground">
+					<div className="w-full h-full flex items-center justify-center font-sans text-xs text-muted-foreground">
 						{pl.nick.slice(0, 2)}
 					</div>
 				)}
 
 				<span
-					className={`absolute top-1 left-1 px-1 py-0.5 rounded-[3px] font-mono text-[8.5px] font-semibold leading-none tabular-nums ${
+					className={`absolute top-1 left-1 px-1 py-0.5 rounded-[3px] font-sans text-[8.5px] font-semibold leading-none tabular-nums ${
 						pl.swappedIn
 							? "bg-[var(--sm-orange)] text-white"
 							: "bg-background/85 text-foreground"
@@ -147,11 +147,11 @@ function PlayerTile({
 								className="w-full h-full object-cover object-top grayscale opacity-75"
 							/>
 						) : (
-							<div className="w-full h-full flex items-center justify-center font-mono text-[10px] text-muted-foreground">
+							<div className="w-full h-full flex items-center justify-center font-sans text-[10px] text-muted-foreground">
 								{pl.replacedNick?.slice(0, 2)}
 							</div>
 						)}
-						<span className="absolute top-1 left-1 font-mono text-[8px] font-semibold text-white bg-black/75 px-1 py-0.5 rounded-[2px] leading-none">
+						<span className="absolute top-1 left-1 font-sans text-[8px] font-semibold text-white bg-black/75 px-1 py-0.5 rounded-[2px] leading-none">
 							OUT
 						</span>
 					</div>
@@ -309,7 +309,7 @@ export default function CourtLineupOptimizer({
 									r.players.find((p) => p.swappedIn) ?? r.players[0]!;
 								setSelectedNick(focus.nick);
 							}}
-							className={`px-2.5 py-1.5 rounded-sm border font-mono text-[11px] transition-colors cursor-pointer ${
+							className={`px-2.5 py-1.5 rounded-sm border font-sans text-[11px] transition-colors cursor-pointer ${
 								active
 									? "border-[var(--sm-orange)] bg-[var(--sm-orange)]/10 text-foreground font-semibold"
 									: "border-border/60 text-muted-foreground hover:text-foreground hover:border-border"
@@ -329,7 +329,7 @@ export default function CourtLineupOptimizer({
 							? "Equipo real de la IA por jornada (J1–J13 + predicción en vivo J14)"
 							: "Real AI roster by round (J1–J13 + live J14 forecast)"}
 					</div>
-					<div className="font-mono text-[11px] text-muted-foreground mt-0.5">
+					<div className="font-sans text-[11px] text-muted-foreground mt-0.5">
 						{isForecast
 							? es
 								? `Predicción en vivo J14 (cierre 27 dic · 12:00 CET): ${fmtNum(round.predPts)} pts proyectados · ${round.transfers} cambios`
@@ -347,7 +347,7 @@ export default function CourtLineupOptimizer({
 							userInteractedRef.current = true;
 							setPlaying((p) => !p);
 						}}
-						className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-border/70 font-mono text-[11px] text-foreground hover:border-[var(--sm-orange)] transition-colors cursor-pointer"
+						className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-border/70 font-sans text-[11px] text-foreground hover:border-[var(--sm-orange)] transition-colors cursor-pointer"
 					>
 						<span>{playing ? "❚❚" : "▶"}</span>
 						<span>
@@ -382,7 +382,7 @@ export default function CourtLineupOptimizer({
 											r.players.find((p) => p.swappedIn) ?? r.players[0]!;
 										setSelectedNick(focus.nick);
 									}}
-									className={`px-1.5 pb-2 pt-1 min-h-[34px] font-mono text-[10.5px] font-medium transition-colors cursor-pointer border-b-2 -mb-px ${
+									className={`px-1.5 pb-2 pt-1 min-h-[34px] font-sans text-[10.5px] font-medium transition-colors cursor-pointer border-b-2 -mb-px ${
 										active
 											? "border-[var(--sm-orange)] text-foreground font-semibold"
 											: r.isForecast
@@ -523,7 +523,7 @@ export default function CourtLineupOptimizer({
 						</div>
 					</div>
 
-					<div className="flex flex-wrap items-center gap-4 mt-3 font-mono text-[11px] text-muted-foreground">
+					<div className="flex flex-wrap items-center gap-4 mt-3 font-sans text-[11px] text-muted-foreground">
 						<span className="inline-flex items-center gap-1.5">
 							<span
 								className="w-3 h-1 rounded-full inline-block"
@@ -556,7 +556,7 @@ export default function CourtLineupOptimizer({
 				<div className="lg:col-span-5 divide-y divide-border/50">
 					<div className="pb-4 space-y-3">
 						<div className="flex items-baseline justify-between gap-2">
-							<span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+							<span className="font-sans text-[10px] uppercase tracking-wider text-muted-foreground">
 								{isForecast
 									? es
 										? "Predicción en vivo · Próxima jornada (J14)"
@@ -566,11 +566,11 @@ export default function CourtLineupOptimizer({
 										: `Round scoreboard (${round.shortLabel})`}
 							</span>
 							{isForecast ? (
-								<span className="font-mono text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-sm bg-[var(--sm-orange)]/15 text-[var(--sm-orange)]">
+								<span className="font-sans text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-sm bg-[var(--sm-orange)]/15 text-[var(--sm-orange)]">
 									{es ? "En vivo" : "Live"}
 								</span>
 							) : (
-								<span className="font-mono text-xs font-semibold text-[var(--sm-orange)] tabular-nums">
+								<span className="font-sans text-xs font-semibold text-[var(--sm-orange)] tabular-nums">
 									{fmtNum(pctOfIdeal, 1)}% {es ? "del ideal" : "of ideal"}
 								</span>
 							)}
@@ -588,7 +588,7 @@ export default function CourtLineupOptimizer({
 							</div>
 						)}
 
-						<div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 font-mono text-[11px] tabular-nums pt-0.5">
+						<div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 font-sans text-[11px] tabular-nums pt-0.5">
 							<div className="rounded-sm border border-border/50 bg-muted/20 px-2.5 py-1.5">
 								<div className="text-[10px] text-muted-foreground">
 									{es ? "Estimado IA" : "AI Projected"}
@@ -647,11 +647,11 @@ export default function CourtLineupOptimizer({
 									<span className="font-sans text-sm font-semibold text-foreground truncate">
 										{selectedPlayer.fullName}
 									</span>
-									<span className="font-mono text-xs text-[var(--sm-orange)] font-semibold tabular-nums shrink-0">
+									<span className="font-sans text-xs text-[var(--sm-orange)] font-semibold tabular-nums shrink-0">
 										{fmtEur(selectedPlayer.price)}
 									</span>
 								</div>
-								<div className="font-mono text-[11px] text-muted-foreground mt-0.5 flex flex-wrap items-center gap-1.5">
+								<div className="font-sans text-[11px] text-muted-foreground mt-0.5 flex flex-wrap items-center gap-1.5">
 									{selectedPlayer.logo && (
 										<img
 											src={teamLogoUrl(selectedPlayer.logo)}
@@ -678,7 +678,7 @@ export default function CourtLineupOptimizer({
 						</div>
 
 						{selectedPlayer.swappedIn && selectedPlayer.replacedNick && (
-							<div className="mt-2.5 pt-2 border-t border-border/40 flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
+							<div className="mt-2.5 pt-2 border-t border-border/40 flex items-center gap-2 font-sans text-[11px] text-muted-foreground">
 								{selectedPlayer.replacedPhoto && (
 									<img
 										src={playerPhotoUrl(selectedPlayer.replacedPhoto)}
@@ -701,7 +701,7 @@ export default function CourtLineupOptimizer({
 					</div>
 
 					{/* ILP Constraints & Bróker */}
-					<div className="py-4 font-mono text-[11px] text-muted-foreground space-y-1 tabular-nums">
+					<div className="py-4 font-sans text-[11px] text-muted-foreground space-y-1 tabular-nums">
 						<div className="flex justify-between">
 							<span>{es ? "Bróker tras jornada" : "Post-round Bróker"}</span>
 							<span className="text-foreground font-semibold">
@@ -736,7 +736,7 @@ export default function CourtLineupOptimizer({
 				</div>
 			</div>
 
-			<figcaption className="mt-5 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
+			<figcaption className="mt-5 pt-3 border-t border-border/40 font-sans text-[11px] text-muted-foreground leading-relaxed">
 				{modelKey === "v2"
 					? es
 						? "Plantillas reales J1–J13 + predicción J14★ generadas por Staged CatBoost v2 (10 ligas extranjeras + fatiga aguda 72h, MAE 4,990) + ILP con Bróker adaptativo al 90 % del techo de mercado (2.120,0 pts · 8,56 M€ · ~Top 16,2 % frente al oráculo legal continuo de 3.577,8 pts). Fotos y escudos del CDN oficial del SuperManager ACB."
