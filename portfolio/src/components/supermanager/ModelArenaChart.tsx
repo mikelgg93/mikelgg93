@@ -35,16 +35,6 @@ const J1_J12_MODELS: ModelRow[] = [
 		noteEs: "Mi equipo real hasta la J13 (#11.810 / 98.293 · 8,97 M€ Bróker).",
 	},
 	{
-		name: "Staged CatBoost v2 (Selected · MAE 4.99)",
-		points: 2120.0,
-		wealth: 8.56,
-		tag: "winner",
-		noteEn:
-			"Best forecaster (MAE 4.990 · Newcomer MAE 4.832 · 10 foreign leagues + 72h fatigue + market-adaptive Bróker · 59.3% of oracle · ~Top 16.2%).",
-		noteEs:
-			"Mejor predictor (MAE 4,990 · Debutantes 4,832 · 10 ligas extranjeras + fatiga 72h + Bróker adaptativo · 59,3 % del oráculo · ~Top 16,2 %).",
-	},
-	{
 		name: "Staged CatBoost v2 (points only)",
 		points: 2125.6,
 		wealth: 8.34,
@@ -53,6 +43,16 @@ const J1_J12_MODELS: ModelRow[] = [
 			"Same v2 forecaster on pure points (ew=0): 1,247.2 in J1–J7, €8.34M final Bróker (~Top 15.6%).",
 		noteEs:
 			"Mismo predictor v2 solo a puntos (ew=0): 1.247,2 en J1–J7, 8,34 M€ Bróker (~Top 15,6 %).",
+	},
+	{
+		name: "Staged CatBoost v2 (Selected · MAE 4.99)",
+		points: 2120.0,
+		wealth: 8.56,
+		tag: "winner",
+		noteEn:
+			"Best forecaster (MAE 4.990 · Newcomer MAE 4.832 · 10 foreign leagues + 72h fatigue + market-adaptive Bróker · 59.3% of oracle · ~Top 16.2%).",
+		noteEs:
+			"Mejor predictor (MAE 4,990 · Debutantes 4,832 · 10 ligas extranjeras + fatiga 72h + Bróker adaptativo · 59,3 % del oráculo · ~Top 16,2 %).",
 	},
 	{
 		name: "Ridge (points only)",

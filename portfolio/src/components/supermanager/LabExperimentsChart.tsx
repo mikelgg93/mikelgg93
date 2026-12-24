@@ -31,23 +31,23 @@ const EXPERIMENTS: ExperimentItem[] = [
 	{
 		titleEn: "Acute 72h heavy minutes (>24 min)",
 		titleEs: "Minutada aguda en 72 h (>24 min)",
-		impactEn: "Global MAE 5.020 → 4.990",
-		impactEs: "MAE global 5,020 → 4,990",
+		impactEn: "Combined MAE 5.020 → 4.990",
+		impactEs: "MAE combinado 5,020 → 4,990",
 		whyEn:
-			"Playing 31 min on Thursday in Europe weighs on Sunday legs and shooting efficiency.",
+			"Together with foreign priors, cuts global error below 5.0 by catching heavy Thursday EuroLeague legs.",
 		whyEs:
-			"Jugar 31 min el jueves en Europa pesa en las piernas y el porcentaje de tiro el domingo.",
+			"Junto al prior extranjero, baja el error global de 5,0 al detectar piernas pesadas tras Euroliga.",
 		status: "promoted",
 	},
 	{
-		titleEn: "Market-adaptive Bróker (90% cap)",
-		titleEs: "Bróker adaptativo al 90 % del techo",
-		impactEn: "+60.0 pts (2,060 → 2,120)",
-		impactEs: "+60,0 pts (2.060 → 2.120)",
+		titleEn: "Market-adaptive Bróker (ILP policy)",
+		titleEs: "Bróker adaptativo (política ILP)",
+		impactEn: "+60.0 pts (J1–J13 replay)",
+		impactEs: "+60,0 pts (replay J1–J13)",
 		whyEn:
-			"Stops hoarding €9.76M cash once you can already afford elite rosters; converts budget into points.",
+			"Optimizer rule (tuned on J1–J13): stops hoarding €9.76M cash once elite squads are affordable.",
 		whyEs:
-			"Deja de acaparar 9,76 M€ cuando ya puedes fichar estrellas y gasta esa caja en puntos.",
+			"Regla del optimizador (ajustada en J1–J13): deja de acaparar 9,76 M€ y gasta en puntos.",
 		status: "promoted",
 	},
 	{
@@ -170,8 +170,8 @@ export default function LabExperimentsChart({
 					</div>
 					<div className="font-mono text-[11px] text-muted-foreground mt-0.5">
 						{es
-							? "Todas las pruebas evaluadas sin fugas de futuro (< 1 jul 2026)"
-							: "Every ablation tested chronologically with zero future leakage (< Jul 1, 2026)"}
+							? "Pruebas del predictor congeladas < 1 jul 2026 (medidas por MAE) + políticas del optimizador en J1–J13 (medidas por puntos)"
+							: "Forecaster ablations frozen < Jul 1, 2026 (judged by MAE) + ILP optimizer policies on J1–J13 (judged by points)"}
 					</div>
 				</div>
 
@@ -250,8 +250,8 @@ export default function LabExperimentsChart({
 					<div className="rounded-lg border border-border/50 bg-muted/15 p-4 sm:p-5 space-y-5">
 						<div className="font-sans text-xs sm:text-sm text-foreground/90 leading-relaxed">
 							{es
-								? "Dos jugadores con exactamente la misma media esperada (15 pts) no valen lo mismo en el SuperManager. El optimizador tradicional solo ve el punto medio; añadir los percentiles p10 (mal día) y p90 (día bueno) le deja distinguir entre un jugador plano y uno con techo de 30."
-								: "Two players with the exact same 15-point average are not worth the same in SuperManager. A standard optimizer only sees the average; adding p10 (bad day) and p90 (great day) lets it tell a flat scorer apart from a 30-point ceiling threat."}
+								? "Dos jugadores con exactamente la misma mediana esperada (p50 = 15 pts) no valen lo mismo en el SuperManager. El optimizador tradicional solo ve el punto central; añadir los percentiles p10 (mal día) y p90 (día bueno) le deja distinguir entre un jugador plano y uno con techo de 30."
+								: "Two players with the exact same expected median (p50 = 15 pts) are not worth the same in SuperManager. A standard optimizer only sees the center; adding p10 (bad day) and p90 (great day) lets it tell a flat scorer apart from a 30-point ceiling threat."}
 						</div>
 
 						{/* Player A: Flat */}
@@ -264,8 +264,8 @@ export default function LabExperimentsChart({
 								</span>
 								<span className="font-mono text-[11px] text-muted-foreground tabular-nums">
 									{es
-										? "Suelo p10 = 12 · Media = 15 · Techo p90 = 19"
-										: "Floor p10 = 12 · Mean = 15 · Ceiling p90 = 19"}
+										? "Suelo p10 = 12 · Mediana p50 = 15 · Techo p90 = 19"
+										: "Floor p10 = 12 · Median p50 = 15 · Ceiling p90 = 19"}
 								</span>
 							</div>
 							<div className="relative h-8 flex items-center">
@@ -277,7 +277,7 @@ export default function LabExperimentsChart({
 								<div
 									className="absolute w-3.5 h-3.5 rounded-full bg-foreground border-2 border-background -translate-x-1/2"
 									style={{ left: scale(15) }}
-									title="Mean 15"
+									title="p50 = 15"
 								/>
 							</div>
 						</div>
@@ -292,8 +292,8 @@ export default function LabExperimentsChart({
 								</span>
 								<span className="font-mono text-[11px] text-foreground tabular-nums">
 									{es
-										? "Suelo p10 = 10 · Media = 15 · Techo p90 = 30"
-										: "Floor p10 = 10 · Mean = 15 · Ceiling p90 = 30"}
+										? "Suelo p10 = 10 · Mediana p50 = 15 · Techo p90 = 30"
+										: "Floor p10 = 10 · Median p50 = 15 · Ceiling p90 = 30"}
 								</span>
 							</div>
 							<div className="relative h-8 flex items-center">
@@ -309,13 +309,15 @@ export default function LabExperimentsChart({
 								<div
 									className="absolute w-3.5 h-3.5 rounded-full bg-[var(--sm-orange)] border-2 border-background -translate-x-1/2"
 									style={{ left: scale(15) }}
-									title="Mean 15"
+									title="p50 = 15"
 								/>
 								<span
 									className="absolute -top-3 -translate-x-1/2 font-mono text-[10px] font-semibold text-[var(--sm-orange)] whitespace-nowrap"
 									style={{ left: scale(22.5) }}
 								>
-									{es ? "+15 pts de techo extra" : "+15 pts upside tail"}
+									{es
+										? "+15 pts de techo extra (p90 − p50)"
+										: "+15 pts upside tail (p90 − p50)"}
 								</span>
 							</div>
 						</div>
@@ -325,7 +327,7 @@ export default function LabExperimentsChart({
 							{[0, 5, 10, 15, 20, 25, 30, 35].map((tick) => (
 								<span
 									key={tick}
-									className="absolute -translate-x-1/2"
+									className={`absolute ${tick === 0 ? "" : tick === 35 ? "-translate-x-full" : "-translate-x-1/2"}`}
 									style={{ left: scale(tick) }}
 								>
 									{tick}
@@ -344,8 +346,8 @@ export default function LabExperimentsChart({
 
 			<figcaption className="mt-4 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
 				{es
-					? "Regla del proyecto: solo entran en producción los cambios que reducen el error fuera de muestra (MAE) antes de ver los resultados. Lo prometedor queda registrado para validarlo en directo entre J14 y J34."
-					: "Project rule: only changes that lower out-of-sample prediction error (MAE) ship immediately. Promising ideas are logged for live prospective validation across Rounds 14–34."}
+					? "Separación estricta: las variables del predictor (ligas extranjeras, fatiga 72 h) se validan por error MAE sin ver 2026–27; las políticas del optimizador (Bróker adaptativo, J+1, filtro DNP) se evalúan en replay J1–J13. Lo prometedor queda en cola para validación en vivo J14→J34."
+					: "Strict separation: forecaster features (foreign leagues, 72h fatigue) are gated by out-of-sample MAE pre-July 2026; ILP optimizer policies (adaptive Bróker, J+1, anti-DNP) are evaluated on J1–J13 replay. Promising ideas are queued for live J14→J34 validation."}
 			</figcaption>
 		</figure>
 	);

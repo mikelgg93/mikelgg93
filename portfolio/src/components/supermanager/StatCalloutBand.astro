@@ -23,14 +23,23 @@ const colsClass =
 ---
 
 <figure class="not-prose my-10 border-y border-border/60 py-7">
-	<div class={`grid gap-x-6 gap-y-6 ${colsClass}`}>
-		{items.map((item) => (
-			<div class="min-w-0">
+	<div
+		class={`grid ${items.length === 5 ? "gap-x-4" : "gap-x-6"} gap-y-6 ${colsClass}`}
+	>
+		{items.map((item, idx) => (
+			<div
+				class:list={[
+					"min-w-0",
+					items.length === 5 && idx === 4
+						? "col-span-2 sm:col-span-3 lg:col-span-1"
+						: "",
+				]}
+			>
 				<div
 					class:list={[
 						"font-sans font-semibold tracking-tight tabular-nums leading-none",
 						items.length === 5
-							? "text-2xl sm:text-3xl"
+							? "text-xl sm:text-2xl"
 							: "text-3xl sm:text-4xl",
 						item.accent ? "text-[var(--sm-orange)]" : "text-foreground",
 					]}

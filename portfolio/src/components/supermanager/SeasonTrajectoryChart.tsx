@@ -459,8 +459,8 @@ export default function SeasonTrajectoryChart({
 						</span>
 						<span className="text-[var(--sm-orange)] font-semibold">
 							{es
-								? "59,3 % del ideal legal continuo (3.577,8) · 54,4 % frente al ideal libre por jornada (picos 66–68 % en J3 y J10)"
-								: "59.3% of legal continuous ideal (3,577.8) · 54.4% vs. unconstrained per-round ideal (66–68% peaks in J3 & J10)"}
+								? "59,3 % del ideal legal continuo (3.577,8 pts · picos 74,8 % en J3 y 74,0 % en J10)"
+								: "59.3% of continuous legal ideal (3,577.8 pts · 74.8% peak in J3, 74.0% in J10)"}
 						</span>
 					</div>
 

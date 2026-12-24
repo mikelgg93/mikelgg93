@@ -218,6 +218,9 @@ const acbTopPct = yPct(1.0);
 	</div>
 
 	{/* Visual Elevation / Lollipop Arena with League Crests */}
+	<div class="sm:hidden mb-1.5 text-right font-mono text-[10px] text-muted-foreground">
+		{es ? "Desliza ↔ para ver las 11 ligas" : "Swipe ↔ to view all 11 leagues"}
+	</div>
 	<div class="overflow-x-auto pb-2 -mx-2 px-2">
 		<div class="min-w-[600px]">
 			<div class="relative h-56 rounded-lg border border-border/40 bg-muted/15 px-3 pt-4 pb-2">
@@ -272,14 +275,14 @@ const acbTopPct = yPct(1.0);
 									/>
 								)}
 
-								{/* Multiplier pill + glowing dot at exact elevation */}
+								{/* Exact dot centered on nodeTop, label positioned above without shifting dot */}
 								<div
-									class="absolute -translate-y-1/2 flex flex-col items-center sm-node"
+									class="absolute -translate-y-1/2 flex items-center justify-center sm-node"
 									style={`top: ${nodeTop}%; --node-delay: ${i * 45}ms;`}
 								>
 									<span
 										class:list={[
-											"mb-1 font-mono text-[10px] font-semibold tabular-nums px-1 py-0.5 rounded leading-none",
+											"absolute bottom-full mb-1.5 font-mono text-[10px] font-semibold tabular-nums px-1 py-0.5 rounded leading-none whitespace-nowrap",
 											isAbove
 												? "text-[var(--sm-orange)] bg-background/90"
 												: isAcb
@@ -435,7 +438,7 @@ const acbTopPct = yPct(1.0);
 	<div class="mt-6 pt-4 border-t border-border/40">
 		<div class="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground mb-2.5">
 			{es
-				? "Radar de debutantes y chollos 2026–27 según su traducción extranjera"
+				? "Radar de fichajes y chollos 2026–27 según su traducción extranjera"
 				: "2026–27 import & value radar flagged by foreign-league translation"}
 		</div>
 		<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -456,7 +459,7 @@ const acbTopPct = yPct(1.0);
 								p.highlight ? "text-[var(--sm-orange)]" : "text-foreground",
 							]}
 						>
-							{es ? `${p.rateEs}/min` : `${p.rate}/min`}
+							{es ? `${p.rateEs} val/min` : `${p.rate} PIR/min`}
 						</span>
 						<span class="font-mono text-[10px] text-muted-foreground truncate">
 							{es ? p.tagEs : p.tagEn}
@@ -472,8 +475,8 @@ const acbTopPct = yPct(1.0);
 
 	<figcaption class="mt-4 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
 		{es
-			? "Equivalencia ajustada a la misma fórmula (descontando el factor 1,31× de faltas recibidas que Basketball-Reference no publica): solo NBA y Euroliga superan a la ACB (1,00×). El prior extranjero guía al modelo al inicio y se diluye suavemente (5 / (partidos_ACB + 5)). Error en debutantes: baja de 4,891 a 4,832 MAE (n = 442)."
-			: "Apples-to-apples difficulty on the same formula (stripping out the 1.31× fouls-drawn offset omitted by Basketball-Reference): only NBA and EuroLeague sit above ACB (1.00×). The foreign prior guides early rounds and decays smoothly (5 / (acb_games + 5)). Newcomer error drops from 4.891 to 4.832 MAE (n = 442)."}
+			? "Equivalencia ajustada a la misma fórmula (dividiendo por el factor 1,31× de faltas recibidas que Basketball-Reference no publica, con suavizado Bayesiano en ligas con menos traspasos): solo NBA y Euroliga superan a la ACB (1,00×). El prior extranjero se diluye suavemente (5 / (partidos_ACB + 5)) y baja el MAE en debutantes de 4,891 a 4,832 (n = 442)."
+			: "Apples-to-apples difficulty on the same formula (dividing by the 1.31× fouls-drawn ratio omitted by Basketball-Reference, with empirical-Bayes shrinkage for low-sample leagues): only NBA and EuroLeague sit above ACB (1.00×). The prior decays smoothly (5 / (acb_games + 5)) and lowers newcomer MAE from 4.891 to 4.832 (n = 442)."}
 	</figcaption>
 </figure>
 

@@ -148,41 +148,46 @@ export default function LeaderboardPercentileExplorer({
 				))}
 			</div>
 
-			{/* Unified 0–100% Oracle Track (J1–J7) */}
+			{/* Zoomed 50–100% Oracle Track so close benchmarks never overlap */}
 			<div className="space-y-3 pt-2">
 				<div className="flex flex-wrap items-baseline justify-between gap-2">
 					<span className="font-sans text-xs font-medium text-foreground">
 						{es
-							? "Captura del techo perfecto (oráculo legal J1–J13 = 3.577,8 pts)"
-							: "Share of perfect hindsight oracle (legal J1–J13 ceiling = 3,577.8 pts)"}
+							? "Captura del techo perfecto (oráculo legal continuo J1–J13 = 3.577,8 pts)"
+							: "Share of perfect hindsight oracle (continuous legal J1–J13 = 3,577.8 pts)"}
 					</span>
 					<span className="font-mono text-[11px] text-muted-foreground">
-						0% → 100%
+						{es ? "Escala ampliada 50 % → 100 %" : "Zoomed scale 50% → 100%"}
 					</span>
 				</div>
 
-				<div className="relative h-8 flex items-center">
+				<div className="relative h-10 flex items-center">
 					<div className="w-full h-1.5 rounded-full bg-muted/60" />
 					<div
 						className="absolute left-0 h-1.5 rounded-full bg-[var(--sm-orange)]/75"
-						style={{ width: "59.3%" }}
+						style={{ width: `${((59.3 - 50) / 50) * 100}%` }}
 					/>
-					{oracleMarks.map((m) => (
-						<div
-							key={m.label}
-							className="absolute -translate-x-1/2 flex flex-col items-center"
-							style={{ left: `${m.pct}%` }}
-							title={`${m.label}: ${m.pts} (${m.pct}%)`}
-						>
-							<span
-								className={`w-3 h-3 rounded-full ring-2 ring-background ${m.tone}`}
-							/>
-						</div>
-					))}
+					{oracleMarks.map((m, i) => {
+						const pos = ((m.pct - 50) / 50) * 100;
+						const yOffset =
+							i === 0 ? "-translate-y-2" : i === 2 ? "translate-y-2" : "";
+						return (
+							<div
+								key={m.label}
+								className={`absolute -translate-x-1/2 flex flex-col items-center ${yOffset}`}
+								style={{ left: `${pos}%` }}
+								title={`${m.label}: ${m.pts} (${m.pct.toLocaleString(locale, { minimumFractionDigits: 1 })}%)`}
+							>
+								<span
+									className={`w-3 h-3 rounded-full ring-2 ring-background ${m.tone}`}
+								/>
+							</div>
+						);
+					})}
 					<div className="absolute right-0 top-1 bottom-1 w-0.5 bg-border" />
 				</div>
 
-				<div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
 					{oracleMarks.map((m) => (
 						<div key={m.label} className="flex items-center gap-2">
 							<span className={`w-2 h-2 rounded-full shrink-0 ${m.tone}`} />
@@ -190,7 +195,7 @@ export default function LeaderboardPercentileExplorer({
 								{m.label}
 							</span>
 							<span className="font-mono text-foreground font-semibold tabular-nums ml-auto">
-								{m.pct.toFixed(1)}%
+								{m.pct.toLocaleString(locale, { minimumFractionDigits: 1 })}%
 							</span>
 						</div>
 					))}
@@ -228,6 +233,28 @@ export default function LeaderboardPercentileExplorer({
 							<td className="py-2.5 pl-3 text-right text-foreground">#1</td>
 						</tr>
 						<tr>
+							<td className="py-2.5 pr-4 font-sans font-medium text-sky-600 dark:text-sky-400">
+								{es
+									? "CatBoost v1 · Mejor score (IA)"
+									: "CatBoost v1 · Best score (AI)"}
+							</td>
+							<td className="py-2.5 px-3 text-right text-muted-foreground">
+								{(1234.4).toLocaleString(locale, { minimumFractionDigits: 1 })}
+							</td>
+							<td className="py-2.5 px-3 text-right text-foreground font-semibold">
+								{(2176.4).toLocaleString(locale, { minimumFractionDigits: 1 })}
+							</td>
+							<td className="py-2.5 pl-3 text-right text-muted-foreground">
+								{fieldMode === "all"
+									? es
+										? "~Top 10,2 %"
+										: "~Top 10.2%"
+									: es
+										? "~Top 9,7 %"
+										: "~Top 9.7%"}
+							</td>
+						</tr>
+						<tr>
 							<td className="py-2.5 pr-4 font-sans font-medium text-foreground">
 								EsoEsAntideportiva ({es ? "mi equipo" : "my team"})
 							</td>
@@ -238,12 +265,15 @@ export default function LeaderboardPercentileExplorer({
 								{(2157.0).toLocaleString(locale, { minimumFractionDigits: 1 })}
 							</td>
 							<td className="py-2.5 pl-3 text-right text-[var(--sm-orange)] font-semibold">
-								#{myRank.toLocaleString(locale)} (Top {myPct.toFixed(1)}%)
+								#{myRank.toLocaleString(locale)} (Top{" "}
+								{myPct.toLocaleString(locale, { minimumFractionDigits: 1 })}%)
 							</td>
 						</tr>
 						<tr>
 							<td className="py-2.5 pr-4 font-sans font-medium text-[var(--sm-orange)]">
-								{es ? "CatBoost + Bróker (IA)" : "CatBoost + Bróker (AI)"}
+								{es
+									? "CatBoost v2 · Mejor MAE (IA elegida)"
+									: "CatBoost v2 · Best MAE (Selected AI)"}
 							</td>
 							<td className="py-2.5 px-3 text-right text-[var(--sm-orange)] font-semibold">
 								{(1218.8).toLocaleString(locale, { minimumFractionDigits: 1 })}
