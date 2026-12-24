@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import {
+	AI_V1_CUM_TOP_PCT,
 	type Position,
 	REAL_AI_ROUNDS_J1_J12,
+	REAL_AI_ROUNDS_V1_J1_J14,
 	type RealCourtPlayer,
 } from "./j12Data";
 
@@ -176,9 +178,12 @@ export default function CourtLineupOptimizer({
 	const locale = es ? "es-ES" : "en-US";
 	const figRef = useRef<HTMLElement>(null);
 	const userInteractedRef = useRef<boolean>(false);
+	const [modelKey, setModelKey] = useState<"v2" | "v1">("v2");
 	const [roundIdx, setRoundIdx] = useState<number>(0); // Start from J1 and auto-play when visible
 	const [playing, setPlaying] = useState<boolean>(false);
-	const round = REAL_AI_ROUNDS_J1_J12[roundIdx] ?? REAL_AI_ROUNDS_J1_J12[0]!;
+	const roundsList =
+		modelKey === "v2" ? REAL_AI_ROUNDS_J1_J12 : REAL_AI_ROUNDS_V1_J1_J14;
+	const round = roundsList[roundIdx] ?? roundsList[0]!;
 	const [selectedNick, setSelectedNick] = useState<string>(
 		round.players[0]!.nick,
 	);
@@ -258,14 +263,65 @@ export default function CourtLineupOptimizer({
 				? `${Math.round(value / 1_000)}k €`
 				: `€${Math.round(value / 1_000)}k`;
 
-	const cumTopPct = AI_CUM_TOP_PCT[roundIdx] ?? 16.2;
+	const activeTopPctArr =
+		modelKey === "v2" ? AI_CUM_TOP_PCT : AI_V1_CUM_TOP_PCT;
+	const cumTopPct =
+		activeTopPctArr[roundIdx] ?? (modelKey === "v2" ? 16.2 : 10.2);
 
 	return (
 		<figure
 			ref={figRef}
 			className="not-prose my-10 border-y border-border/60 py-7"
 		>
-			{/* Header & J1–J12 Round Switcher + Play */}
+			{/* Model Switcher: Best MAE (v2) vs Best J1–J13 Score (v1) */}
+			<div className="flex flex-wrap items-center gap-2 mb-4">
+				{(
+					[
+						[
+							"v2",
+							es
+								? "CatBoost v2 · Mejor MAE (4,990 · 2.120,0 pts)"
+								: "CatBoost v2 · Best MAE (4.990 · 2,120.0 pts)",
+						],
+						[
+							"v1",
+							es
+								? "CatBoost v1 · Mejor Score (~Top 10,2 % · 2.176,4 pts)"
+								: "CatBoost v1 · Best Score (~Top 10.2% · 2,176.4 pts)",
+						],
+					] as const
+				).map(([id, label]) => {
+					const active = modelKey === id;
+					return (
+						<button
+							key={id}
+							type="button"
+							onClick={() => {
+								userInteractedRef.current = true;
+								setPlaying(false);
+								setModelKey(id);
+								const targetList =
+									id === "v2"
+										? REAL_AI_ROUNDS_J1_J12
+										: REAL_AI_ROUNDS_V1_J1_J14;
+								const r = targetList[roundIdx] ?? targetList[0]!;
+								const focus =
+									r.players.find((p) => p.swappedIn) ?? r.players[0]!;
+								setSelectedNick(focus.nick);
+							}}
+							className={`px-2.5 py-1.5 rounded-sm border font-mono text-[11px] transition-colors cursor-pointer ${
+								active
+									? "border-[var(--sm-orange)] bg-[var(--sm-orange)]/10 text-foreground font-semibold"
+									: "border-border/60 text-muted-foreground hover:text-foreground hover:border-border"
+							}`}
+						>
+							{label}
+						</button>
+					);
+				})}
+			</div>
+
+			{/* Header & J1–J14 Round Switcher + Play */}
 			<div className="flex flex-wrap items-baseline justify-between gap-4 mb-5">
 				<div>
 					<div className="font-sans text-sm font-medium text-foreground">
@@ -310,7 +366,7 @@ export default function CourtLineupOptimizer({
 						aria-label={es ? "Seleccionar jornada" : "Select round"}
 						className="flex flex-wrap items-center gap-0.5 border-b border-border/50"
 					>
-						{REAL_AI_ROUNDS_J1_J12.map((r, idx) => {
+						{roundsList.map((r, idx) => {
 							const active = idx === roundIdx;
 							return (
 								<button
@@ -668,9 +724,13 @@ export default function CourtLineupOptimizer({
 
 					<div className="pt-4">
 						<p className="font-sans text-xs text-muted-foreground leading-relaxed m-0">
-							{es
-								? "Plantilla real elegida por el ILP exacto con Bróker adaptativo (90 % del techo de mercado) a partir de Staged CatBoost v2 (entrenado antes de julio de 2026) con actas ACB, 10 ligas extranjeras, fatiga aguda 72h y los 13 partes médicos oficiales de acb.com."
-								: "Actual squad picked by the exact ILP with market-adaptive Bróker (90% of priciest legal squad) from Staged CatBoost v2 (trained pre-July 2026) using official ACB boxes, 10 foreign leagues, acute 72h fatigue, and all 13 dated acb.com medical bulletins."}
+							{modelKey === "v2"
+								? es
+									? "Plantilla real elegida por el ILP exacto con Bróker adaptativo (90 % del techo de mercado) a partir de Staged CatBoost v2 (entrenado antes de julio de 2026) con actas ACB, 10 ligas extranjeras, fatiga aguda 72h y los 13 partes médicos oficiales de acb.com."
+									: "Actual squad picked by the exact ILP with market-adaptive Bróker (90% of priciest legal squad) from Staged CatBoost v2 (trained pre-July 2026) using official ACB boxes, 10 foreign leagues, acute 72h fatigue, and all 13 dated acb.com medical bulletins."
+								: es
+									? "Plantilla real del baseline solo-ACB (CatBoost v1 + Bróker fijo w=3): peor MAE fuera de muestra (5,020 vs 4,990), pero beneficiado por 3 cruces clave en J10–J13 hasta rozar el Top 10 % (2.176,4 pts · 9,28 M€)."
+									: "Actual squad from the ACB-only baseline (CatBoost v1 + fixed Bróker w=3): higher out-of-sample MAE (5.020 vs 4.990), yet lifted by 3 late-round coin flips in J10–J13 to ~Top 10.2% (2,176.4 pts · €9.28M)."}
 						</p>
 					</div>
 				</div>
