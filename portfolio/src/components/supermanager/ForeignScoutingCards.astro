@@ -33,63 +33,10 @@ interface TargetCard {
 	noteEs: string;
 }
 
+// Ordered by position: Guards -> Forward -> Centers (sorted by projected ACB PIR/min within each position)
 const TARGETS: TargetCard[] = [
 	{
 		no: "#01",
-		name: "Austin Wiley",
-		url: "https://www.basketball-reference.com/international/players/austin-wiley-1.html",
-		posEn: "Center",
-		posEs: "Pívot",
-		club: "Hapoel Jerusalem",
-		leagueLogo: "/images/leagues/ec.png",
-		leagueEn: "EuroCup",
-		leagueEs: "EuroCup",
-		leagueUrl: "https://www.euroleaguebasketball.net/eurocup/",
-		accent: "#00B2A9",
-		rateEn: "0.96",
-		rateEs: "0,96",
-		projPirEn: "~18.8 PIR/g",
-		projPirEs: "~18,8 val/p",
-		pts: "10,4",
-		reb: "9,5",
-		extraLabelEn: "MIN",
-		extraLabelEs: "MIN",
-		extraVal: "19,6",
-		priceTagEn: "~€690k net reported",
-		priceTagEs: "~690k € netos",
-		priceKnown: true,
-		noteEn: "Elite rebounding rate; made the EuroLeague jump to Bayern in Jul 2026.",
-		noteEs: "Eficiencia brutal en el rebote; saltó a Euroliga con el Bayern en jul. 2026.",
-	},
-	{
-		no: "#02",
-		name: "Dušan Miletić",
-		url: "https://www.basketball-reference.com/international/players/dusan-miletic-1.html",
-		posEn: "Center",
-		posEs: "Pívot",
-		club: "U-BT Cluj-Napoca",
-		leagueLogo: "/images/leagues/aba.png",
-		leagueEn: "EuroCup + ABA",
-		leagueEs: "EuroCup + ABA",
-		leagueUrl: "https://www.aba-liga.com/",
-		accent: "#0B4F8A",
-		rateEn: "0.91",
-		rateEs: "0,91",
-		projPirEn: "~20.2 PIR/g",
-		projPirEs: "~20,2 val/p",
-		pts: "12,7",
-		reb: "7,7",
-		extraLabelEn: "AST",
-		extraLabelEs: "AST",
-		extraVal: "2,3",
-		priceTagEn: "Undisclosed salary",
-		priceTagEs: "Salario privado",
-		priceKnown: false,
-		noteEn: "Produces across two leagues; passing big tailor-made for ACB.",
-		noteEs: "Brilla en dos competiciones; pívot pasador de perfil ACB de primera fila.",
-	},
-	{
-		no: "#03",
 		name: "Nadir Hifi",
 		url: "https://www.basketball-reference.com/international/players/nadir-hifi-1.html",
 		posEn: "Guard",
@@ -116,61 +63,7 @@ const TARGETS: TargetCard[] = [
 		noteEs: "Anotador eléctrico; renovado hasta 2028 con cláusula solo NBA.",
 	},
 	{
-		no: "#04",
-		name: "Adama Sanogo",
-		url: "https://www.basketball-reference.com/international/players/adama-sanogo-1.html",
-		posEn: "Center",
-		posEs: "Pívot",
-		club: "Hapoel Holon",
-		leagueLogo: "/images/leagues/isr.png",
-		leagueEn: "Israel BSL",
-		leagueEs: "Israel BSL",
-		leagueUrl: "https://basket.co.il/",
-		accent: "#0038B8",
-		rateEn: "0.82",
-		rateEs: "0,82",
-		projPirEn: "~21.3 PIR/g",
-		projPirEs: "~21,3 val/p",
-		pts: "17,6",
-		reb: "11,2",
-		extraLabelEn: "MIN",
-		extraLabelEs: "MIN",
-		extraVal: "26,7",
-		priceTagEn: "~$450k (~€415k) reported",
-		priceTagEs: "~450k $ (~415k €)",
-		priceKnown: true,
-		noteEn: "Double-double machine; standout value-per-euro interior target.",
-		noteEs: "Doble-doble constante en pintura; gran relación calidad/precio.",
-	},
-	{
-		no: "#05",
-		name: "Tyrell Harrison",
-		url: "https://www.basketball-reference.com/international/players/tyrell-harrison-1.html",
-		posEn: "Center",
-		posEs: "Pívot",
-		club: "Brisbane Bullets",
-		leagueLogo: "/images/leagues/aus.png",
-		leagueEn: "Australia NBL",
-		leagueEs: "Australia NBL",
-		leagueUrl: "https://www.nbl.com.au/",
-		accent: "#006847",
-		rateEn: "0.77",
-		rateEs: "0,77",
-		projPirEn: "~19.6 PIR/g",
-		projPirEs: "~19,6 val/p",
-		pts: "15,0",
-		reb: "8,8",
-		extraLabelEn: "MIN",
-		extraLabelEs: "MIN",
-		extraVal: "25,4",
-		priceTagEn: "Undisclosed (2-yr NBL ext.)",
-		priceTagEs: "Salario privado (ext. 2 años)",
-		priceKnown: false,
-		noteEn: "High-efficiency 7-footer thriving outside the usual European radar.",
-		noteEs: "Pívot grande y productivo fuera del foco europeo habitual.",
-	},
-	{
-		no: "#06",
+		no: "#02",
 		name: "Marcquise Reed",
 		url: "https://www.basketball-reference.com/international/players/marcquise-reed-1.html",
 		posEn: "Guard",
@@ -197,7 +90,7 @@ const TARGETS: TargetCard[] = [
 		noteEs: "Exterior anotador y generador contrastado en la liga turca.",
 	},
 	{
-		no: "#07",
+		no: "#03",
 		name: "Jason Burnell",
 		url: "https://www.basketball-reference.com/international/players/jason-burnell-1.html",
 		posEn: "Forward",
@@ -223,17 +116,117 @@ const TARGETS: TargetCard[] = [
 		noteEn: "All-around Serie A forward filling every box-score column.",
 		noteEs: "Alero-cuatro todoterreno que suma en todas las columnas del acta.",
 	},
+	{
+		no: "#04",
+		name: "Austin Wiley",
+		url: "https://www.basketball-reference.com/international/players/austin-wiley-1.html",
+		posEn: "Center",
+		posEs: "Pívot",
+		club: "Hapoel Jerusalem",
+		leagueLogo: "/images/leagues/ec.png",
+		leagueEn: "EuroCup",
+		leagueEs: "EuroCup",
+		leagueUrl: "https://www.euroleaguebasketball.net/eurocup/",
+		accent: "#00B2A9",
+		rateEn: "0.96",
+		rateEs: "0,96",
+		projPirEn: "~18.8 PIR/g",
+		projPirEs: "~18,8 val/p",
+		pts: "10,4",
+		reb: "9,5",
+		extraLabelEn: "MIN",
+		extraLabelEs: "MIN",
+		extraVal: "19,6",
+		priceTagEn: "~€690k net reported",
+		priceTagEs: "~690k € netos",
+		priceKnown: true,
+		noteEn: "Elite rebounding rate; made the EuroLeague jump to Bayern in Jul 2026.",
+		noteEs: "Eficiencia brutal en el rebote; saltó a Euroliga con el Bayern en jul. 2026.",
+	},
+	{
+		no: "#05",
+		name: "Dušan Miletić",
+		url: "https://www.basketball-reference.com/international/players/dusan-miletic-1.html",
+		posEn: "Center",
+		posEs: "Pívot",
+		club: "U-BT Cluj-Napoca",
+		leagueLogo: "/images/leagues/aba.png",
+		leagueEn: "EuroCup + ABA",
+		leagueEs: "EuroCup + ABA",
+		leagueUrl: "https://www.aba-liga.com/",
+		accent: "#0B4F8A",
+		rateEn: "0.91",
+		rateEs: "0,91",
+		projPirEn: "~20.2 PIR/g",
+		projPirEs: "~20,2 val/p",
+		pts: "12,7",
+		reb: "7,7",
+		extraLabelEn: "AST",
+		extraLabelEs: "AST",
+		extraVal: "2,3",
+		priceTagEn: "Undisclosed salary",
+		priceTagEs: "Salario privado",
+		priceKnown: false,
+		noteEn: "Produces across two leagues; passing big tailor-made for ACB.",
+		noteEs: "Brilla en dos competiciones; pívot pasador de perfil ACB de primera fila.",
+	},
+	{
+		no: "#06",
+		name: "Adama Sanogo",
+		url: "https://www.basketball-reference.com/international/players/adama-sanogo-1.html",
+		posEn: "Center",
+		posEs: "Pívot",
+		club: "Hapoel Holon",
+		leagueLogo: "/images/leagues/isr.png",
+		leagueEn: "Israel BSL",
+		leagueEs: "Israel BSL",
+		leagueUrl: "https://basket.co.il/",
+		accent: "#0038B8",
+		rateEn: "0.82",
+		rateEs: "0,82",
+		projPirEn: "~21.3 PIR/g",
+		projPirEs: "~21,3 val/p",
+		pts: "17,6",
+		reb: "11,2",
+		extraLabelEn: "MIN",
+		extraLabelEs: "MIN",
+		extraVal: "26,7",
+		priceTagEn: "~$450k (~€415k) reported",
+		priceTagEs: "~450k $ (~415k €)",
+		priceKnown: true,
+		noteEn: "Double-double machine; standout value-per-euro interior target.",
+		noteEs: "Doble-doble constante en pintura; gran relación calidad/precio.",
+	},
+	{
+		no: "#07",
+		name: "Tyrell Harrison",
+		url: "https://www.basketball-reference.com/international/players/tyrell-harrison-1.html",
+		posEn: "Center",
+		posEs: "Pívot",
+		club: "Brisbane Bullets",
+		leagueLogo: "/images/leagues/aus.png",
+		leagueEn: "Australia NBL",
+		leagueEs: "Australia NBL",
+		leagueUrl: "https://www.nbl.com.au/",
+		accent: "#006847",
+		rateEn: "0.77",
+		rateEs: "0,77",
+		projPirEn: "~19.6 PIR/g",
+		projPirEs: "~19,6 val/p",
+		pts: "15,0",
+		reb: "8,8",
+		extraLabelEn: "MIN",
+		extraLabelEs: "MIN",
+		extraVal: "25,4",
+		priceTagEn: "Undisclosed (2-yr NBL ext.)",
+		priceTagEs: "Salario privado (ext. 2 años)",
+		priceKnown: false,
+		noteEn: "High-efficiency 7-footer thriving outside the usual European radar.",
+		noteEs: "Pívot grande y productivo fuera del foco europeo habitual.",
+	},
 ];
 
 const STARS = [
-	{
-		name: "Nikola Milutinov",
-		posEn: "Center",
-		posEs: "Pívot",
-		rateEn: "1.15 PIR/min",
-		rateEs: "1,15 val/min",
-		url: "https://www.basketball-reference.com/international/players/nikola-milutinov-1.html",
-	},
 	{
 		name: "Aleksandar Vezenkov",
 		posEn: "Forward",
@@ -241,6 +234,14 @@ const STARS = [
 		rateEn: "1.07 PIR/min",
 		rateEs: "1,07 val/min",
 		url: "https://www.basketball-reference.com/international/players/aleksandar-vezenkov-1.html",
+	},
+	{
+		name: "Nikola Milutinov",
+		posEn: "Center",
+		posEs: "Pívot",
+		rateEn: "1.15 PIR/min",
+		rateEs: "1,15 val/min",
+		url: "https://www.basketball-reference.com/international/players/nikola-milutinov-1.html",
 	},
 	{
 		name: "Mfiondu Kabengele",
@@ -255,34 +256,61 @@ const STARS = [
 const fmtStat = (v: string) => (es ? v : v.replace(",", "."));
 ---
 
-<figure class="not-prose my-9 border-y border-border/60 py-7 space-y-5 font-sans">
-	<div>
-		<div class="text-sm font-semibold text-foreground">
-			{es
-				? "Cromos de scouting 2025–26: fichajes extranjeros en el radar ACB"
-				: "2025–26 scouting cards: foreign targets flagged for ACB clubs"}
+<figure
+	class="not-prose my-9 border-y border-border/60 py-7 space-y-5 font-sans"
+	data-sm-carousel-root
+>
+	<div class="flex flex-wrap items-end justify-between gap-3">
+		<div>
+			<div class="text-sm font-semibold text-foreground">
+				{es
+					? "Cromos de scouting 2025–26: ordenados por posición (Bases · Aleros · Pívots)"
+					: "2025–26 scouting cards: ordered by position (Guards · Forwards · Centers)"}
+			</div>
+			<div class="text-xs text-muted-foreground mt-0.5">
+				{es
+					? "Desliza o usa las flechas · Pulsa el nombre del jugador o el logo de su liga"
+					: "Swipe or use arrows · Click any player or official league logo"}
+			</div>
 		</div>
-		<div class="text-xs text-muted-foreground mt-0.5">
-			{es
-				? "Jugadores fuera de la ACB 2026–27 ordenados por proyección por minuto · Pulsa el nombre o el escudo de su liga"
-				: "Non-ACB players ranked by projected ACB PIR/min · Click any player or league logo"}
+
+		<div class="flex items-center gap-1.5">
+			<button
+				type="button"
+				data-sm-carousel-prev
+				aria-label={es ? "Cromo anterior" : "Previous card"}
+				class="w-8 h-8 rounded-full border border-border/60 bg-background/80 text-foreground hover:border-[var(--sm-orange)] hover:text-[var(--sm-orange)] transition-colors flex items-center justify-center cursor-pointer text-sm"
+			>
+				←
+			</button>
+			<button
+				type="button"
+				data-sm-carousel-next
+				aria-label={es ? "Siguiente cromo" : "Next card"}
+				class="w-8 h-8 rounded-full border border-border/60 bg-background/80 text-foreground hover:border-[var(--sm-orange)] hover:text-[var(--sm-orange)] transition-colors flex items-center justify-center cursor-pointer text-sm"
+			>
+				→
+			</button>
 		</div>
 	</div>
 
-	<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+	{/* Horizontal Snap-Scroll Trading Card Carousel */}
+	<div
+		data-sm-carousel-track
+		class="flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-3 -mx-1 px-1"
+	>
 		{TARGETS.map((t) => (
 			<article
-				class="group relative rounded-xl p-[2px] shadow-sm transition-transform hover:-translate-y-1"
+				class="group relative w-[264px] sm:w-[276px] shrink-0 snap-start rounded-xl p-[2px] shadow-sm transition-transform hover:-translate-y-1"
 				style={`background: linear-gradient(145deg, ${t.accent}70, color-mix(in srgb, var(--border) 65%, transparent) 48%, color-mix(in srgb, var(--sm-orange) 45%, transparent));`}
 			>
 				<div class="relative h-full rounded-[10px] bg-card overflow-hidden flex flex-col justify-between">
-					{/* Subtle diagonal trading-card foil sheen */}
 					<div
 						class="pointer-events-none absolute inset-0 opacity-[0.07]"
 						style={`background: linear-gradient(125deg, transparent 20%, ${t.accent} 48%, transparent 72%);`}
 					/>
 
-					{/* Card Top Bar: Card No + Position + Official League Logo (no background box) */}
+					{/* Card Top Bar */}
 					<div class="relative z-10 px-3.5 pt-3 pb-2 flex items-center justify-between gap-2 border-b border-border/40">
 						<div class="flex items-center gap-1.5">
 							<span class="text-[10.5px] font-bold tracking-wider text-muted-foreground tabular-nums">
@@ -311,7 +339,7 @@ const fmtStat = (v: string) => (es ? v : v.replace(",", "."));
 						</a>
 					</div>
 
-					{/* Centerpiece Hero Banner: Rating Crest + Nameplate */}
+					{/* Centerpiece Hero Banner */}
 					<div class="relative z-10 px-3.5 py-3.5 flex items-center justify-between gap-3">
 						<div class="min-w-0">
 							<a
@@ -426,3 +454,19 @@ const fmtStat = (v: string) => (es ? v : v.replace(",", "."));
 			: "Projections use 2025–26 box scores (min. 8 games, 160 min) translated via each league's empirical multiplier with a realistic 26 mpg cap for high-minute scorers. Highlighted salaries reflect public press reports; undisclosed contracts are labeled explicitly."}
 	</figcaption>
 </figure>
+
+<script>
+	for (const root of document.querySelectorAll<HTMLElement>("[data-sm-carousel-root]")) {
+		const track = root.querySelector<HTMLElement>("[data-sm-carousel-track]");
+		const prev = root.querySelector<HTMLButtonElement>("[data-sm-carousel-prev]");
+		const next = root.querySelector<HTMLButtonElement>("[data-sm-carousel-next]");
+		if (!track || !prev || !next) continue;
+		const step = 292;
+		prev.addEventListener("click", () => {
+			track.scrollBy({ left: -step, behavior: "smooth" });
+		});
+		next.addEventListener("click", () => {
+			track.scrollBy({ left: step, behavior: "smooth" });
+		});
+	}
+</script>
