@@ -22,13 +22,7 @@ type MetricView = "points" | "ideal" | "percentile";
 const ROUNDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 
 // Continuous legal 4-transfer-capped Ideal Oracle (3,577.8 at J13)
-const IDEAL_CUM = IDEAL_CUM_PTS_J1_J12.map(
-	(v) =>
-		+(
-			v *
-			(3577.8 / IDEAL_CUM_PTS_J1_J12[IDEAL_CUM_PTS_J1_J12.length - 1]!)
-		).toFixed(1),
-);
+const IDEAL_CUM = IDEAL_CUM_PTS_J1_J12;
 const LEADER_PTS = [
 	206.0, 415.0, 618.0, 825.0, 1031.0, 1239.0, 1446.6, 1622.6, 1806.0, 1990.0,
 	2174.0, 2357.6, 2559.8,
