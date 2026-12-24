@@ -1,7 +1,7 @@
 ---
 title: "¿Puede una IA ganarte en el SuperManager ACB?"
 published: false
-description: "¿Hasta dónde puede llegar una IA jugando al SuperManager ACB? Entrené un modelo desde cero que ya se cuela en el Top 15 % entre casi cien mil equipos."
+description: "¿Hasta dónde puede llegar una IA jugando al SuperManager ACB? ¿Y si entrenamos un modelo desde cero, hasta dónde llegará?"
 date: 2026-12-21
 author: "Miguel García"
 image: "/images/blog/supermanager-banner.webp"
@@ -20,7 +20,7 @@ import CourtLineupOptimizer from "@/components/supermanager/CourtLineupOptimizer
 import SeasonTrajectoryChart from "@/components/supermanager/SeasonTrajectoryChart";
 import LeaderboardPercentileExplorer from "@/components/supermanager/LeaderboardPercentileExplorer";
 
-Sigo la Liga Endesa, sufro cada montaña rusa del San Pablo Burgos entre ascensos y descensos, y llevo dos años dándole mil vueltas cada viernes por la noche a mis cambios del **SuperManager ACB**. Si no has jugado nunca, la premisa engancha rápido: tienes un presupuesto ajustado para montar un equipo de diez jugadores, sumas puntos según las actas reales del fin de semana e intentas hacer crecer tu dinero (el famoso **Bróker**) mientras compites contra **98.293 equipos** inscritos en el Clásico.
+Sigo la Liga Endesa, animando cada finde al San Pablo Burgos, y también llevo dos años dándole mil vueltas cada viernes a mis cambios del **SuperManager ACB**. Si no has jugado nunca, la premisa engancha rápido: tienes un presupuesto ajustado para montar un equipo de diez jugadores, sumas puntos según las actas reales del fin de semana e intentas hacer crecer tu dinero (el famoso **Bróker**) mientras compites contra **98.293 equipos** inscritos en el Clásico.
 
 Esta temporada 2026–27 mi equipo **EsoEsAntideportiva** marcha en el puesto **#11.810** de la general tras la Jornada 13 (**Top 12,0 %**, a solo 21,2 puntos del Top 10 % oficial). Para situar las cifras si no juegas: un buen equipo de diez jugadores suele rondar los **150–160 puntos por jornada** (15–16 por jugador) y pasar de **180** es un jornadón. Con ese listón encima de la mesa, me picó la curiosidad: *¿hasta dónde puede llegar una IA jugando sola al SuperManager? ¿Puede ganarte (y ganarme)?*
 
@@ -74,19 +74,19 @@ Ese presupuesto depende del **Bróker**. Cada jugador tiene una valoración de m
 
 ## De dónde salen los datos y las tres trampas que casi arruinan el proyecto
 
-Antes de entrenar un solo árbol necesitaba una base de datos histórica completamente limpia y, sobre todo, **sin fugas del futuro**. Monté una ingesta reproducible en SQLite que cruza cuatro fuentes abiertas a lo largo de diez temporadas completas (de 2016–17 a 2025–26) más las trece jornadas disputadas de 2026–27: las actas oficiales de `acb.com` (renderizadas en servidor con minutos, estadísticas completas y fecha exacta de salto inicial), el histórico de precios, posiciones y cupos del SuperManager ACB, los **13 partes médicos oficiales de los viernes en `acb.com`** (375 observaciones fechadas estrictamente antes del cierre del sábado) y actas europeas de Euroliga y EuroCup para saber quién llega fundido tras jugar entre semana.
+Antes de entrenar un solo árbol necesitaba una base de datos histórica completamente limpia y, sobre todo, **sin fugas del futuro**. Monté una ingesta reproducible en SQLite que cruza cuatro fuentes abiertas: **diez temporadas completas (de 2016–17 a 2025–26) reservadas estrictamente para entrenar el modelo** (congelado el 1 de julio de 2026) y, por separado, **las trece jornadas disputadas de 2026–27 únicamente para evaluarlo semana a semana** (alimentando sus variables con lo ya ocurrido antes del cierre de cada sábado, exactamente igual que un mánager humano). Esas cuatro fuentes son: las actas oficiales de `acb.com` (renderizadas en servidor con minutos, estadísticas completas y fecha exacta de salto inicial), el histórico de precios, posiciones y cupos del SuperManager ACB, los **13 partes médicos oficiales de los viernes en `acb.com`** (observaciones fechadas estrictamente antes del cierre del sábado) y **937 actas internacionales oficiales** de Euroliga, EuroCup, Basketball Champions League (BCL), FIBA Europe Cup y Ventanas FIBA.
 
 <StatCalloutBand
   items={[
     { value: "3.175", label: "Partidos oficiales ACB", detail: "75.317 registros de actas" },
     { value: "87.749", label: "Filas jugador-partido", detail: "Marcas estrictas pre-cierre" },
-    { value: "1.747", label: "Actas europeas", detail: "Euroliga, EuroCup y BCL (2016–27)" },
-    { value: "87", label: "Variables pre-cierre", detail: "Hasta 108 en variantes probadas" },
+    { value: "937", label: "Actas internacionales", detail: "Euroliga, EuroCup, BCL, FEC y Ventanas FIBA" },
+    { value: "87", label: "Variables pre-cierre", detail: "96 en la ablación con carga internacional" },
   ]}
   caption="Cada fila se reconstruye exactamente al cierre del sábado usando solo partidos, precios y rotaciones terminados antes del salto inicial."
 />
 
-Cruzar la liga doméstica con Europa permite medir cosas que cualquier mánager mira de reojo: cuántos minutos lleva encima un jugador en los últimos 3, 7 y 14 días, cuántos días ha descansado, cómo reparte minutos su entrenador en los últimos veinte partidos, la fuerza del rival según Elo y cuántos minutos quedan libres cuando se lesiona un compañero de puesto.
+Cruzar la liga doméstica con Europa y las ventanas de selecciones me permitió someter a prueba una intuición muy popular entre mánagers: añadir 9 variables de carga internacional (minutos en los últimos 7 y 14 días en Euroliga, EuroCup, BCL, FIBA Europe Cup y Ventanas FIBA, más valoración y titularidades). **Sorpresa: en la comparativa controlada J1–J13, meter esas 9 variables empeoró el modelo ganador en unos 100 puntos.** El motivo es un clásico del machine learning: la cobertura histórica de BCL, EuroCup y ventanas FIBA antes de 2026 es mucho más dispersa que la de ACB (la mayoría de filas de entrenamiento son `NaN`), lo que introduce ruido y desplazamiento de distribución en 2026–27. Así que el modelo elegido conserva sus **87 variables puras de ACB + partes médicos** (rotaciones del entrenador en los últimos 20 partidos, Elo rival, descansos y minutos vacantes por lesiones de compañeros) y deja la carga internacional como señal diagnóstica hasta acumular más temporadas completas.
 
 Pero lo más útil de ensuciarse las manos con los datos fue descubrir tres trampas silenciosas. La primera: en los ficheros históricos, `playerPrice` guarda el precio *posterior* a la jornada, así que usarlo para fichar cuela el resultado del domingo en el presupuesto del sábado. La segunda: un precio de 0 no es ninguna ganga, simplemente es un dato ausente. Y la tercera: el campo oficial `bonusVictory` ya trae el +20 % incluido; si lo sumas otra vez, inflas un 20 % extra a cada ganador. Además, el pipeline nunca confunde "falta un acta europea" con "fatiga cero": lo desconocido se trata explícitamente como desconocido.
 

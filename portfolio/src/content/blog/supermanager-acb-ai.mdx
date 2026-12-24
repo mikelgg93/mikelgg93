@@ -1,7 +1,7 @@
 ---
 title: "Can an AI Beat You at SuperManager ACB?"
 published: false
-description: "How far can an AI go playing SuperManager ACB? I built a model from scratch that breaks into the top 15% of nearly 100,000 human managers."
+description: "How far can an AI go playing SuperManager ACB? If we train a model from scratch, how high can it climb?"
 date: 2026-12-21
 author: "Miguel García"
 image: "/images/blog/supermanager-banner.webp"
@@ -20,7 +20,7 @@ import CourtLineupOptimizer from "@/components/supermanager/CourtLineupOptimizer
 import SeasonTrajectoryChart from "@/components/supermanager/SeasonTrajectoryChart";
 import LeaderboardPercentileExplorer from "@/components/supermanager/LeaderboardPercentileExplorer";
 
-I follow Spain's Liga Endesa, ride every promotion-and-relegation rollercoaster with San Pablo Burgos, and have spent the last two seasons overthinking my Friday-night transfers in **SuperManager ACB**. If you have never played it, the hook is simple: you manage a ten-player roster on a tight salary cap, score points straight from real weekend box scores, and try to grow your budget (**Bróker**) against **98,293 registered teams** in the Classic leaderboard.
+I follow Spain's Liga Endesa, cheering on San Pablo Burgos every weekend, and I have also spent the last two years overthinking my Friday transfers in **SuperManager ACB**. If you have never played it, the hook is simple: you manage a ten-player roster on a tight salary cap, score points straight from real weekend box scores, and try to grow your budget (**Bróker**) against **98,293 registered teams** in the Classic leaderboard.
 
 This 2026–27 season, my team **EsoEsAntideportiva** sits at **#11,810** overall through Round 13 (**Top 12.0%**, just 21.2 points shy of the official Top 10%). For scale if you have never played: a solid ten-man weekend scores around **150–160 points** (15–16 per player), and **180+** is a monster round. That gave me a concrete benchmark and a weekend obsession: *how far can an AI get playing SuperManager on its own? Can it beat you (and me)?*
 
@@ -74,19 +74,19 @@ That budget is driven by **Bróker**. Every player has a maintenance threshold: 
 
 ## Where the data comes from and three traps that nearly ruined everything
 
-Before training a single tree, I needed a chronological database with **zero future leakage**. I built a reproducible SQLite ingestion pipeline joining four public sources across ten full seasons (2016–17 through 2025–26) plus all thirteen completed rounds of 2026–27: official server-rendered match sheets from `acb.com`, weekly SuperManager market prices, positions, and cupo/extra flags, all **13 official `acb.com` Friday medical bulletins** (375 dated availability observations published strictly before Saturday lock), and European box scores from EuroLeague and EuroCup to track mid-week fatigue.
+Before training a single tree, I needed a chronological database with **zero future leakage**. I built a reproducible SQLite ingestion pipeline joining four public sources: **ten full historical seasons (2016–17 through 2025–26) reserved strictly for training** (weights frozen on July 1, 2026) and, separately, **the thirteen completed rounds of 2026–27 used purely for week-by-week evaluation** (feeding the model only box scores, prices, and news already finished before Saturday lock, just like a human manager). Those four sources are: official server-rendered match sheets from `acb.com`, weekly SuperManager market prices, positions, and cupo/extra flags, all **13 official `acb.com` Friday medical bulletins** (dated availability observations published strictly before Saturday lock), and **937 official international box scores** across EuroLeague, EuroCup, Basketball Champions League (BCL), FIBA Europe Cup, and FIBA national-team windows.
 
 <StatCalloutBand
   items={[
     { value: "3,175", label: "Official ACB games", detail: "75,317 box-score records" },
     { value: "87,749", label: "Player-game rows", detail: "Strict pre-lock timestamps" },
-    { value: "1,747", label: "European box scores", detail: "EuroLeague, EuroCup & BCL (2016–27)" },
-    { value: "87", label: "Pre-lock features", detail: "Up to 108 in experimental variants" },
+    { value: "937", label: "International box scores", detail: "EuroLeague, EuroCup, BCL, FEC & FIBA Windows" },
+    { value: "87", label: "Pre-lock features", detail: "96 in the international-load ablation" },
   ]}
   caption="Every feature is reconstructed strictly at Saturday lock using only games, prices, and coach rotations completed before tip-off."
 />
 
-Joining domestic ACB sheets with European games lets the model measure what attentive managers watch every week: combined minutes over the past 3, 7, and 14 days, rest days, a coach's 20-game rotation habits, opponent Elo strength, and vacant minutes whenever a teammate at the same position sits out.
+Joining domestic ACB sheets with European clubs and FIBA national-team windows let me test a classic fantasy intuition: adding 9 international-workload features (7-day and 14-day minutes across EuroLeague, EuroCup, BCL, FIBA Europe Cup, and FIBA Windows, plus international PIR rate and starts). **Surprise: in a matched J1–J13 ablation, adding those 9 features actually hurt the winning model by roughly 100 points.** The reason is textbook machine learning: pre-2026 historical coverage for BCL, EuroCup, and FIBA windows is much sparser than ACB (most training rows are `NaN`), creating distribution shift once 2026–27 arrives. The production model therefore keeps its **cleaner 87 ACB + medical features** (coach's 20-game rotation habits, opponent Elo strength, rest days, and vacant minutes when a teammate sits out) and treats international load as an auxiliary signal until deeper historical coverage accumulates.
 
 Cleaning that raw data surfaced three silent traps. First, the historical `playerPrice` column stores the *post-round* price, so buying with it leaks Sunday's result into Saturday's wallet. Second, a price of 0 means missing data, never a free bargain. Third, the official `bonusVictory` field already includes the +20% multiplier; adding it a second time inflates every winner by another 20%. The pipeline also keeps unknown states distinct from healthy ones: a missing European box score is never silently treated as zero fatigue.
 
