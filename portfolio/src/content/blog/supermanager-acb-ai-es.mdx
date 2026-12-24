@@ -14,6 +14,7 @@ import StatCalloutBand from "@/components/supermanager/StatCalloutBand.astro";
 import ScoringKinkDiagram from "@/components/supermanager/ScoringKinkDiagram.astro";
 import LeagueTranslationChart from "@/components/supermanager/LeagueTranslationChart.astro";
 import FeatureImpactChart from "@/components/supermanager/FeatureImpactChart.astro";
+import ScoreDistributionViolin from "@/components/supermanager/ScoreDistributionViolin";
 import StagedCatBoost3D from "@/components/supermanager/StagedCatBoost3D";
 import PipelineCourtDiagram from "@/components/supermanager/PipelineCourtDiagram";
 import ModelArenaChart from "@/components/supermanager/ModelArenaChart";
@@ -106,14 +107,13 @@ Ensuciarse las manos con las actas reales destapó además tres trampas silencio
 
 ## El problema de predecir puntos: qué mira el modelo y qué probé
 
-Cuando un mánager humano duda si fichar a un jugador el viernes por la noche, se hace seis preguntas muy concretas. El trabajo de ingeniería de variables consiste en traducir exactamente esas preguntas de cancha a números que la IA pueda leer antes del cierre:
+Cuando un mánager humano duda si fichar a un jugador el viernes por la noche, se hace preguntas muy concretas de baloncesto. Todo el trabajo de ingeniería de variables consiste en traducir esa lógica de vestuario a señales que el modelo pueda leer antes del cierre:
 
 - **¿Está en racha o es un espejismo?** Medimos su valoración por minuto en los últimos 10 partidos, suavizada hacia una media base de la liga para no volvernos locos por un solo partido de 40.
-- **¿Cuántos minutos potenciales y puntos va a jugar?** Separamos su probabilidad de saltar a pista (parte médico del viernes + estado en la rotación de los últimos 20 partidos) de sus minutos esperados y de su producción por minuto.
-- **¿Cómo es su entrenador: rota mucho o exprime titulares?** Registramos la cuota de minutos que reparte cada técnico, cómo gestiona el descanso tras semana europea y qué cambia cuando un club releva de entrenador a mitad de temporada.
-- **¿Hay recambio o bajas en su propio equipo?** Si se lesiona otro jugador de su misma posición, el modelo calcula cuántos minutos vacantes se liberan para él.
-- **¿Y en el equipo opuesto?** Probamos tanto la defensa rival por posición genérica (`DvP`, *Defense vs. Position*, a 10 partidos) como una señal mucho más quirúrgica: si el rival llega con bajas importantes justo en tu misma posición (por ejemplo, sin su pívot titular).
-- **¿Viene fundido de Europa y cuánto techo tiene?** Medimos la **minutada aguda en las últimas 72 horas** (minutos por encima de 24 en un partido reciente: jugar 31 min el jueves en Euroliga pesa en las piernas y el tiro el domingo) y también probamos separar su **suelo (`p10`, un mal día)**, su **mediana (`p50`, un día normal)** y su **techo (`p90`, un día bueno)** para distinguir a un jugador plano (`mediana 15, rango 12–19`) de uno explosivo (`mediana 15, rango 10–30`).
+- **¿Qué hace que un jugador acabe con un cero (`DNP`)?** No depende solo de si está lesionado en el parte médico del viernes. También cuenta su **rol en la rotación de los últimos 20 partidos** (no tiene el mismo riesgo un titular de 28 minutos que el hombre número 11 del banquillo), el **tamaño de la plantilla** (un equipo largo de Euroliga como Real Madrid o Barça se permite dar descanso el domingo; una plantilla corta de 9–10 jugadores no puede), y el **perfilado del entrenador (*coach profile*)**: hay técnicos que reparten minutos entre 12 jugadores tras semana europea y otros que exprimen a 8, y cuando un club cambia de entrenador a mitad de temporada las rotaciones anteriores se rompen de golpe.
+- **¿Qué pasa si un pívot se queda sin suplente (o si se lesiona el rival)?** Aquí chocan dos fuerzas muy claras. Si se lesiona el recambio de tu pívot (o la plantilla es corta), **absorbe minutos vacantes** y, si es bueno, dispara su techo de puntos (esta señal de *minutos vacantes por bajas de compañeros* ya corre dentro de CatBoost v2). Pero tiene una cara B: si ese mismo pívot se pega 31 minutos el jueves en Euroliga sin descanso, sufre una **minutada aguda en las últimas 72 horas** (minutos por encima de 24) que le pesa en las piernas y el porcentaje de tiro el domingo (también incluida en v2). En el lado opuesto, probamos tanto la defensa rival genérica por posición (`DvP`, *Defense vs. Position*, a 10 partidos, que metió ruido) como una señal mucho más lógica: si el lesionado es el **pívot titular rival**, tu interior juega con mucha más pista libre (en cola para J14→J34).
+- **El rol del equipo, el Elo y el bonus del +20 %:** dos jugadores idénticos de 18 de valoración valen **21,6 puntos** si su equipo gana y **18,0** si pierde. Para estimar esa probabilidad de victoria ($\widehat{P}(\text{victoria}_i)$), el modelo calcula un ranking **Elo** dinámico de cada club (sube al ganar a rivales fuertes y baja al perder) combinado con el **factor cancha** (en las últimas tres temporadas ACB el local gana el **59,8 %** de los partidos).
+- **Suelo (`p10`), mediana (`p50`) y techo (`p90`):** dos jugadores pueden compartir exactamente la misma mediana (`p50 = 15`), pero uno moverse en una banda estrecha (`12–19`) y otro oscilar entre un suelo de `10` y un techo de `30`. Como en el SuperManager tienes 4 cambios cada semana para vender a quien pinche, esa cola positiva hacia el `30` vale oro.
 
 ### Qué modelos probé y por qué ganó CatBoost por etapas
 
@@ -132,7 +132,11 @@ $$
 \end{aligned}
 $$
 
-**En español llano:** multiplicamos la probabilidad de que el jugador salte a pista por su valoración esperada (calculada a partir de los minutos previstos en la etapa 2) más el extra del 20 % si su equipo gana (estimado con un ranking **Elo**, un índice dinámico de fuerza del equipo y el rival). Como una gran valoración también ayuda a que el equipo gane, tratar ambos términos como independientes deja el cálculo ligeramente conservador.
+**En español llano:** multiplicamos la probabilidad de que el jugador salte a pista por su valoración esperada (calculada a partir de los minutos previstos en la etapa 2) más el extra del 20 % si su equipo gana (estimado con el ranking **Elo** del equipo y el factor cancha). Como una gran valoración también ayuda a que el equipo gane, tratar ambos términos como independientes deja el cálculo ligeramente conservador.
+
+Debajo puedes ver **esa misma fórmula desarmada en números reales paso a paso** junto a un **gráfico de violín** que muestra por qué dos jugadores con la misma mediana (`p50 = 15`) tienen un valor muy distinto cuando miramos su asimetría entre el suelo (`p10`) y el techo (`p90`):
+
+<ScoreDistributionViolin client:visible lang="es" />
 
 <StagedCatBoost3D client:visible lang="es" />
 
@@ -172,7 +176,7 @@ Sobre ese mismo solver probé distintas políticas de gestión para ver **qué v
 - **Peso de Bróker fijo (`w = 3`) vs. Bróker adaptativo al mercado:** tras clavar la fórmula oficial del Bróker al euro (53.910 de 53.911 pares), apareció una inflación del **+48 %** en trece semanas: el equipo legal más caro sube de **7,12 M€ en J1** a **10,55 M€ en J13**. Con un peso fijo `w = 3`, CatBoost v2 acumuló **9,76 M€**, pero perdió puntos persiguiendo dinero innecesario (`2.060,0 pts`). Indexar el peso al **90 % del techo de mercado de cada jornada** (`w_t = 4 · max(0, 1 - patrimonio / (0,90 · techo_mercado_t))`) le devuelve el foco a los puntos y **salta +60,0 puntos hasta `2.120,0 pts`** (`8,56 M€`). ¿Y por qué no usar `w = 0` (solo puntos), que llega a `2.125,6 pts` en J1–J13? Porque `w = 0` acaba con menos colchón de caja (`8,34 M€`) y corre el riesgo de quedarse sin presupuesto si el mercado supera los 11 M€ en la segunda vuelta.
 - **Mirar una jornada por delante (`J+1`):** cuesta entre **65 y 80 puntos**; con cuatro cambios cada semana ya sobra flexibilidad y sacrificar puntos hoy por el cruce de la semana que viene no compensa.
 - **Filtros duros anti-ceros (vetar a quien baje del 80 % de probabilidad de jugar):** recortan algún DNP, pero **hunden el marcador en ~150 puntos** porque prohíben fichar estrellas de Euroliga y regresos de lesión con alto techo.
-- **Cazar techo asimétrico (`+0,10 × (p90 − p50)`):** premiar a los jugadores con cola positiva larga (mediana 15 con techo 30) impulsó a CatBoost v1 hasta **`2.201,4 pts` (~Top 9 %)**, confirmando que con 4 cambios semanales compensa asumir riesgo asimétrico. Puedes explorar todas estas pruebas (y el diagrama visual `Suelo p10 vs. techo p90` en la segunda pestaña) justo debajo.
+- **Cazar techo asimétrico (`+0,10 × (p90 − p50)`):** premiar a los jugadores con cola positiva larga (mediana `p50 = 15` con techo `p90 = 30`, como viste en el gráfico de violín) impulsó a CatBoost v1 hasta **`2.201,4 pts` (~Top 9 %)**, confirmando que con 4 cambios semanales compensa asumir riesgo asimétrico. Debajo tienes el cuaderno completo de qué entró en el modelo, qué quedó en cola y qué descarté.
 
 <LabExperimentsChart client:visible lang="es" />
 
@@ -245,16 +249,16 @@ El siguiente paso es sencillo: dejar correr el modelo cada semana en un servidor
 
 ## Bonus: qué fichajes extranjeros recomienda el modelo para la ACB
 
-Ya que teníamos las actas `2025–26` de diez ligas extranjeras y su traductor empírico a la Liga Endesa, aproveché para hacer una última pregunta de dirección deportiva: *si un club ACB buscara hoy refuerzos fuera de España (excluyendo jugadores ya inscritos en 2026–27), ¿quiénes disparan el radar del modelo y cuánto cuestan en el mercado real?*
+Ya que teníamos las actas `2025–26` de diez ligas extranjeras y su traductor empírico a la Liga Endesa, aproveché para hacer una última pregunta de dirección deportiva: *mirando solo las actas `2025–26` de fuera de España (excluyendo jugadores ya inscritos en la ACB 2026–27), ¿quiénes disparan el radar del modelo y cuál es su situación contractual real?* *(La valoración ACB proyectada aplica un tope realista de `26 min/partido` para jugadores que en su liga superan ese volumen.)*
 
-| Jugador | Club / Liga (`2025–26`) | Promedios reales | Proyección ACB | Salario / etiqueta de mercado |
+| Jugador | Club / Liga (`2025–26`) | Promedios reales | Proyección ACB | Salario / situación contractual |
 | --- | --- | --- | :---: | --- |
-| **Austin Wiley** | Hapoel Jerusalem (`EuroCup`) | `10,4 pts · 9,5 reb` (19,6 min) | **`0,96 val/min`** (~18,8) | **~690k € netos** reportados (saltó a Euroliga con el Bayern en jul. 2026) |
-| **Dušan Miletić** | U-BT Cluj (`EuroCup` + `ABA`) | `12,7 pts · 7,7 reb · 2,3 ast` (22,3 min) | **`0,91 val/min`** (~20,2) | Salario privado *(nivel ~900k € SM; brilla en dos competiciones)* |
-| **Nadir Hifi** | Paris Basketball (`Francia Pro A`) | `20,4 pts · 3,7 ast` (21,4 min) | **`0,87 val/min`** (~18,6) | **~1,0 M€ netos/año** reportados (renovado hasta 2028, solo cláusula NBA) |
-| **Adama Sanogo** | Hapoel Holon (`Israel BSL`) | `17,6 pts · 11,2 reb` (26,7 min) | **`0,82 val/min`** (~21,3) | **~450k $ (~415k €)** reportados · gran relación calidad/precio |
-| **Tyrell Harrison** | Brisbane Bullets (`Australia NBL`) | `15,0 pts · 8,8 reb` (25,4 min) | **`0,77 val/min`** (~19,6) | Salario privado *(extensión 2 años en NBL; perfil pívot ACB)* |
-| **Marcquise Reed** | Trabzonspor (`Turquía BSL`) | `23,4 pts · 3,6 reb · 5,2 ast` (31,1 min) | **`0,73 val/min`** (~19,1) | Salario privado *(exterior anotador contrastado en BSL)* |
-| **Jason Burnell** | Germani Brescia (`Italia Serie A`) | `14,1 pts · 6,9 reb · 3,1 ast` (27,4 min) | **`0,73 val/min`** (~19,0) | Salario privado *(alero-cuatro todoterreno de ~850k € SM)* |
+| **Austin Wiley** | Hapoel Jerusalem (`EuroCup`) | `10,4 pts · 9,5 reb` (19,6 min) | **`0,96 val/min`** (~18,8 val/p) | **~690k € netos** reportados *(saltó a Euroliga con el Bayern en jul. 2026)* |
+| **Dušan Miletić** | U-BT Cluj (`EuroCup` + `ABA`) | `12,7 pts · 7,7 reb · 2,3 ast` (22,3 min) | **`0,91 val/min`** (~20,2 val/p) | Salario privado *(brilla en dos competiciones; perfil pívot ACB de primera fila)* |
+| **Nadir Hifi** | Paris Basketball (`Francia Pro A`) | `20,4 pts · 3,7 ast` (21,4 min) | **`0,87 val/min`** (~18,6 val/p) | **~1,0 M€ netos/año** reportados *(renovado hasta 2028, solo cláusula NBA)* |
+| **Adama Sanogo** | Hapoel Holon (`Israel BSL`) | `17,6 pts · 11,2 reb` (26,7 min) | **`0,82 val/min`** (~21,3 val/p) | **~450k $ (~415k €)** reportados · gran relación calidad/precio |
+| **Tyrell Harrison** | Brisbane Bullets (`Australia NBL`) | `15,0 pts · 8,8 reb` (25,4 min) | **`0,77 val/min`** (~19,6 val/p) | Salario privado *(extensión de 2 años en NBL; pívot grande de corte ACB)* |
+| **Marcquise Reed** | Trabzonspor (`Turquía BSL`) | `23,4 pts · 3,6 reb · 5,2 ast` (31,1 min) | **`0,73 val/min`** (~19,1 val/p) | Salario privado *(exterior anotador contrastado en BSL)* |
+| **Jason Burnell** | Germani Brescia (`Italia Serie A`) | `14,1 pts · 6,9 reb · 3,1 ast` (27,4 min) | **`0,73 val/min`** (~19,0 val/p) | Salario privado *(alero-cuatro todoterreno muy completo en Serie A)* |
 
 *(En el escalón de superestrellas Euroliga fuera del alcance de casi todos los presupuestos ACB, el radar también señala a **Nikola Milutinov** con `1,15 val/min`, **Aleksandar Vezenkov** con `1,07 val/min` y **Mfiondu Kabengele** con `1,01 val/min`.)*

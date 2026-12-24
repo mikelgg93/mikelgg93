@@ -14,6 +14,7 @@ import StatCalloutBand from "@/components/supermanager/StatCalloutBand.astro";
 import ScoringKinkDiagram from "@/components/supermanager/ScoringKinkDiagram.astro";
 import LeagueTranslationChart from "@/components/supermanager/LeagueTranslationChart.astro";
 import FeatureImpactChart from "@/components/supermanager/FeatureImpactChart.astro";
+import ScoreDistributionViolin from "@/components/supermanager/ScoreDistributionViolin";
 import StagedCatBoost3D from "@/components/supermanager/StagedCatBoost3D";
 import PipelineCourtDiagram from "@/components/supermanager/PipelineCourtDiagram";
 import ModelArenaChart from "@/components/supermanager/ModelArenaChart";
@@ -106,14 +107,13 @@ Cleaning raw match data also uncovered three silent traps that would ruin any na
 
 ## The point-prediction problem: what the model looks at and what I tested
 
-When a human manager debates a transfer on Friday night, they ask six concrete basketball questions. Feature engineering is simply translating those exact court questions into numbers the AI can read before Saturday lock:
+When a human manager debates a transfer on Friday night, they ask concrete basketball questions. Feature engineering is simply translating that locker-room logic into signals the model can read before Saturday lock:
 
 - **Is he hot or is it a fluke?** We track personal PIR per minute over the last 10 games, shrunk toward a league baseline so one fluke 40-PIR night does not hijack the forecast.
-- **How many minutes and points can he realistically log?** We separate playing probability (Friday medical report + 20-game rotation status) from expected minutes and per-minute production.
-- **Does his coach rotate heavily or ride starters?** We track each coach's minute distribution, how they rest stars after European mid-week games, and what breaks when a club switches coaches mid-season.
-- **Are teammates injured at his position?** When a teammate at the same spot is ruled out, the model measures how many vacant minutes open up for him.
-- **What about the opponent?** We tested both generic 10-game opponent defense-by-position (`DvP`) and a sharper signal: whether the opponent is missing key starters at the exact same position (for instance, an injured starting center).
-- **Is he carrying heavy European legs, and how high is his ceiling?** We measure **acute 72-hour heavy minutes** (minutes above 24 in a recent game: logging 31 min on Thursday in EuroLeague weighs on Sunday legs and shooting efficiency), and we also tested separating **floor (`p10`, a bad day)**, **median (`p50`, a typical day)**, and **ceiling (`p90`, a great day)** to tell a flat scorer (`median 15, range 12–19`) apart from an explosive one (`median 15, range 10–30`).
+- **What actually triggers a zero-point `DNP`?** It is not just Friday's injury bulletin. A player's **rotation status over the last 20 games** matters hugely (a 28-minute starter faces far less scratch risk than the 11th man), as does **roster depth** (deep EuroLeague clubs like Real Madrid or Barça can rest healthy stars on Sundays; thin 9-to-10-man rosters cannot), and the **coach profile**: some coaches spread minutes across 12 players after European mid-week games while others tighten to 8, and a mid-season coaching change resets old rotation habits overnight.
+- **What happens when a center has no backup (or when the opponent's center is out)?** Two opposing forces collide. When a teammate at the same position is injured or the roster is thin, the healthy center **absorbs vacant minutes** and scores more if he is efficient (*teammate vacant minutes* is already inside CatBoost v2). The flip side is fatigue: if that same center just logged 31 minutes on Thursday in EuroLeague with no rest, **acute 72-hour heavy minutes** (minutes above 24 in a recent game) drags down Sunday legs and shooting efficiency (also inside v2). On the opponent's side, generic 10-game defense-by-position (`DvP`) added noise, whereas tracking **opponent injury-vacated minutes at the exact same position** (an injured opposing starting center) showed real promise and is queued for J14→J34.
+- **Team strength, Elo, home court, and the +20% win bonus:** two identical 18-PIR players are worth **21.6 points** on a winning team and **18.0** on a losing one. To estimate win probability ($\widehat{P}(\text{win}_i)$), the model maintains a dynamic **Elo** team-strength rating (rising after upsets, falling after losses) combined with **home-court advantage** (across the last three ACB seasons, home teams win **59.8%** of games).
+- **Floor (`p10`), median (`p50`), and ceiling (`p90`):** two players can share the exact same median (`p50 = 15`), yet one lives in a tight `12–19` band while the other swings from a `10` floor to a `30` ceiling. Because SuperManager gives you four weekly transfers to sell off a dud, that right-hand tail up to `30` is pure gold.
 
 ### Which models I tested and why staged CatBoost won
 
@@ -132,7 +132,11 @@ $$
 \end{aligned}
 $$
 
-**In plain English:** we multiply the odds that a player steps on court by their expected PIR (driven by Stage 2's predicted minutes) plus the 20% win bonus whenever their team wins (estimated via **Elo**, a dynamic team-strength rating). Because a monster individual performance also helps cause team wins, treating the two as independent keeps the bonus slightly conservative.
+**In plain English:** we multiply the odds that a player steps on court by their expected PIR (driven by Stage 2's predicted minutes) plus the 20% win bonus whenever their team wins (estimated via **Elo** and home-court advantage). Because a monster individual performance also helps cause team wins, treating the two as independent keeps the bonus slightly conservative.
+
+Below you can see **that exact formula broken down step by step with concrete numbers**, paired with a **violin plot** showing why two players with the same median (`p50 = 15`) have very different fantasy value once you look at their floor-to-ceiling asymmetry (`p10` vs. `p90`):
+
+<ScoreDistributionViolin client:visible lang="en" />
 
 <StagedCatBoost3D client:visible lang="en" />
 
@@ -172,7 +176,7 @@ On top of that solver I tested several management policies to see **what adds po
 - **Fixed Bróker weight (`w = 3`) vs. market-adaptive Bróker:** matching the official Bróker formula within €1 on 53,910 of 53,911 historical pairs exposed **+48% market inflation** across thirteen weeks: the priciest legal squad climbs from **€7.12M in J1** to **€10.55M in J13**. At fixed `w = 3`, CatBoost v2 hoarded **€9.76M**, sacrificing points to chase cash it no longer needed (`2,060.0 pts`). Scaling Bróker weight against **90% of each round's priciest legal squad** (`w_t = 4 · max(0, 1 - wealth / (0.90 · market_ceiling_t))`) shifts focus back to scoring and **jumps +60.0 points to `2,120.0 pts`** (€8.56M). Why not simply use `w = 0` (pure points, `2,125.6 pts` in J1–J13)? Because `w = 0` finishes with a thinner cash cushion (€8.34M) and risks getting priced out if the market climbs past €11M in the second half.
 - **One-week lookahead (`J+1`):** costs **65 to 80 points**; four weekly transfers already provide plenty of agility, so sacrificing today's points for next week's fixture backfires.
 - **Hard anti-DNP filters (banning players below 80% play probability):** trim a few zeros, yet **cost roughly 150 points** by banning high-ceiling EuroLeague stars and returning starters.
-- **Asymmetric ceiling hunting (`+0.10 × (p90 − p50)`):** rewarding players with a long positive tail (median 15, ceiling 30) lifted CatBoost v1 to **`2,201.4 pts` (~Top 9%)**, confirming that four weekly transfers reward asymmetric upside. You can inspect all ablations (and the interactive `Floor p10 vs. ceiling p90` diagram on tab 2) right below.
+- **Asymmetric ceiling hunting (`+0.10 × (p90 − p50)`):** rewarding players with a long positive tail (median `p50 = 15`, ceiling `p90 = 30`, as shown in the violin plot above) lifted CatBoost v1 to **`2,201.4 pts` (~Top 9%)**, confirming that four weekly transfers reward asymmetric upside. Below is the complete lab scorecard of what shipped, what is queued, and what failed.
 
 <LabExperimentsChart client:visible lang="en" />
 
@@ -245,16 +249,16 @@ Next up is simple: run the model weekly on a home server, hash-seal its four tra
 
 ## Bonus: foreign transfer targets our model flags for ACB
 
-Since we already had `2025–26` box scores across ten foreign leagues and their empirical translation to Liga Endesa, I asked one last front-office question: *if an ACB club were scouting abroad today (excluding players already rostered in 2026–27 ACB), who lights up the model's radar and what do they cost on the real market?*
+Since we already had `2025–26` box scores across ten foreign leagues and their empirical translation to Liga Endesa, I asked one last front-office question: *looking strictly at `2025–26` foreign box scores (excluding players already rostered in 2026–27 ACB), who lights up the model's radar and what is their real-world contract status?* *(Projected ACB PIR/game applies a realistic `26 mpg` cap for high-minute foreign scorers.)*
 
-| Player | Club / League (`2025–26`) | Actual averages | Projected ACB | Reported salary / market tag |
+| Player | Club / League (`2025–26`) | Actual averages | Projected ACB | Reported salary / contract status |
 | --- | --- | --- | :---: | --- |
-| **Austin Wiley** | Hapoel Jerusalem (`EuroCup`) | `10.4 pts · 9.5 reb` (19.6 min) | **`0.96 PIR/min`** (~18.8) | **~€690k net** reported (made the EuroLeague jump to Bayern in Jul 2026) |
-| **Dušan Miletić** | U-BT Cluj (`EuroCup` + `ABA`) | `12.7 pts · 7.7 reb · 2.3 ast` (22.3 min) | **`0.91 PIR/min`** (~20.2) | Undisclosed *(~€900k SM tier; shines across two leagues)* |
-| **Nadir Hifi** | Paris Basketball (`France Pro A`) | `20.4 pts · 3.7 ast` (21.4 min) | **`0.87 PIR/min`** (~18.6) | **~€1.0M net/yr** reported (extended through 2028, NBA-out only) |
-| **Adama Sanogo** | Hapoel Holon (`Israel BSL`) | `17.6 pts · 11.2 reb` (26.7 min) | **`0.82 PIR/min`** (~21.3) | **~$450k (~€415k)** reported · standout value-per-euro target |
-| **Tyrell Harrison** | Brisbane Bullets (`Australia NBL`) | `15.0 pts · 8.8 reb` (25.4 min) | **`0.77 PIR/min`** (~19.6) | Undisclosed *(2-year NBL extension; prototypical ACB big)* |
-| **Marcquise Reed** | Trabzonspor (`Turkey BSL`) | `23.4 pts · 3.6 reb · 5.2 ast` (31.1 min) | **`0.73 PIR/min`** (~19.1) | Undisclosed *(proven high-volume BSL combo guard)* |
-| **Jason Burnell** | Germani Brescia (`Italy Serie A`) | `14.1 pts · 6.9 reb · 3.1 ast` (27.4 min) | **`0.73 PIR/min`** (~19.0) | Undisclosed *(all-around forward, ~€850k SM tier)* |
+| **Austin Wiley** | Hapoel Jerusalem (`EuroCup`) | `10.4 pts · 9.5 reb` (19.6 min) | **`0.96 PIR/min`** (~18.8 PIR/g) | **~€690k net** reported *(made the EuroLeague jump to Bayern in Jul 2026)* |
+| **Dušan Miletić** | U-BT Cluj (`EuroCup` + `ABA`) | `12.7 pts · 7.7 reb · 2.3 ast` (22.3 min) | **`0.91 PIR/min`** (~20.2 PIR/g) | Undisclosed *(shines across two leagues; high-tier ACB center profile)* |
+| **Nadir Hifi** | Paris Basketball (`France Pro A`) | `20.4 pts · 3.7 ast` (21.4 min) | **`0.87 PIR/min`** (~18.6 PIR/g) | **~€1.0M net/yr** reported *(extended through 2028, NBA-out only)* |
+| **Adama Sanogo** | Hapoel Holon (`Israel BSL`) | `17.6 pts · 11.2 reb` (26.7 min) | **`0.82 PIR/min`** (~21.3 PIR/g) | **~$450k (~€415k)** reported · standout value-per-euro target |
+| **Tyrell Harrison** | Brisbane Bullets (`Australia NBL`) | `15.0 pts · 8.8 reb` (25.4 min) | **`0.77 PIR/min`** (~19.6 PIR/g) | Undisclosed *(2-year NBL extension; prototypical ACB big)* |
+| **Marcquise Reed** | Trabzonspor (`Turkey BSL`) | `23.4 pts · 3.6 reb · 5.2 ast` (31.1 min) | **`0.73 PIR/min`** (~19.1 PIR/g) | Undisclosed *(proven high-volume BSL combo guard)* |
+| **Jason Burnell** | Germani Brescia (`Italy Serie A`) | `14.1 pts · 6.9 reb · 3.1 ast` (27.4 min) | **`0.73 PIR/min`** (~19.0 PIR/g) | Undisclosed *(well-rounded Serie A forward)* |
 
 *(At the EuroLeague superstar tier beyond most ACB budgets, the same radar highlights **Nikola Milutinov** at `1.15 PIR/min`, **Aleksandar Vezenkov** at `1.07 PIR/min`, and **Mfiondu Kabengele** at `1.01 PIR/min`.)*
