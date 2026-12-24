@@ -8,6 +8,7 @@ const es = (Astro.props.lang ?? "en") === "es";
 interface TargetCard {
 	no: string;
 	name: string;
+	photo: string;
 	url: string;
 	posEn: string;
 	posEs: string;
@@ -38,6 +39,7 @@ const TARGETS: TargetCard[] = [
 	{
 		no: "#01",
 		name: "Nadir Hifi",
+		photo: "/images/players/hifi.jpg",
 		url: "https://www.basketball-reference.com/international/players/nadir-hifi-1.html",
 		posEn: "Guard",
 		posEs: "Base-Escolta",
@@ -65,6 +67,7 @@ const TARGETS: TargetCard[] = [
 	{
 		no: "#02",
 		name: "Marcquise Reed",
+		photo: "/images/players/reed.jpg",
 		url: "https://www.basketball-reference.com/international/players/marcquise-reed-1.html",
 		posEn: "Guard",
 		posEs: "Escolta",
@@ -92,6 +95,7 @@ const TARGETS: TargetCard[] = [
 	{
 		no: "#03",
 		name: "Jason Burnell",
+		photo: "/images/players/burnell.jpg",
 		url: "https://www.basketball-reference.com/international/players/jason-burnell-1.html",
 		posEn: "Forward",
 		posEs: "Alero",
@@ -119,6 +123,7 @@ const TARGETS: TargetCard[] = [
 	{
 		no: "#04",
 		name: "Austin Wiley",
+		photo: "/images/players/wiley.jpg",
 		url: "https://www.basketball-reference.com/international/players/austin-wiley-1.html",
 		posEn: "Center",
 		posEs: "Pívot",
@@ -146,6 +151,7 @@ const TARGETS: TargetCard[] = [
 	{
 		no: "#05",
 		name: "Dušan Miletić",
+		photo: "/images/players/miletic.webp",
 		url: "https://www.basketball-reference.com/international/players/dusan-miletic-1.html",
 		posEn: "Center",
 		posEs: "Pívot",
@@ -173,6 +179,7 @@ const TARGETS: TargetCard[] = [
 	{
 		no: "#06",
 		name: "Adama Sanogo",
+		photo: "/images/players/sanogo.jpg",
 		url: "https://www.basketball-reference.com/international/players/adama-sanogo-1.html",
 		posEn: "Center",
 		posEs: "Pívot",
@@ -200,6 +207,7 @@ const TARGETS: TargetCard[] = [
 	{
 		no: "#07",
 		name: "Tyrell Harrison",
+		photo: "/images/players/harrison.jpg",
 		url: "https://www.basketball-reference.com/international/players/tyrell-harrison-1.html",
 		posEn: "Center",
 		posEs: "Pívot",
@@ -339,8 +347,27 @@ const fmtStat = (v: string) => (es ? v : v.replace(",", "."));
 						</a>
 					</div>
 
-					{/* Centerpiece Hero Banner */}
-					<div class="relative z-10 px-3.5 py-3.5 flex items-center justify-between gap-3">
+					{/* Player Portrait Window */}
+					<div
+						class="relative z-10 h-44 w-full overflow-hidden border-b border-border/40"
+						style={`background: radial-gradient(circle at 50% 30%, ${t.accent}35, transparent 75%);`}
+					>
+						<img
+							src={t.photo}
+							alt={t.name}
+							class="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+							loading="lazy"
+						/>
+						<div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card via-card/65 to-transparent" />
+						<div class="absolute bottom-2 right-3 text-right tabular-nums">
+							<span class="inline-block rounded-md bg-background/90 backdrop-blur-sm border border-[var(--sm-orange)]/40 px-2 py-0.5 text-sm font-extrabold text-[var(--sm-orange)] shadow-sm">
+								{es ? `${t.rateEs} val/min` : `${t.rateEn} PIR/min`}
+							</span>
+						</div>
+					</div>
+
+					{/* Nameplate */}
+					<div class="relative z-10 px-3.5 pt-2.5 pb-2 flex items-baseline justify-between gap-2">
 						<div class="min-w-0">
 							<a
 								href={t.url}
@@ -350,21 +377,13 @@ const fmtStat = (v: string) => (es ? v : v.replace(",", "."));
 							>
 								{t.name}
 							</a>
-							<div class="text-xs text-muted-foreground truncate mt-0.5">
+							<div class="text-xs text-muted-foreground truncate">
 								{t.club}
 							</div>
 						</div>
-						<div class="shrink-0 text-right tabular-nums">
-							<div class="text-2xl font-extrabold leading-none text-[var(--sm-orange)]">
-								{es ? t.rateEs : t.rateEn}
-							</div>
-							<div class="text-[10px] font-medium text-muted-foreground mt-0.5">
-								{es ? "val/min ACB" : "ACB PIR/min"}
-							</div>
-							<div class="text-[10.5px] font-semibold text-foreground mt-0.5">
-								{es ? t.projPirEs : t.projPirEn}
-							</div>
-						</div>
+						<span class="shrink-0 text-xs font-semibold text-foreground tabular-nums">
+							{es ? t.projPirEs : t.projPirEn}
+						</span>
 					</div>
 
 					{/* 3-Column Trading Card Stat Strip */}
