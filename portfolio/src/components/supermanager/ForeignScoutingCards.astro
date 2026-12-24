@@ -309,48 +309,14 @@ const fmtStat = (v: string) => (es ? v : v.replace(",", "."));
 	>
 		{TARGETS.map((t) => (
 			<article
-				class="group relative w-[264px] sm:w-[276px] shrink-0 snap-start rounded-xl p-[2px] shadow-sm transition-transform hover:-translate-y-1"
-				style={`background: linear-gradient(145deg, ${t.accent}70, color-mix(in srgb, var(--border) 65%, transparent) 48%, color-mix(in srgb, var(--sm-orange) 45%, transparent));`}
+				class="group relative w-[332px] sm:w-[368px] shrink-0 snap-start rounded-xl p-[1.5px] shadow-sm transition-transform hover:-translate-y-0.5"
+				style={`background: linear-gradient(135deg, ${t.accent}75, color-mix(in srgb, var(--border) 60%, transparent) 52%, color-mix(in srgb, var(--sm-orange) 45%, transparent));`}
 			>
-				<div class="relative h-full rounded-[10px] bg-card overflow-hidden flex flex-col justify-between">
+				<div class="relative h-full rounded-[10.5px] bg-card overflow-hidden flex">
+					{/* Left Column: Full-height Player Portrait */}
 					<div
-						class="pointer-events-none absolute inset-0 opacity-[0.07]"
-						style={`background: linear-gradient(125deg, transparent 20%, ${t.accent} 48%, transparent 72%);`}
-					/>
-
-					{/* Card Top Bar */}
-					<div class="relative z-10 px-3.5 pt-3 pb-2 flex items-center justify-between gap-2 border-b border-border/40">
-						<div class="flex items-center gap-1.5">
-							<span class="text-[10.5px] font-bold tracking-wider text-muted-foreground tabular-nums">
-								{t.no}
-							</span>
-							<span class="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-foreground/85">
-								{es ? t.posEs : t.posEn}
-							</span>
-						</div>
-						<a
-							href={t.leagueUrl}
-							target="_blank"
-							rel="noopener noreferrer"
-							class="inline-flex items-center gap-1.5 no-underline hover:opacity-80 transition-opacity"
-							title={es ? `Web oficial de ${t.leagueEs}` : `Official ${t.leagueEn} site`}
-						>
-							<img
-								src={t.leagueLogo}
-								alt={es ? `Logo ${t.leagueEs}` : `${t.leagueEn} logo`}
-								class="w-5 h-5 object-contain shrink-0"
-								loading="lazy"
-							/>
-							<span class="text-[10.5px] font-medium text-muted-foreground">
-								{es ? t.leagueEs : t.leagueEn}
-							</span>
-						</a>
-					</div>
-
-					{/* Player Portrait Window */}
-					<div
-						class="relative z-10 h-44 w-full overflow-hidden border-b border-border/40"
-						style={`background: radial-gradient(circle at 50% 30%, ${t.accent}35, transparent 75%);`}
+						class="relative w-[116px] sm:w-[126px] shrink-0 overflow-hidden border-r border-border/40"
+						style={`background: radial-gradient(circle at 50% 25%, ${t.accent}35, transparent 80%);`}
 					>
 						<img
 							src={t.photo}
@@ -358,67 +324,102 @@ const fmtStat = (v: string) => (es ? v : v.replace(",", "."));
 							class="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
 							loading="lazy"
 						/>
-						<div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card via-card/65 to-transparent" />
-						<div class="absolute bottom-2 right-3 text-right tabular-nums">
-							<span class="inline-block rounded-md bg-background/90 backdrop-blur-sm border border-[var(--sm-orange)]/40 px-2 py-0.5 text-sm font-extrabold text-[var(--sm-orange)] shadow-sm">
-								{es ? `${t.rateEs} val/min` : `${t.rateEn} PIR/min`}
-							</span>
-						</div>
-					</div>
-
-					{/* Nameplate */}
-					<div class="relative z-10 px-3.5 pt-2.5 pb-2 flex items-baseline justify-between gap-2">
-						<div class="min-w-0">
-							<a
-								href={t.url}
-								target="_blank"
-								rel="noopener noreferrer"
-								class="block text-base font-bold tracking-tight text-foreground hover:text-[var(--sm-orange)] transition-colors truncate underline decoration-border/60 underline-offset-4"
-							>
-								{t.name}
-							</a>
-							<div class="text-xs text-muted-foreground truncate">
-								{t.club}
-							</div>
-						</div>
-						<span class="shrink-0 text-xs font-semibold text-foreground tabular-nums">
-							{es ? t.projPirEs : t.projPirEn}
+						<div class="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
+						<span class="absolute top-2 left-2 text-[10px] font-bold tracking-wider text-white drop-shadow tabular-nums">
+							{t.no}
+						</span>
+						<span class="absolute bottom-2 left-2 right-2 text-[10px] font-semibold uppercase tracking-wide text-white/95 drop-shadow truncate">
+							{es ? t.posEs : t.posEn}
 						</span>
 					</div>
 
-					{/* 3-Column Trading Card Stat Strip */}
-					<div class="relative z-10 mx-3.5 grid grid-cols-3 divide-x divide-border/50 rounded-md border border-border/50 bg-muted/30 py-1.5 text-center tabular-nums">
-						<div>
-							<div class="text-xs font-bold text-foreground">{fmtStat(t.pts)}</div>
-							<div class="text-[9.5px] font-medium text-muted-foreground">PTS</div>
+					{/* Right Column: Clean Editorial Stats & Big Numbers (no pills) */}
+					<div class="relative flex-1 min-w-0 p-3.5 flex flex-col justify-between gap-2.5">
+						<div
+							class="pointer-events-none absolute inset-0 opacity-[0.05]"
+							style={`background: linear-gradient(135deg, transparent 25%, ${t.accent} 55%, transparent 85%);`}
+						/>
+
+						{/* Header: Name + Club + Official League Logo */}
+						<div class="relative z-10 flex items-start justify-between gap-2">
+							<div class="min-w-0">
+								<a
+									href={t.url}
+									target="_blank"
+									rel="noopener noreferrer"
+									class="block text-sm sm:text-base font-bold tracking-tight text-foreground hover:text-[var(--sm-orange)] transition-colors truncate underline decoration-border/60 underline-offset-4"
+								>
+									{t.name}
+								</a>
+								<div class="text-[11.5px] text-muted-foreground truncate mt-0.5">
+									{t.club}
+								</div>
+							</div>
+							<a
+								href={t.leagueUrl}
+								target="_blank"
+								rel="noopener noreferrer"
+								class="shrink-0 hover:scale-110 transition-transform no-underline"
+								title={es ? `Web oficial de ${t.leagueEs}` : `Official ${t.leagueEn} site`}
+							>
+								<img
+									src={t.leagueLogo}
+									alt={es ? `Logo ${t.leagueEs}` : `${t.leagueEn} logo`}
+									class="w-6 h-6 object-contain"
+									loading="lazy"
+								/>
+							</a>
 						</div>
-						<div>
-							<div class="text-xs font-bold text-foreground">{fmtStat(t.reb)}</div>
-							<div class="text-[9.5px] font-medium text-muted-foreground">REB</div>
-						</div>
-						<div>
-							<div class="text-xs font-bold text-foreground">{fmtStat(t.extraVal)}</div>
-							<div class="text-[9.5px] font-medium text-muted-foreground">
-								{es ? t.extraLabelEs : t.extraLabelEn}
+
+						{/* Big Hero Number (no pill) */}
+						<div class="relative z-10 flex items-baseline gap-2 tabular-nums">
+							<span class="text-3xl font-extrabold tracking-tight leading-none text-[var(--sm-orange)]">
+								{es ? t.rateEs : t.rateEn}
+							</span>
+							<div class="leading-tight">
+								<div class="text-[10.5px] font-semibold text-muted-foreground">
+									{es ? "val/min ACB" : "ACB PIR/min"}
+								</div>
+								<div class="text-[11px] font-semibold text-foreground">
+									{es ? t.projPirEs : t.projPirEn}
+								</div>
 							</div>
 						</div>
-					</div>
 
-					{/* Scouting Note + Contract Footer */}
-					<div class="relative z-10 px-3.5 pt-2.5 pb-3 space-y-2.5">
-						<p class="text-xs text-foreground/85 leading-relaxed m-0">
+						{/* Clean 3-Stat Row */}
+						<div class="relative z-10 flex items-center gap-3.5 text-[11px] tabular-nums border-y border-border/40 py-1.5">
+							<div>
+								<span class="font-bold text-foreground">{fmtStat(t.pts)}</span>{" "}
+								<span class="text-muted-foreground">PTS</span>
+							</div>
+							<div>
+								<span class="font-bold text-foreground">{fmtStat(t.reb)}</span>{" "}
+								<span class="text-muted-foreground">REB</span>
+							</div>
+							<div>
+								<span class="font-bold text-foreground">{fmtStat(t.extraVal)}</span>{" "}
+								<span class="text-muted-foreground">
+									{es ? t.extraLabelEs : t.extraLabelEn}
+								</span>
+							</div>
+						</div>
+
+						{/* Scouting Note */}
+						<p class="relative z-10 text-[11.5px] text-foreground/85 leading-snug m-0">
 							{es ? t.noteEs : t.noteEn}
 						</p>
-						<div class="pt-2 border-t border-border/40 flex items-center justify-between gap-2">
-							<span class="text-[10.5px] font-medium text-muted-foreground">
-								{es ? "Mercado" : "Market"}
+
+						{/* Clean Typographic Salary Line (no pill) */}
+						<div class="relative z-10 pt-1 flex items-baseline justify-between gap-2 tabular-nums">
+							<span class="text-[10.5px] uppercase tracking-wider text-muted-foreground">
+								{es ? "Salario" : "Salary"}
 							</span>
 							<span
 								class:list={[
-									"text-[10.5px] px-2 py-0.5 rounded-full border tabular-nums",
+									"text-xs font-bold truncate",
 									t.priceKnown
-										? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold"
-										: "border-border/50 bg-muted/40 text-muted-foreground",
+										? "text-emerald-600 dark:text-emerald-400"
+										: "text-muted-foreground font-medium",
 								]}
 							>
 								{es ? t.priceTagEs : t.priceTagEn}
@@ -480,7 +481,7 @@ const fmtStat = (v: string) => (es ? v : v.replace(",", "."));
 		const prev = root.querySelector<HTMLButtonElement>("[data-sm-carousel-prev]");
 		const next = root.querySelector<HTMLButtonElement>("[data-sm-carousel-next]");
 		if (!track || !prev || !next) continue;
-		const step = 292;
+		const step = 384;
 		prev.addEventListener("click", () => {
 			track.scrollBy({ left: -step, behavior: "smooth" });
 		});
