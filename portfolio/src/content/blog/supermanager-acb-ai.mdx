@@ -23,7 +23,7 @@ import SeasonTrajectoryChart from "@/components/supermanager/SeasonTrajectoryCha
 import LeaderboardPercentileExplorer from "@/components/supermanager/LeaderboardPercentileExplorer";
 import LabExperimentsChart from "@/components/supermanager/LabExperimentsChart";
 
-I follow Spain's Liga Endesa, cheering on San Pablo Burgos every weekend, and I have also spent the last two years overthinking my Friday transfers in **SuperManager ACB**. If you have never played it, the hook is simple: you manage a ten-player roster on a tight salary cap, score points straight from real weekend box scores, and try to grow your budget (**Bróker**) against **98,293 registered teams** in the Classic leaderboard.
+I follow Spain's [Liga Endesa](https://www.acb.com/), cheering on [San Pablo Burgos](https://www.sanpabloburgos.com/) every weekend, and I have also spent the last two years overthinking my Friday transfers in **[SuperManager ACB](https://supermanager.acb.com/)**. If you have never played it, the hook is simple: you manage a ten-player roster on a tight salary cap, score points straight from real weekend box scores, and try to grow your budget (**Bróker**) against **98,293 registered teams** in the Classic leaderboard.
 
 This 2026–27 season, my team **EsoEsAntideportiva** sits at **#11,810** overall through Round 13 (**Top 12.0%**, just 21.2 points shy of the official Top 10%). For scale if you have never played: a solid ten-man weekend scores around **150–160 points** (15–16 per player), and **180+** is a monster round. That gave me a concrete benchmark and a weekend obsession: *how far can an AI get playing SuperManager on its own? Can it beat you (and me)?*
 
@@ -87,7 +87,7 @@ That is why what actually works is **splitting the problem into two clean pieces
 
 Before training a single tree, I needed a chronological database with **zero future leakage**. I built a reproducible SQLite ingestion pipeline behind a strict firewall: **ten full historical seasons (2016–17 through 2025–26) reserved strictly for training** (weights frozen on July 1, 2026) and, separately, **the thirteen rounds of 2026–27 used purely for week-by-week evaluation** using only box scores, prices, and news finished before Saturday lock.
 
-That database joins five public sources: official server-rendered match sheets from `acb.com`, weekly SuperManager market prices, positions, and cupo/extra flags, all **13 official `acb.com` Friday medical bulletins**, **991 international box scores** (EuroLeague, EuroCup, BCL, FIBA Europe Cup, and FIBA Windows), and **965 player-seasons across 10 foreign leagues** to profile newcomers.
+That database joins five public sources: official server-rendered match sheets from [acb.com](https://www.acb.com/), weekly [SuperManager ACB](https://supermanager.acb.com/) market prices, positions, and cupo/extra flags, all **13 official [acb.com](https://www.acb.com/) Friday medical bulletins**, **991 international box scores** ([EuroLeague](https://www.euroleaguebasketball.net/euroleague/), [EuroCup](https://www.euroleaguebasketball.net/eurocup/), [BCL](https://www.championsleague.basketball/), FIBA Europe Cup, and [FIBA Windows](https://www.fiba.basketball/)), and **965 player-seasons across 10 foreign leagues** from [Basketball-Reference](https://www.basketball-reference.com/international/) to profile newcomers.
 
 <StatCalloutBand
   items={[
@@ -121,7 +121,7 @@ Every model was trained with **chronological validation**: think of it as coveri
 
 I tested everything from simple baselines (**price-only** and **last-5-games form**) to standard one-shot prediction models (**Ridge, LightGBM, and XGBoost**). All single-shot models share the same flaw: *they try to guess the final score in one leap*, throwing injured zeros and +20% win bonuses into the same blender.
 
-**What is CatBoost and why did it win?** CatBoost is a decision-tree algorithm that chains together hundreds of simple rules learned from past box scores (such as *"if he plays at home, averages 22+ minutes, and his team is favored, add X"*). It stands out here because it natively understands basketball categories like team, opponent, and position without artificial workarounds, and its balanced trees resist overreacting to a single fluke 40-point night.
+**What is [CatBoost](https://catboost.ai/) and why did it win?** CatBoost is a decision-tree algorithm that chains together hundreds of simple rules learned from past box scores (such as *"if he plays at home, averages 22+ minutes, and his team is favored, add X"*). It stands out here because it natively understands basketball categories like team, opponent, and position without artificial workarounds, and its balanced trees resist overreacting to a single fluke 40-point night.
 
 What unlocked top performance was running **CatBoost in four chained stages** (like a coaching staff with four specialists): playing probability, expected minutes, raw PIR, and **positive upside eligible for the win bonus** (needed because a 2-PIR player can still score +8 half the time and collect the +20% bonus):
 
@@ -203,7 +203,7 @@ On top of that optimizer I tested several management rules to see **what adds po
 ### Four curious findings hiding in the data
 
 - **The "cupo tax" myth:** among active players averaging 8+ PIR, domestic cupos cost almost the exact same per point (**€49,629/pt**, `n=33`) as non-cupos (**€49,364/pt**, `n=107`). The real bottleneck is **scarcity**, not price: barely 1 in 4 elite producers is a cupo (led by Pradilla `17.9`, Alonso `17.2`, Oriola `17.1`, Tavares `16.2`, and Sedekerskis `15.3`).
-- **2026–27 Bróker rockets (J1→J13):** the biggest percentage surges so far are **Guillem Vives** (`€220k → €729k`, **+231%**), **Timmy Allen** (`€310k → €948k`, **+206%**), and **Clément Frisch** (`€200k → €599k`, **+199%**), while the biggest absolute cash winner is **Chris Duarte** (`€420k → €1.22M`, **+€795k**), followed by **Tyson Pérez** (`+€698k`).
+- **2026–27 Bróker rockets (J1→J13):** the biggest percentage surges so far are **[Guillem Vives](https://www.acb.com/jugador/temporada-a-temporada/id/20204158)** (`€220k → €729k`, **+231%**), **[Timmy Allen](https://www.acb.com/jugador/temporada-a-temporada/id/30005387)** (`€310k → €948k`, **+206%**), and **[Clément Frisch](https://www.acb.com/jugador/temporada-a-temporada/id/30003941)** (`€200k → €599k`, **+199%**), while the biggest absolute cash winner is **[Chris Duarte](https://www.acb.com/jugador/temporada-a-temporada/id/30003966)** (`€420k → €1.22M`, **+€795k**), followed by **[Tyson Pérez](https://www.acb.com/jugador/temporada-a-temporada/id/30000053)** (`+€698k`).
 - **Home court and the +20% bonus:** across the last three ACB seasons, home teams win **59.8%** of games, heavily tilting expected win-bonus payouts toward home fixtures.
 - **European fatigue selection bias:** players coming off `≥28 min` within 72 hours still post slightly higher raw PIR/min (`0.504`) than rested players (`0.470`) simply because stars carry the heaviest EuroLeague loads; penalizing fatigue without conditioning on each player's baseline hurts roster quality.
 
@@ -255,12 +255,12 @@ Since we already had `2025–26` box scores across ten foreign leagues and their
 
 | Player | Club / League (`2025–26`) | Actual averages | Projected ACB | Reported salary / contract status |
 | --- | --- | --- | :---: | --- |
-| **Austin Wiley** | Hapoel Jerusalem (`EuroCup`) | `10.4 pts · 9.5 reb` (19.6 min) | **`0.96 PIR/min`** (~18.8 PIR/g) | **~€690k net** reported *(made the EuroLeague jump to Bayern in Jul 2026)* |
-| **Dušan Miletić** | U-BT Cluj (`EuroCup` + `ABA`) | `12.7 pts · 7.7 reb · 2.3 ast` (22.3 min) | **`0.91 PIR/min`** (~20.2 PIR/g) | Undisclosed *(shines across two leagues; high-tier ACB center profile)* |
-| **Nadir Hifi** | Paris Basketball (`France Pro A`) | `20.4 pts · 3.7 ast` (21.4 min) | **`0.87 PIR/min`** (~18.6 PIR/g) | **~€1.0M net/yr** reported *(extended through 2028, NBA-out only)* |
-| **Adama Sanogo** | Hapoel Holon (`Israel BSL`) | `17.6 pts · 11.2 reb` (26.7 min) | **`0.82 PIR/min`** (~21.3 PIR/g) | **~$450k (~€415k)** reported · standout value-per-euro target |
-| **Tyrell Harrison** | Brisbane Bullets (`Australia NBL`) | `15.0 pts · 8.8 reb` (25.4 min) | **`0.77 PIR/min`** (~19.6 PIR/g) | Undisclosed *(2-year NBL extension; prototypical ACB big)* |
-| **Marcquise Reed** | Trabzonspor (`Turkey BSL`) | `23.4 pts · 3.6 reb · 5.2 ast` (31.1 min) | **`0.73 PIR/min`** (~19.1 PIR/g) | Undisclosed *(proven high-volume BSL combo guard)* |
-| **Jason Burnell** | Germani Brescia (`Italy Serie A`) | `14.1 pts · 6.9 reb · 3.1 ast` (27.4 min) | **`0.73 PIR/min`** (~19.0 PIR/g) | Undisclosed *(well-rounded Serie A forward)* |
+| **[Austin Wiley](https://www.basketball-reference.com/international/players/austin-wiley-1.html)** | Hapoel Jerusalem (`EuroCup`) | `10.4 pts · 9.5 reb` (19.6 min) | **`0.96 PIR/min`** (~18.8 PIR/g) | **~€690k net** reported *(made the EuroLeague jump to Bayern in Jul 2026)* |
+| **[Dušan Miletić](https://www.basketball-reference.com/international/players/dusan-miletic-1.html)** | U-BT Cluj (`EuroCup` + `ABA`) | `12.7 pts · 7.7 reb · 2.3 ast` (22.3 min) | **`0.91 PIR/min`** (~20.2 PIR/g) | Undisclosed *(shines across two leagues; high-tier ACB center profile)* |
+| **[Nadir Hifi](https://www.basketball-reference.com/international/players/nadir-hifi-1.html)** | Paris Basketball (`France Pro A`) | `20.4 pts · 3.7 ast` (21.4 min) | **`0.87 PIR/min`** (~18.6 PIR/g) | **~€1.0M net/yr** reported *(extended through 2028, NBA-out only)* |
+| **[Adama Sanogo](https://www.basketball-reference.com/international/players/adama-sanogo-1.html)** | Hapoel Holon (`Israel BSL`) | `17.6 pts · 11.2 reb` (26.7 min) | **`0.82 PIR/min`** (~21.3 PIR/g) | **~$450k (~€415k)** reported · standout value-per-euro target |
+| **[Tyrell Harrison](https://www.basketball-reference.com/international/players/tyrell-harrison-1.html)** | Brisbane Bullets (`Australia NBL`) | `15.0 pts · 8.8 reb` (25.4 min) | **`0.77 PIR/min`** (~19.6 PIR/g) | Undisclosed *(2-year NBL extension; prototypical ACB big)* |
+| **[Marcquise Reed](https://www.basketball-reference.com/international/players/marcquise-reed-1.html)** | Trabzonspor (`Turkey BSL`) | `23.4 pts · 3.6 reb · 5.2 ast` (31.1 min) | **`0.73 PIR/min`** (~19.1 PIR/g) | Undisclosed *(proven high-volume BSL combo guard)* |
+| **[Jason Burnell](https://www.basketball-reference.com/international/players/jason-burnell-1.html)** | Germani Brescia (`Italy Serie A`) | `14.1 pts · 6.9 reb · 3.1 ast` (27.4 min) | **`0.73 PIR/min`** (~19.0 PIR/g) | Undisclosed *(well-rounded Serie A forward)* |
 
-*(At the EuroLeague superstar tier beyond most ACB budgets, the same radar highlights **Nikola Milutinov** at `1.15 PIR/min`, **Aleksandar Vezenkov** at `1.07 PIR/min`, and **Mfiondu Kabengele** at `1.01 PIR/min`.)*
+*(At the EuroLeague superstar tier beyond most ACB budgets, the same radar highlights **[Nikola Milutinov](https://www.basketball-reference.com/international/players/nikola-milutinov-1.html)** at `1.15 PIR/min`, **[Aleksandar Vezenkov](https://www.basketball-reference.com/international/players/aleksandar-vezenkov-1.html)** at `1.07 PIR/min`, and **[Mfiondu Kabengele](https://www.basketball-reference.com/international/players/mfiondu-kabengele-1.html)** at `1.01 PIR/min`.)*
