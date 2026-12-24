@@ -22,6 +22,7 @@ import CourtLineupOptimizer from "@/components/supermanager/CourtLineupOptimizer
 import SeasonTrajectoryChart from "@/components/supermanager/SeasonTrajectoryChart";
 import LeaderboardPercentileExplorer from "@/components/supermanager/LeaderboardPercentileExplorer";
 import LabExperimentsChart from "@/components/supermanager/LabExperimentsChart";
+import ForeignScoutingCards from "@/components/supermanager/ForeignScoutingCards.astro";
 
 Sigo la [Liga Endesa](https://www.acb.com/), animando cada finde al [San Pablo Burgos](https://www.sanpabloburgos.com/), y también llevo dos años dándole mil vueltas cada viernes a mis cambios del **[SuperManager ACB](https://supermanager.acb.com/)**. Si no has jugado nunca, la premisa engancha rápido: tienes un presupuesto ajustado para montar un equipo de diez jugadores, sumas puntos según las actas reales del fin de semana e intentas hacer crecer tu dinero (el famoso **Bróker**) mientras compites contra **98.293 equipos** inscritos en el Clásico.
 
@@ -251,16 +252,6 @@ El siguiente paso es sencillo: dejar correr el modelo cada semana en un servidor
 
 ## Bonus: qué fichajes extranjeros recomienda el modelo para la ACB
 
-Ya que teníamos las actas `2025–26` de diez ligas extranjeras y su traductor empírico a la Liga Endesa, aproveché para hacer una última pregunta de dirección deportiva: *mirando solo las actas `2025–26` de fuera de España (excluyendo jugadores ya inscritos en la ACB 2026–27), ¿quiénes disparan el radar del modelo y cuál es su situación contractual real?* *(La valoración ACB proyectada aplica un tope realista de `26 min/partido` para jugadores que en su liga superan ese volumen.)*
+Ya que teníamos las actas `2025–26` de diez ligas extranjeras y su traductor empírico a la Liga Endesa, aproveché para hacer una última pregunta de dirección deportiva: *mirando solo las actas `2025–26` de fuera de España (excluyendo jugadores ya inscritos en la ACB 2026–27), ¿quiénes disparan el radar del modelo y cuál es su situación contractual real?*
 
-| Jugador | Club / Liga (`2025–26`) | Promedios reales | Proyección ACB | Salario / situación contractual |
-| --- | --- | --- | :---: | --- |
-| **[Austin Wiley](https://www.basketball-reference.com/international/players/austin-wiley-1.html)** | Hapoel Jerusalem (`EuroCup`) | `10,4 pts · 9,5 reb` (19,6 min) | **`0,96 val/min`** (~18,8 val/p) | **~690k € netos** reportados *(saltó a Euroliga con el Bayern en jul. 2026)* |
-| **[Dušan Miletić](https://www.basketball-reference.com/international/players/dusan-miletic-1.html)** | U-BT Cluj (`EuroCup` + `ABA`) | `12,7 pts · 7,7 reb · 2,3 ast` (22,3 min) | **`0,91 val/min`** (~20,2 val/p) | Salario privado *(brilla en dos competiciones; perfil pívot ACB de primera fila)* |
-| **[Nadir Hifi](https://www.basketball-reference.com/international/players/nadir-hifi-1.html)** | Paris Basketball (`Francia Pro A`) | `20,4 pts · 3,7 ast` (21,4 min) | **`0,87 val/min`** (~18,6 val/p) | **~1,0 M€ netos/año** reportados *(renovado hasta 2028, solo cláusula NBA)* |
-| **[Adama Sanogo](https://www.basketball-reference.com/international/players/adama-sanogo-1.html)** | Hapoel Holon (`Israel BSL`) | `17,6 pts · 11,2 reb` (26,7 min) | **`0,82 val/min`** (~21,3 val/p) | **~450k $ (~415k €)** reportados · gran relación calidad/precio |
-| **[Tyrell Harrison](https://www.basketball-reference.com/international/players/tyrell-harrison-1.html)** | Brisbane Bullets (`Australia NBL`) | `15,0 pts · 8,8 reb` (25,4 min) | **`0,77 val/min`** (~19,6 val/p) | Salario privado *(extensión de 2 años en NBL; pívot grande de corte ACB)* |
-| **[Marcquise Reed](https://www.basketball-reference.com/international/players/marcquise-reed-1.html)** | Trabzonspor (`Turquía BSL`) | `23,4 pts · 3,6 reb · 5,2 ast` (31,1 min) | **`0,73 val/min`** (~19,1 val/p) | Salario privado *(exterior anotador contrastado en BSL)* |
-| **[Jason Burnell](https://www.basketball-reference.com/international/players/jason-burnell-1.html)** | Germani Brescia (`Italia Serie A`) | `14,1 pts · 6,9 reb · 3,1 ast` (27,4 min) | **`0,73 val/min`** (~19,0 val/p) | Salario privado *(alero-cuatro todoterreno muy completo en Serie A)* |
-
-*(En el escalón de superestrellas Euroliga fuera del alcance de casi todos los presupuestos ACB, el radar también señala a **[Nikola Milutinov](https://www.basketball-reference.com/international/players/nikola-milutinov-1.html)** con `1,15 val/min`, **[Aleksandar Vezenkov](https://www.basketball-reference.com/international/players/aleksandar-vezenkov-1.html)** con `1,07 val/min` y **[Mfiondu Kabengele](https://www.basketball-reference.com/international/players/mfiondu-kabengele-1.html)** con `1,01 val/min`.)*
+<ForeignScoutingCards lang="es" />

@@ -1,0 +1,296 @@
+---
+interface Props {
+	lang?: "en" | "es";
+}
+
+const es = (Astro.props.lang ?? "en") === "es";
+
+interface TargetCard {
+	name: string;
+	url: string;
+	club: string;
+	leagueEn: string;
+	leagueEs: string;
+	leagueColor: string;
+	rateEn: string;
+	rateEs: string;
+	projPirEn: string;
+	projPirEs: string;
+	statsEn: string;
+	statsEs: string;
+	priceTagEn: string;
+	priceTagEs: string;
+	priceKnown: boolean;
+	noteEn: string;
+	noteEs: string;
+}
+
+const TARGETS: TargetCard[] = [
+	{
+		name: "Austin Wiley",
+		url: "https://www.basketball-reference.com/international/players/austin-wiley-1.html",
+		club: "Hapoel Jerusalem",
+		leagueEn: "EuroCup",
+		leagueEs: "EuroCup",
+		leagueColor: "#00B2A9",
+		rateEn: "0.96 PIR/min",
+		rateEs: "0,96 val/min",
+		projPirEn: "~18.8 PIR/g",
+		projPirEs: "~18,8 val/p",
+		statsEn: "10.4 pts · 9.5 reb · 19.6 min",
+		statsEs: "10,4 pts · 9,5 reb · 19,6 min",
+		priceTagEn: "~€690k net reported",
+		priceTagEs: "~690k € netos",
+		priceKnown: true,
+		noteEn: "Elite rebounding rate; made the EuroLeague jump to Bayern in Jul 2026.",
+		noteEs: "Eficiencia brutal en el rebote; saltó a Euroliga con el Bayern en jul. 2026.",
+	},
+	{
+		name: "Dušan Miletić",
+		url: "https://www.basketball-reference.com/international/players/dusan-miletic-1.html",
+		club: "U-BT Cluj-Napoca",
+		leagueEn: "EuroCup + ABA",
+		leagueEs: "EuroCup + ABA",
+		leagueColor: "#0B4F8A",
+		rateEn: "0.91 PIR/min",
+		rateEs: "0,91 val/min",
+		projPirEn: "~20.2 PIR/g",
+		projPirEs: "~20,2 val/p",
+		statsEn: "12.7 pts · 7.7 reb · 2.3 ast · 22.3 min",
+		statsEs: "12,7 pts · 7,7 reb · 2,3 ast · 22,3 min",
+		priceTagEn: "Undisclosed salary",
+		priceTagEs: "Salario privado",
+		priceKnown: false,
+		noteEn: "Produces across two leagues; passing big tailor-made for ACB.",
+		noteEs: "Brilla en dos competiciones; pívot pasador de perfil ACB de primera fila.",
+	},
+	{
+		name: "Nadir Hifi",
+		url: "https://www.basketball-reference.com/international/players/nadir-hifi-1.html",
+		club: "Paris Basketball",
+		leagueEn: "France Pro A",
+		leagueEs: "Francia Pro A",
+		leagueColor: "#002395",
+		rateEn: "0.87 PIR/min",
+		rateEs: "0,87 val/min",
+		projPirEn: "~18.6 PIR/g",
+		projPirEs: "~18,6 val/p",
+		statsEn: "20.4 pts · 3.7 ast · 21.4 min",
+		statsEs: "20,4 pts · 3,7 ast · 21,4 min",
+		priceTagEn: "~€1.0M net/yr reported",
+		priceTagEs: "~1,0 M€ netos/año",
+		priceKnown: true,
+		noteEn: "Instant-offense scorer; extended through 2028 with NBA-out only.",
+		noteEs: "Anotador eléctrico; renovado hasta 2028 con cláusula solo NBA.",
+	},
+	{
+		name: "Adama Sanogo",
+		url: "https://www.basketball-reference.com/international/players/adama-sanogo-1.html",
+		club: "Hapoel Holon",
+		leagueEn: "Israel BSL",
+		leagueEs: "Israel BSL",
+		leagueColor: "#0038B8",
+		rateEn: "0.82 PIR/min",
+		rateEs: "0,82 val/min",
+		projPirEn: "~21.3 PIR/g",
+		projPirEs: "~21,3 val/p",
+		statsEn: "17.6 pts · 11.2 reb · 26.7 min",
+		statsEs: "17,6 pts · 11,2 reb · 26,7 min",
+		priceTagEn: "~$450k (~€415k) reported",
+		priceTagEs: "~450k $ (~415k €)",
+		priceKnown: true,
+		noteEn: "Double-double machine; standout value-per-euro interior target.",
+		noteEs: "Doble-doble constante en pintura; gran relación calidad/precio.",
+	},
+	{
+		name: "Tyrell Harrison",
+		url: "https://www.basketball-reference.com/international/players/tyrell-harrison-1.html",
+		club: "Brisbane Bullets",
+		leagueEn: "Australia NBL",
+		leagueEs: "Australia NBL",
+		leagueColor: "#006847",
+		rateEn: "0.77 PIR/min",
+		rateEs: "0,77 val/min",
+		projPirEn: "~19.6 PIR/g",
+		projPirEs: "~19,6 val/p",
+		statsEn: "15.0 pts · 8.8 reb · 25.4 min",
+		statsEs: "15,0 pts · 8,8 reb · 25,4 min",
+		priceTagEn: "Undisclosed (2-yr NBL ext.)",
+		priceTagEs: "Salario privado (ext. 2 años)",
+		priceKnown: false,
+		noteEn: "High-efficiency 7-footer thriving outside the usual European radar.",
+		noteEs: "Pívot grande y productivo fuera del foco europeo habitual.",
+	},
+	{
+		name: "Marcquise Reed",
+		url: "https://www.basketball-reference.com/international/players/marcquise-reed-1.html",
+		club: "Trabzonspor",
+		leagueEn: "Turkey BSL",
+		leagueEs: "Turquía BSL",
+		leagueColor: "#E30A17",
+		rateEn: "0.73 PIR/min",
+		rateEs: "0,73 val/min",
+		projPirEn: "~19.1 PIR/g",
+		projPirEs: "~19,1 val/p",
+		statsEn: "23.4 pts · 3.6 reb · 5.2 ast · 31.1 min",
+		statsEs: "23,4 pts · 3,6 reb · 5,2 ast · 31,1 min",
+		priceTagEn: "Undisclosed salary",
+		priceTagEs: "Salario privado",
+		priceKnown: false,
+		noteEn: "Proven high-volume BSL combo guard; scores and creates.",
+		noteEs: "Exterior anotador y generador contrastado en la liga turca.",
+	},
+	{
+		name: "Jason Burnell",
+		url: "https://www.basketball-reference.com/international/players/jason-burnell-1.html",
+		club: "Germani Brescia",
+		leagueEn: "Italy Serie A",
+		leagueEs: "Italia Serie A",
+		leagueColor: "#008C45",
+		rateEn: "0.73 PIR/min",
+		rateEs: "0,73 val/min",
+		projPirEn: "~19.0 PIR/g",
+		projPirEs: "~19,0 val/p",
+		statsEn: "14.1 pts · 6.9 reb · 3.1 ast · 27.4 min",
+		statsEs: "14,1 pts · 6,9 reb · 3,1 ast · 27,4 min",
+		priceTagEn: "Undisclosed salary",
+		priceTagEs: "Salario privado",
+		priceKnown: false,
+		noteEn: "All-around Serie A forward filling every box-score column.",
+		noteEs: "Alero-cuatro todoterreno que suma en todas las columnas del acta.",
+	},
+];
+
+const STARS = [
+	{
+		name: "Nikola Milutinov",
+		club: "Olympiacos",
+		rateEn: "1.15 PIR/min",
+		rateEs: "1,15 val/min",
+		url: "https://www.basketball-reference.com/international/players/nikola-milutinov-1.html",
+	},
+	{
+		name: "Aleksandar Vezenkov",
+		club: "Olympiacos",
+		rateEn: "1.07 PIR/min",
+		rateEs: "1,07 val/min",
+		url: "https://www.basketball-reference.com/international/players/aleksandar-vezenkov-1.html",
+	},
+	{
+		name: "Mfiondu Kabengele",
+		club: "Dubai BC",
+		rateEn: "1.01 PIR/min",
+		rateEs: "1,01 val/min",
+		url: "https://www.basketball-reference.com/international/players/mfiondu-kabengele-1.html",
+	},
+];
+---
+
+<figure class="not-prose my-9 border-y border-border/60 py-7 space-y-5">
+	<div class="flex flex-wrap items-baseline justify-between gap-2">
+		<div>
+			<div class="font-sans text-sm font-medium text-foreground">
+				{es
+					? "Radar de fichajes extranjeros 2025–26 para clubes ACB"
+					: "2025–26 foreign scouting cards flagged for ACB clubs"}
+			</div>
+			<div class="font-mono text-[11px] text-muted-foreground mt-0.5">
+				{es
+					? "Jugadores fuera de la ACB 2026–27 ordenados por valoración/min proyectada · Pulsa cualquier nombre para ver su ficha"
+					: "Non-ACB players ranked by translated ACB PIR/min · Click any player to open their official stat profile"}
+			</div>
+		</div>
+	</div>
+
+	<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+		{TARGETS.map((t) => (
+			<article class="rounded-lg border border-border/60 bg-muted/15 p-4 flex flex-col justify-between gap-3 hover:border-[var(--sm-orange)]/50 transition-colors">
+				<div class="space-y-2.5">
+					<div class="flex items-start justify-between gap-2">
+						<div class="min-w-0">
+							<a
+								href={t.url}
+								target="_blank"
+								rel="noopener noreferrer"
+								class="font-sans text-sm font-semibold text-foreground hover:text-[var(--sm-orange)] transition-colors underline decoration-border/70 underline-offset-4"
+							>
+								{t.name}
+							</a>
+							<div class="font-mono text-[10.5px] text-muted-foreground truncate mt-0.5">
+								{t.club}
+							</div>
+						</div>
+						<span
+							class="shrink-0 rounded px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-white"
+							style={`background: ${t.leagueColor};`}
+						>
+							{es ? t.leagueEs : t.leagueEn}
+						</span>
+					</div>
+
+					<div class="flex items-baseline justify-between gap-2 rounded-md bg-background/70 border border-border/40 px-2.5 py-2">
+						<span class="font-mono text-sm font-bold tabular-nums text-[var(--sm-orange)]">
+							{es ? t.rateEs : t.rateEn}
+						</span>
+						<span class="font-mono text-[11px] font-medium tabular-nums text-foreground">
+							{es ? t.projPirEs : t.projPirEn}
+						</span>
+					</div>
+
+					<div class="font-mono text-[10.5px] text-muted-foreground tabular-nums">
+						{es ? t.statsEs : t.statsEn}
+					</div>
+
+					<p class="font-sans text-xs text-foreground/85 leading-snug m-0">
+						{es ? t.noteEs : t.noteEn}
+					</p>
+				</div>
+
+				<div class="pt-2 border-t border-border/40 flex items-center justify-between gap-2">
+					<span class="font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">
+						{es ? "Contrato" : "Market"}
+					</span>
+					<span
+						class:list={[
+							"font-mono text-[10.5px] px-2 py-0.5 rounded border tabular-nums",
+							t.priceKnown
+								? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-medium"
+								: "border-border/50 bg-muted/40 text-muted-foreground",
+						]}
+					>
+						{es ? t.priceTagEs : t.priceTagEn}
+					</span>
+				</div>
+			</article>
+		))}
+	</div>
+
+	<div class="rounded-lg border border-border/50 bg-muted/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+		<span class="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">
+			{es ? "Escalón superestrellas Euroliga" : "EuroLeague superstar tier"}
+		</span>
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+			{STARS.map((s) => (
+				<a
+					href={s.url}
+					target="_blank"
+					rel="noopener noreferrer"
+					class="inline-flex items-baseline gap-1.5 font-sans font-medium text-foreground hover:text-[var(--sm-orange)] transition-colors"
+				>
+					<span class="underline decoration-border/70 underline-offset-4">
+						{s.name}
+					</span>
+					<span class="font-mono text-[10.5px] text-[var(--sm-orange)] font-semibold tabular-nums">
+						{es ? s.rateEs : s.rateEn}
+					</span>
+				</a>
+			))}
+		</div>
+	</div>
+
+	<figcaption class="pt-2 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
+		{es
+			? "Proyección basada en actas 2025–26 (mínimo 8 partidos y 160 min) traducidas con el multiplicador empírico de cada liga y un tope realista de 26 min/partido para jugadores de alto volumen. Los salarios mostrados proceden de reportes públicos de prensa; en el resto de casos los contratos son privados."
+			: "Projections use 2025–26 box scores (min. 8 games, 160 min) translated via each league's empirical multiplier with a realistic 26 mpg cap for high-minute scorers. Highlighted salaries reflect public press reports; undisclosed contracts are labeled explicitly."}
+	</figcaption>
+</figure>

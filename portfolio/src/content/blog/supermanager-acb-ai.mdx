@@ -22,6 +22,7 @@ import CourtLineupOptimizer from "@/components/supermanager/CourtLineupOptimizer
 import SeasonTrajectoryChart from "@/components/supermanager/SeasonTrajectoryChart";
 import LeaderboardPercentileExplorer from "@/components/supermanager/LeaderboardPercentileExplorer";
 import LabExperimentsChart from "@/components/supermanager/LabExperimentsChart";
+import ForeignScoutingCards from "@/components/supermanager/ForeignScoutingCards.astro";
 
 I follow Spain's [Liga Endesa](https://www.acb.com/), cheering on [San Pablo Burgos](https://www.sanpabloburgos.com/) every weekend, and I have also spent the last two years overthinking my Friday transfers in **[SuperManager ACB](https://supermanager.acb.com/)**. If you have never played it, the hook is simple: you manage a ten-player roster on a tight salary cap, score points straight from real weekend box scores, and try to grow your budget (**Bróker**) against **98,293 registered teams** in the Classic leaderboard.
 
@@ -251,16 +252,6 @@ Next up is simple: run the model weekly on a home server, hash-seal its four tra
 
 ## Bonus: foreign transfer targets our model flags for ACB
 
-Since we already had `2025–26` box scores across ten foreign leagues and their empirical translation to Liga Endesa, I asked one last front-office question: *looking strictly at `2025–26` foreign box scores (excluding players already rostered in 2026–27 ACB), who lights up the model's radar and what is their real-world contract status?* *(Projected ACB PIR/game applies a realistic `26 mpg` cap for high-minute foreign scorers.)*
+Since we already had `2025–26` box scores across ten foreign leagues and their empirical translation to Liga Endesa, I asked one last front-office question: *looking strictly at `2025–26` foreign box scores (excluding players already rostered in 2026–27 ACB), who lights up the model's radar and what is their real-world contract status?*
 
-| Player | Club / League (`2025–26`) | Actual averages | Projected ACB | Reported salary / contract status |
-| --- | --- | --- | :---: | --- |
-| **[Austin Wiley](https://www.basketball-reference.com/international/players/austin-wiley-1.html)** | Hapoel Jerusalem (`EuroCup`) | `10.4 pts · 9.5 reb` (19.6 min) | **`0.96 PIR/min`** (~18.8 PIR/g) | **~€690k net** reported *(made the EuroLeague jump to Bayern in Jul 2026)* |
-| **[Dušan Miletić](https://www.basketball-reference.com/international/players/dusan-miletic-1.html)** | U-BT Cluj (`EuroCup` + `ABA`) | `12.7 pts · 7.7 reb · 2.3 ast` (22.3 min) | **`0.91 PIR/min`** (~20.2 PIR/g) | Undisclosed *(shines across two leagues; high-tier ACB center profile)* |
-| **[Nadir Hifi](https://www.basketball-reference.com/international/players/nadir-hifi-1.html)** | Paris Basketball (`France Pro A`) | `20.4 pts · 3.7 ast` (21.4 min) | **`0.87 PIR/min`** (~18.6 PIR/g) | **~€1.0M net/yr** reported *(extended through 2028, NBA-out only)* |
-| **[Adama Sanogo](https://www.basketball-reference.com/international/players/adama-sanogo-1.html)** | Hapoel Holon (`Israel BSL`) | `17.6 pts · 11.2 reb` (26.7 min) | **`0.82 PIR/min`** (~21.3 PIR/g) | **~$450k (~€415k)** reported · standout value-per-euro target |
-| **[Tyrell Harrison](https://www.basketball-reference.com/international/players/tyrell-harrison-1.html)** | Brisbane Bullets (`Australia NBL`) | `15.0 pts · 8.8 reb` (25.4 min) | **`0.77 PIR/min`** (~19.6 PIR/g) | Undisclosed *(2-year NBL extension; prototypical ACB big)* |
-| **[Marcquise Reed](https://www.basketball-reference.com/international/players/marcquise-reed-1.html)** | Trabzonspor (`Turkey BSL`) | `23.4 pts · 3.6 reb · 5.2 ast` (31.1 min) | **`0.73 PIR/min`** (~19.1 PIR/g) | Undisclosed *(proven high-volume BSL combo guard)* |
-| **[Jason Burnell](https://www.basketball-reference.com/international/players/jason-burnell-1.html)** | Germani Brescia (`Italy Serie A`) | `14.1 pts · 6.9 reb · 3.1 ast` (27.4 min) | **`0.73 PIR/min`** (~19.0 PIR/g) | Undisclosed *(well-rounded Serie A forward)* |
-
-*(At the EuroLeague superstar tier beyond most ACB budgets, the same radar highlights **[Nikola Milutinov](https://www.basketball-reference.com/international/players/nikola-milutinov-1.html)** at `1.15 PIR/min`, **[Aleksandar Vezenkov](https://www.basketball-reference.com/international/players/aleksandar-vezenkov-1.html)** at `1.07 PIR/min`, and **[Mfiondu Kabengele](https://www.basketball-reference.com/international/players/mfiondu-kabengele-1.html)** at `1.01 PIR/min`.)*
+<ForeignScoutingCards lang="en" />
