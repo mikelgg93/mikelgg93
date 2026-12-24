@@ -22,13 +22,20 @@ const GROUPS = [
 	},
 	{
 		weight: 66,
-		nameEn: "Multi-competition workload & rest (3 / 7 / 14 days)",
-		nameEs: "Carga multicompetición y descanso (3 / 7 / 14 días)",
-		detailEn: "Combined ACB + EuroLeague / EuroCup / BCL minutes before lock",
-		detailEs: "Minutos combinados ACB + Euroliga / EuroCup / BCL antes del cierre",
+		nameEn: "Acute 72h workload & multi-league rest",
+		nameEs: "Minutada aguda (72 h) y carga multicompetición",
+		detailEn: "Excess minutes >24 in last 72h + ACB / EuroLeague / EuroCup / BCL",
+		detailEs: "Exceso >24 min en 72 h + carga ACB / Euroliga / EuroCup / BCL",
 	},
 	{
-		weight: 54,
+		weight: 56,
+		nameEn: "10 foreign-league translated baseline",
+		nameEs: "Baseline traducido de 10 ligas extranjeras",
+		detailEn: "Empirical difficulty prior (NBA 1.66× to NBL 1.07×) decaying with ACB games",
+		detailEs: "Prior empírico de dificultad (NBA 1,66× a NBL 1,07×) que se diluye al jugar",
+	},
+	{
+		weight: 50,
 		nameEn: "Team win probability (+20% bonus lever)",
 		nameEs: "Probabilidad de victoria del equipo (palanca del +20 %)",
 		detailEn: "Team Elo, opponent strength, and shrunk home/away splits",
@@ -51,8 +58,8 @@ const GROUPS = [
 	<div class="flex flex-wrap items-baseline justify-between gap-2 mb-5">
 		<span class="font-sans text-sm font-medium text-foreground">
 			{es
-				? "Qué señales mueven más la predicción (85 variables pre-cierre)"
-				: "Which signals drive the forecast most (85 pre-lock features)"}
+				? "Qué señales mueven más la predicción (CatBoost v2 pre-cierre)"
+				: "Which signals drive the forecast most (pre-lock CatBoost v2)"}
 		</span>
 		<span class="font-mono text-[11px] text-muted-foreground">
 			200 trees · depth 5 · lr 0.04 · L2 20

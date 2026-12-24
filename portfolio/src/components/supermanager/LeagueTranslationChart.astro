@@ -1,0 +1,212 @@
+---
+interface Props {
+	lang?: "en" | "es";
+}
+
+const es = (Astro.props.lang ?? "en") === "es";
+
+const LEAGUES = [
+	{ nameEn: "NBA", nameEs: "NBA", mult: 1.66, tier: "top" },
+	{ nameEn: "EuroLeague", nameEs: "Euroliga", mult: 1.55, tier: "top" },
+	{ nameEn: "EuroCup", nameEs: "EuroCup", mult: 1.22, tier: "mid" },
+	{ nameEn: "Italy Serie A", nameEs: "Italia Serie A", mult: 1.21, tier: "mid" },
+	{ nameEn: "Greece GBL", nameEs: "Grecia GBL", mult: 1.15, tier: "mid" },
+	{ nameEn: "ABA Adriatic", nameEs: "ABA Adriática", mult: 1.09, tier: "base" },
+	{ nameEn: "Israel BSL", nameEs: "Israel BSL", mult: 1.08, tier: "base" },
+	{ nameEn: "France Pro A", nameEs: "Francia Pro A", mult: 1.08, tier: "base" },
+	{ nameEn: "Turkey BSL", nameEs: "Turquía BSL", mult: 1.07, tier: "base" },
+	{
+		nameEn: "Australia NBL",
+		nameEs: "Australia NBL",
+		mult: 1.07,
+		tier: "base",
+	},
+];
+
+const RADAR = [
+	{
+		name: "Theo Maledon",
+		team: "RMA",
+		tagEn: "Proven #1",
+		tagEs: "Confirmado #1",
+		rate: "0.73",
+		rateEs: "0,73",
+		noteEn: "27.2 ACB avg",
+		noteEs: "27,2 media ACB",
+		highlight: true,
+	},
+	{
+		name: "Kenan Kamenjas",
+		team: "BKN",
+		tagEn: "ABA hit",
+		tagEs: "Acierto ABA",
+		rate: "0.71",
+		rateEs: "0,71",
+		noteEn: "17.2 avg · €694k",
+		noteEs: "17,2 media · 694k €",
+		highlight: true,
+	},
+	{
+		name: "Nikola Mirotic",
+		team: "VBC",
+		tagEn: "Value radar",
+		tagEs: "Tapado precio",
+		rate: "0.66",
+		rateEs: "0,66",
+		noteEn: "€541k ceiling",
+		noteEs: "541k € · techo alto",
+		highlight: false,
+	},
+	{
+		name: "Aleksa Ilić",
+		team: "BRE",
+		tagEn: "Deep sleeper",
+		tagEs: "Chollo radar",
+		rate: "0.58",
+		rateEs: "0,58",
+		noteEn: "€291k sleeper",
+		noteEs: "291k € · ganga",
+		highlight: false,
+	},
+];
+
+// Map [0.80, 1.75] -> [0%, 100%]
+const MIN_X = 0.8;
+const MAX_X = 1.75;
+const pct = (v: number) => (((v - MIN_X) / (MAX_X - MIN_X)) * 100).toFixed(1);
+const acbPct = pct(1.0);
+---
+
+<figure
+	class="not-prose my-9 border-y border-border/60 py-6 sm-league-ladder"
+	data-sm-animate
+>
+	<div class="flex flex-wrap items-baseline justify-between gap-2 mb-5">
+		<div>
+			<div class="font-sans text-sm font-medium text-foreground">
+				{es
+					? "Escalera de dificultad de las 10 ligas extranjeras (vs. ACB = 1,00×)"
+					: "Empirical difficulty ladder across 10 foreign leagues (vs. ACB = 1.00×)"}
+			</div>
+			<div class="font-mono text-[11px] text-muted-foreground mt-0.5">
+				{es
+					? "Cuanto más alta la barra, mejor se traduce 1 punto/min de esa liga al llegar a España"
+					: "Higher multiplier = each point/min in that league translates into higher ACB production"}
+			</div>
+		</div>
+		<span class="font-mono text-[11px] text-muted-foreground">
+			{es ? "Aprendido < jul 2026 · 965 temp." : "Learned < Jul 2026 · 965 seasons"}
+		</span>
+	</div>
+
+	<div class="relative space-y-2.5">
+		{LEAGUES.map((lg, i) => {
+			const w = pct(lg.mult);
+			const fill =
+				lg.tier === "top"
+					? "var(--sm-orange)"
+					: lg.tier === "mid"
+						? "color-mix(in srgb, var(--sm-orange) 62%, var(--foreground))"
+						: "color-mix(in srgb, var(--muted-foreground) 55%, transparent)";
+			return (
+				<div class="grid grid-cols-[112px_1fr_48px] sm:grid-cols-[136px_1fr_54px] items-center gap-3">
+					<span class="font-sans text-xs font-medium text-foreground truncate">
+						{es ? lg.nameEs : lg.nameEn}
+					</span>
+					<div class="relative h-5 bg-muted/40 rounded-sm overflow-hidden">
+						<div
+							class="absolute top-0 bottom-0 border-l border-dashed border-foreground/35 z-10 pointer-events-none"
+							style={`left: ${acbPct}%`}
+						/>
+						<div
+							class="h-full rounded-sm sm-ladder-bar"
+							style={`--bar-w: ${w}%; --bar-delay: ${i * 45}ms; background: ${fill};`}
+						/>
+					</div>
+					<span
+						class:list={[
+							"font-mono text-xs tabular-nums text-right font-semibold",
+							lg.tier === "top" ? "text-[var(--sm-orange)]" : "text-foreground/90",
+						]}
+					>
+						{es ? `${lg.mult.toFixed(2).replace(".", ",")}×` : `${lg.mult.toFixed(2)}×`}
+					</span>
+				</div>
+			);
+		})}
+		<div class="grid grid-cols-[112px_1fr_48px] sm:grid-cols-[136px_1fr_54px] items-center gap-3 pt-1">
+			<span />
+			<div class="relative h-4 font-mono text-[10px] text-muted-foreground">
+				<span
+					class="absolute -translate-x-1/2 whitespace-nowrap"
+					style={`left: ${acbPct}%`}
+				>
+					{es ? "↑ ACB (1,00×)" : "↑ ACB (1.00×)"}
+				</span>
+			</div>
+			<span />
+		</div>
+	</div>
+
+	<div class="mt-5 pt-4 border-t border-border/40">
+		<div class="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground mb-2.5">
+			{es
+				? "Radar de debutantes y chollos 2026–27 según su traducción extranjera"
+				: "2026–27 import & value radar flagged by foreign-league translation"}
+		</div>
+		<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+			{RADAR.map((p) => (
+				<div class="rounded-md border border-border/50 bg-muted/20 px-3 py-2">
+					<div class="flex items-center justify-between gap-1">
+						<span class="font-sans text-xs font-semibold text-foreground truncate">
+							{p.name}
+						</span>
+						<span class="font-mono text-[10px] text-muted-foreground">
+							{p.team}
+						</span>
+					</div>
+					<div class="mt-1 flex items-baseline justify-between gap-1">
+						<span
+							class:list={[
+								"font-mono text-xs font-semibold tabular-nums",
+								p.highlight ? "text-[var(--sm-orange)]" : "text-foreground",
+							]}
+						>
+							{es ? `${p.rateEs}/min` : `${p.rate}/min`}
+						</span>
+						<span class="font-mono text-[10px] text-muted-foreground truncate">
+							{es ? p.tagEs : p.tagEn}
+						</span>
+					</div>
+					<div class="mt-0.5 font-mono text-[10px] text-muted-foreground truncate">
+						{es ? p.noteEs : p.noteEn}
+					</div>
+				</div>
+			))}
+		</div>
+	</div>
+
+	<figcaption class="mt-4 pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground leading-relaxed">
+		{es
+			? "El prior extranjero guía al modelo en las primeras jornadas y se diluye suavemente (5 / (partidos_ACB + 5)) en cuanto llegan minutos reales en España. Error en debutantes: baja de 4,891 a 4,832 MAE (n = 442 partidos)."
+			: "The foreign prior guides early rounds and decays smoothly (5 / (acb_games + 5)) as real ACB minutes accumulate. Newcomer prediction error drops from 4.891 to 4.832 MAE (n = 442 player-games)."}
+	</figcaption>
+</figure>
+
+<style>
+	.sm-ladder-bar {
+		width: var(--bar-w);
+		transform-origin: left center;
+		transform: scaleX(0);
+		transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1) var(--bar-delay, 0ms);
+	}
+	.sm-league-ladder[data-revealed="true"] .sm-ladder-bar {
+		transform: scaleX(1);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.sm-ladder-bar {
+			transform: scaleX(1);
+			transition: none;
+		}
+	}
+</style>

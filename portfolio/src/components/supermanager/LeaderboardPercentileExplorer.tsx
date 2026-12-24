@@ -23,22 +23,34 @@ export default function LeaderboardPercentileExplorer({
 	const oracleMarks = [
 		{
 			label: es
-				? "CatBoost v2 + Bróker (J1–J13)"
-				: "CatBoost v2 + Bróker (J1–J13)",
+				? "IA elegida v2 · Mejor MAE (J1–J13)"
+				: "Selected AI v2 · Best MAE (J1–J13)",
 			pct: 59.3,
-			pts: "2,120.0",
+			pts: es ? "2.120,0" : "2,120.0",
 			tone: "bg-[var(--sm-orange)]",
 		},
 		{
-			label: "EsoEsAntideportiva (J1–J13)",
+			label: es
+				? "Mi equipo · EsoEsAntideportiva"
+				: "My team · EsoEsAntideportiva",
 			pct: 60.3,
-			pts: "2,157.0",
+			pts: es ? "2.157,0" : "2,157.0",
 			tone: "bg-foreground",
 		},
 		{
-			label: "Baskonia_Ron (#1, J1–J13)",
+			label: es
+				? "IA mejor score v1 · Top 10,2 %"
+				: "Best-score AI v1 · Top 10.2%",
+			pct: 60.8,
+			pts: es ? "2.176,4" : "2,176.4",
+			tone: "bg-sky-500",
+		},
+		{
+			label: es
+				? "Mejor equipo #1 · Baskonia_Ron"
+				: "Best team #1 · Baskonia_Ron",
 			pct: 71.5,
-			pts: "2,559.8",
+			pts: es ? "2.559,8" : "2,559.8",
 			tone: "bg-muted-foreground",
 		},
 	];
