@@ -60,7 +60,7 @@ This 2026–27 season, my team EsoEsAntideportiva sits at #11,810 through Round 
   caption="Actual cumulative scoreboard through 13 rounds (J1–J13) across 98,293 Classic teams. Average error (MAE) measures how far off each player forecast is in points: lower is sharper."
 />
 
-The short answer is that **an AI can already compete toe-to-toe with the top 15% in Spain**, beating more than five out of six human managers and landing just 37 points behind my squad. That only happens once you stop treating the game like a chatbot prompt: a generic LLM does not know live prices, misses who played 35 minutes on Thursday in EuroLeague, and routinely hallucinates illegal rosters.
+The short answer is that **an AI can already compete around the top 16% in Spain** (98,293 registered squads; 94,050 active with >0 points), beating more than five out of six human managers and landing just 37 points behind my squad. That only happens once you stop treating the game like a chatbot prompt: a generic LLM does not know live prices, misses who played 35 minutes on Thursday in EuroLeague, and routinely hallucinates illegal rosters.
 
 ## How SuperManager works and how to split the problem
 
@@ -118,15 +118,15 @@ Finally comes team context: two identical 18-PIR players are worth 21.6 points o
 
 Every model was trained with chronological validation, like covering up tomorrow's newspaper so each round only sees games completed before Saturday lock. I tested simple baselines (price-only and last-5-games form) alongside standard one-shot models like Ridge, LightGBM, and XGBoost. All one-shot models share the same flaw: they try to guess the final score in one leap, blending zero-point games with the +20% victory bonus.
 
-**[CatBoost](https://catboost.ai/)** is a decision-tree algorithm that chains together hundreds of simple rules learned from past box scores (such as *"if he plays at home, averages 22+ minutes, and his team is favored, add X"*). It stands out here because it natively understands basketball categories like team, opponent, and position, and its balanced trees resist overreacting to a single fluke night.
+**[CatBoost](https://catboost.ai/)** is a decision-tree algorithm that chains together hundreds of simple rules learned from past box scores (such as *"if he plays at home, averages 22+ minutes, and his team is favored, add X"*). It stands out here because it natively understands basketball categories like team, opponent, and position, and its symmetric (*oblivious*) trees, where every node at the same depth shares a single split rule, resist overreacting to a single fluke night.
 
-Splitting it into **four chained stages** (playing probability, expected minutes, raw PIR, and positive upside eligible for the bonus) finally matched the physics of the game:
+Splitting it into **four chained stages** (playing probability, expected minutes, raw Performance Index Rating or PIR, and expected victory bonus) finally matched the physics of the game. In Stage 4, we model $\mathbb{E}[V_i^+ \cdot \mathbb{1}[\text{win}] \mid \text{play}, \widehat{P}(\text{win})]$ directly instead of assuming independence between a star's PIR and team wins, capturing their strong positive covariance and cutting RMSE by `-0.021`:
 
 $$
 \begin{aligned}
 \mathbb{E}[\text{Points}_i] = \widehat{P}(\text{play}_i) \cdot \Big(
 &\widehat{\mathbb{E}}[V_i \mid \text{play}] \\
-&+ 0.2 \cdot \widehat{P}(\text{win}_i) \cdot \widehat{\mathbb{E}}[V_i^+ \mid \text{play}]
+&+ 0.2 \cdot \widehat{\mathbb{E}}[V_i^+ \cdot \mathbb{1}[\text{win}_i] \mid \text{play}, \widehat{P}(\text{win}_i)]
 \Big)
 \end{aligned}
 $$
@@ -141,9 +141,9 @@ To make the formula concrete, let's walk through how the system evaluates one re
 
 The first step is not predicting points, but checking eligibility. Five hard gates fire before any math runs: official registration that week, no postponed match, cleared on Friday's medical report, fits one of the four Big slots, and his `€893,333` price fits the available budget. As a domestic cupo, he also helps satisfy the mandatory four-cupo floor without burning a non-EU extra slot.
 
-Once eligible, the four stages run in sequence. Stage 1 estimates playing probability: he is healthy with a steady 20-game role, yet playing on a deep EuroLeague roster means the model never assumes 100%, assigning roughly 92%. Stage 2 projects minutes from his habitual share plus any vacant frontcourt minutes from injured teammates, minus a penalty if he logged heavy minutes within 72 hours.
+Once eligible, the four stages run in sequence. Stage 1 estimates playing probability: he is healthy with a steady 20-game role, yet playing on a deep EuroLeague roster means the model never assumes 100%, assigning `93.1%` (leaving a `6.9%` zero-point DNP mass). Stage 2 projects `19.1 minutes` from his habitual share plus any vacant frontcourt minutes from injured teammates, minus a penalty if he logged heavy minutes within 72 hours or a European double-round week.
 
-Stage 3 multiplies those minutes by his shrunk 10-game PIR rate, producing both a median (`p50`) and a full range between a bad night (`p10`) and a breakout (`p90`). Stage 4 adds the expected +20% victory bonus via Real Madrid's Elo rating and home-court factor. Before tip-off, the model projected **`16.9 points`**; on the court, Pradilla finished with **`24.0 points`** including the win bonus.
+Stage 3 estimates raw PIR conditional on playing, and Stage 4 adds the expected +20% victory bonus via Real Madrid's Elo win odds (`68.0%`) while capturing the covariance with his production. In parallel, a separate CatBoost `MultiQuantile` head computes his conditional bands from a rough night (`p10 = 5.7`) to a median game (`p50 = 16.6`) and a breakout (`p90 = 28.8`). Before tip-off, the model projected **`17.1 points`**; on the court, Pradilla finished with **`24.0 points`** including the win bonus.
 
 <ScoreDistributionViolin client:visible lang="en" />
 
@@ -151,9 +151,9 @@ Stage 3 multiplies those minutes by his shrunk 10-game PIR rate, producing both 
 
 With a forecaster ready comes the opening hurdle: drafting ten players from scratch in Round 1 on €5M, with no prior roster and no four-transfer cap. For returning veterans, CatBoost draws on prior ACB seasons, age, club role, and Friday's medical report. Preseason friendlies are excluded because box scores are inconsistent and youth players soak up minutes.
 
-The real breakthrough for new imports came from translating their official seasons across **10 foreign leagues** strictly before July 2026 (dividing out the `1.31×` fouls-drawn ratio omitted by Basketball-Reference so the comparison is apples to apples). Relative to ACB (`1.00×`), only NBA (`1.27×`) and EuroLeague (`1.19×`) sit above Liga Endesa, while EuroCup (`0.93×`), Italy (`0.93×`), Greece (`0.88×`), ABA/Israel/France (`0.83×`), and Turkey/Australia (`0.82×`) translate at a discount.
+The real breakthrough for new imports came from translating their official seasons across **10 foreign leagues** strictly before July 2026 by comparing strictly common box-score stats (PIR excluding fouls drawn, `PIR_no_FD`, avoiding positional distortion) and adding ACB fouls drawn back additively (`+0.106/min`). Relative to ACB (`1.00×`), only NBA (`1.36×`, `n=18`) and EuroLeague (`1.24×`, `n=127`) sit above Liga Endesa, while EuroCup (`0.94×`, `n=95`), Italy (`0.91×`, `n=24`), Australia (`0.87×`, `n=3`), Greece (`0.85×`, `n=10`), Israel (`0.85×`, `n=9`), ABA (`0.83×`, `n=25`), France (`0.82×`, `n=26`), and Turkey (`0.81×`, `n=30`) translate at a discount.
 
-That translated benchmark powers Round 1 (185.2 pts, Top 5.0%) and decays smoothly as real ACB minutes arrive. Together with acute 72-hour fatigue, it pushed overall average error below 5.00 for the first time (`4.990` vs `5.020` ACB-only), while newcomer error dropped from `4.891` to `4.832` across 442 games.
+That translated benchmark powers Round 1 (185.2 pts, Top 5.0%) and decays smoothly as real ACB minutes arrive. Together with acute 72-hour fatigue, European double-round weeks, and Elo blowout spread, it pushed overall average error down to **`4.989`** (and `4.832` across 442 newcomer games). A player-clustered bootstrap confirms the gain over ACB-only CatBoost (`5.023`) is statistically significant at 95% on both MAE (`-0.0394`, 95% CI `[-0.062, -0.018]`) and RMSE (`-0.0755`, 95% CI `[-0.103, -0.048]`), and also significantly beats Ridge (`5.125`), LightGBM (`5.049`), and XGBoost (`5.070`).
 
 <LeagueTranslationChart lang="en" />
 
@@ -196,23 +196,27 @@ Scaling Bróker priority against 90% of each round's priciest legal squad shifte
   ]}
 />
 
-Other popular ideas failed when tested honestly. Looking one week ahead (`J+1`) cost 65 to 80 points because four weekly transfers already buy plenty of agility. Banning players below 80% play probability trimmed a few zeros at the cost of ~150 points by banning high-ceiling EuroLeague stars. I also trained three extra **CatBoost Quantile** heads (`p10`, `p50`, and `p90`) using every feature including the 10 foreign leagues, hitting textbook out-of-sample calibration across J1–J13 (`9.1%`, `49.2%`, and `88.4%` empirical coverage) and giving realistic ceilings even to brand-new imports with zero ACB history. Yet adding raw `p90 − p50` upside into the season-long optimizer never beat pure expected value (`2,115.4` vs `2,120.0 pts`): over an additive 34-round leaderboard, expected value wins, and quantiles really earn their keep when they are **asymmetric** (`p90 − p50 > p50 − p10`) and you specifically want to hunt **monster breakout games**, chase a single-week prize, stage a comeback in a private league, or break ties between two players with identical expected points. Even though adding empirical upside to ACB-only CatBoost reached `2,201.4 pts` (~Top 9%), we do not promote it as the main model because that weight was tuned retroactively on thirteen already-played Sundays: alongside coach rotation profiling and opponent injury-vacated minutes, it has to prove itself on unseen weekends first (Rounds 14–34).
+Other popular ideas failed when tested honestly. Looking one week ahead (`J+1`) cost 65 to 80 points because extra forecast noise outweighs pre-buying when four weekly transfers already buy plenty of agility. Banning players below 80% play probability trimmed a few zeros at the cost of ~150 points by banning high-ceiling EuroLeague stars.
 
-Digging into the data also turned up a few fun basketball quirks. The "cupo tax" is a myth: among active 8+ PIR players, domestic cupos cost almost the exact same per point (€49,629/pt) as non-cupos (€49,364/pt); the real bottleneck is scarcity (barely 1 in 4 elite producers is a cupo). The biggest percentage Bróker rockets of 2026–27 through J13 are [Guillem Vives](https://www.acb.com/jugador/temporada-a-temporada/id/20204158) (+231%), [Timmy Allen](https://www.acb.com/jugador/temporada-a-temporada/id/30005387) (+206%), and [Clément Frisch](https://www.acb.com/jugador/temporada-a-temporada/id/30003941) (+199%), while absolute euro gains belong to [Chris Duarte](https://www.acb.com/jugador/temporada-a-temporada/id/30003966) (+€795k) and [Tyson Pérez](https://www.acb.com/jugador/temporada-a-temporada/id/30000053) (+€698k). Finally, European players coming off ≥28 min in 72h still post higher raw PIR/min (`0.504` vs `0.470`) because stars carry the heaviest loads; penalizing fatigue without conditioning on player quality hurts picks.
+I also trained a unified CatBoost **`MultiQuantile`** head (`p10`, `p50`, and `p90`) using every feature including the 10 foreign leagues, hitting textbook out-of-sample calibration across J1–J13 (`10.5%`, `49.3%`, and `88.6%` empirical coverage), giving realistic ceilings even to brand-new imports with zero ACB history, and letting us compute expected Bróker change via discrete quadrature (avoiding Jensen's inequality at the ±15% cap, paired with horizon decay to `w_34 = 0` on the final round). Yet adding raw `p90 − p50` upside into the season-long optimizer never beat pure expected value (`2,115.4` vs `2,120.0 pts`): over an additive 34-round leaderboard, expected value wins, and quantiles really earn their keep when they are **asymmetric** (`p90 − p50 > p50 − p10`) and you specifically want to hunt **monster breakout games**, chase a single-week prize, stage a comeback in a private league, or break ties between two players with identical expected points.
+
+Even though adding empirical upside to ACB-only CatBoost reached `2,201.4 pts` (~Top 9%), we do not promote it as the main model because that weight was tuned retroactively on thirteen already-played Sundays: alongside coach rotation profiling and opponent injury-vacated minutes, it has to prove itself on unseen weekends first (Rounds 14–34).
+
+Digging into the data also turned up three fun basketball quirks. On the famous "cupo tax," domestic cupos averaging 8+ PIR cost nearly the exact same per point (€49,629/pt) as non-cupos (€49,364/pt) by construction of the deterministic Bróker formula; the real tax is not the price tag, but opportunity cost from scarcity (barely 1 in 4 elite producers is a cupo). The biggest percentage Bróker rockets of 2026–27 through J13 are [Guillem Vives](https://www.acb.com/jugador/temporada-a-temporada/id/20204158) (+231%), [Timmy Allen](https://www.acb.com/jugador/temporada-a-temporada/id/30005387) (+206%), and [Clément Frisch](https://www.acb.com/jugador/temporada-a-temporada/id/30003941) (+199%), while absolute euro gains belong to [Chris Duarte](https://www.acb.com/jugador/temporada-a-temporada/id/30003966) (+€795k) and [Tyson Pérez](https://www.acb.com/jugador/temporada-a-temporada/id/30000053) (+€698k). Finally, European players coming off ≥28 min in 72h still post higher raw PIR/min (`0.504` vs `0.470`) because stars carry the heaviest loads; penalizing fatigue without conditioning on player quality hurts picks.
 
 ## The squad over time and why the best model did not score the highest
 
-To compare every model family on a level playing field, I ran a full internal league across all thirteen completed rounds of 2026–27 (J1–J13) starting with the exact same €5M budget, all 13 dated medical bulletins, and identical rules, filtering postponed games like J2's `JOV vs MBA`.
+To compare every model family across all thirteen completed rounds of 2026–27 (J1–J13), I ran a full internal league starting with the exact same €5M budget, all 13 dated medical bulletins, and identical rules, filtering postponed games like J2's Joventut vs. MoraBanc Andorra. Alongside total points (noting each row's Bróker policy), the average error column (MAE across ~3,500 player-games) measures pure predictive accuracy without optimizer noise:
 
-| Model family | Everyday analogy | J1–J13 pts | Est. rank | What actually happened |
-| --- | --- | ---: | ---: | --- |
-| **Price-only control** | Buys purely by price tag | 1,281.4 | >50% | Market prices lag injuries and sudden rotation shifts (€5.42M) |
-| **Recent-5 form** | The hot-hand streak chaser | 1,940.6 | ~Top 35.4% | Bleeds early in J1–J7 (948.8), then rallies on €9.49M Bróker |
-| **XGBoost (points only)** | Guesses final score in one shot | 1,974.4 | ~Top 32.0% | Blurs zero-point games with the +20% bonus (€8.29M) |
-| **LightGBM (points only)** | Guesses final score in one shot | 2,043.2 | ~Top 24.3% | Same single-stage flaw as XGBoost (€8.09M) |
-| **Ridge (points only)** | Conservative linear model in one shot | 2,099.0 | ~Top 18.4% | Steadier than LightGBM/XGBoost (€8.80M), misses nonlinearities |
-| **Full CatBoost (main · 4.990 error)** | 4 specialists + 10 leagues + 72h fatigue + adaptive Bróker | **2,120.0** | **~Top 16.2%** | **Lowest global & newcomer error (`4.832`), Top 5% in J1 (€8.56M)** |
-| **ACB-only CatBoost (5.020 error)** | 4 specialists ACB-only + fixed Bróker | 2,176.4 | ~Top 10.2% | Different Bróker rule & luckier on 3 late-round coin flips (€9.28M) |
+| Model family | Avg error (MAE) | J1–J13 pts | Est. rank | What actually happened |
+| --- | ---: | ---: | ---: | --- |
+| **Price-only control** | — | 1,281.4 | >50% | Buys purely by price tag (€5.42M) |
+| **Recent-5 form** | — | 1,940.6 | ~Top 35.4% | Bleeds early in J1–J7 (948.8), rallies on €9.49M Bróker |
+| **XGBoost (1-step · pts only)** | 5.070 | 1,974.4 | ~Top 32.0% | Blurs zero-point games with the +20% bonus (€8.29M) |
+| **LightGBM (1-step · pts only)** | 5.049 | 2,043.2 | ~Top 24.3% | Same single-stage flaw as XGBoost (€8.09M) |
+| **Ridge (1-step · pts only)** | 5.125 | 2,099.0 | ~Top 18.4% | Steady linear model (€8.80M), but worst MAE |
+| **Full CatBoost (main)** | **4.989** | **2,120.0** | **~Top 16.2%** | **Lowest MAE/RMSE (p < 0.05 vs all), adaptive Bróker (€8.56M)** |
+| **ACB-only CatBoost** | 5.023 | 2,176.4 | ~Top 10.2% | Fixed Bróker & luckier on 3 late-round coin flips (€9.28M) |
 
 <ModelArenaChart client:visible lang="en" />
 
@@ -230,17 +234,17 @@ In the full 13-round season simulation, Full CatBoost reaches 2,120.0 points (�
 
 <SeasonTrajectoryChart client:visible lang="en" />
 
+<LeaderboardPercentileExplorer client:visible lang="en" />
+
 The second test was real-world fire before weekend lock in Round 8 (November 12, 2026), when I stamped an earlier model's picks with a cryptographic fingerprint (*hash*, proving they were never edited after lock). It made four swaps, scored 129.8 points (+40.0 over holding the J7 roster, 10.2 behind my actual 140.0), and caught a real bug: to keep team minutes summing to 200, the scaling step inflated healthy players upward when injuries piled up (pushing Justin Robinson from 20.0 to 37.4 projected min when he played 15.1, and Andrés Feliz from 18.6 to 38.0 when he played 24.0). The fix was immediate: cap teams at 200 minutes and never inflate upward, pausing live submissions during J9–J12 while rebuilding the four stages.
 
-The third test was the pre-July 2026 historical check, where Full CatBoost matches the base model before the season starts (`5.389` vs `5.391`) and pulls ahead once 2026–27 imports and mid-week fatigue kick in.
-
-<LeaderboardPercentileExplorer client:visible lang="en" />
+The third test was the pre-July 2026 historical check, where average error (MAE) sits ~0.4 points higher than in 2026–27 because older seasons lacked dated Friday medical bulletins. Even there, Full CatBoost matches the base model before the season starts (`5.389` vs `5.391`) and pulls ahead once 2026–27 imports and mid-week fatigue kick in.
 
 ## What is still missing to beat #1 and what I learned
 
-Building an AI for SuperManager ACB drives home a very basketball-specific truth: the biggest leaps rarely come from exotic algorithms, but from respecting the physics of the game (zero-point games, the +20% win bonus, exact roster optimization, dated medical bulletins, foreign-league priors, market-adaptive Bróker, and leakage-free prices). That alone is enough to compete with the top 15% of nearly 100,000 squads and capture nearly six out of every ten points of the theoretical oracle ceiling across thirteen straight rounds.
+Building an AI for SuperManager ACB drives home a very basketball-specific truth: the biggest leaps rarely come from exotic algorithms, but from respecting the physics of the game (zero-point games, the +20% win bonus with its covariance, exact roster optimization, dated medical bulletins, foreign-league priors, market-adaptive Bróker, and leakage-free prices). That alone is enough to compete around the top 16% of nearly 100,000 squads and capture nearly six out of every ten points of the theoretical oracle ceiling across thirteen straight rounds.
 
-What still separates the machine from #1 overall (those extra 12.2 percentage points toward the ideal team) does not live in historical box scores, but in three missing pieces: pre-lock betting spreads (a sharper market signal than Elo for the +20% bonus), a Saturday-morning technical-scratch monitor for late roster cuts absent from Friday's medical report, and live prospective validation across Rounds 14–34. Next up is running the model weekly on a home server, hash-sealing its four transfers before Saturday lock, and letting it play me head-to-head in public.
+What still separates the machine from #1 overall (those extra 12.2 percentage points toward the ideal team) does not live in historical box scores, but in four missing pieces: pre-lock betting spreads (a sharper market signal than Elo for the +20% bonus), technical scratches when EuroLeague clubs carry 3 healthy non-EU players, a Saturday-morning monitor for late roster cuts absent from Friday's medical report, and untouched live prospective validation across Rounds 14–34. Next up is running the model weekly on a home server, hash-sealing its four transfers before Saturday lock, and letting it play me head-to-head in public.
 
 ## Bonus: foreign transfer targets our model flags for ACB
 

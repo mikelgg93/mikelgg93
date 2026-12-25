@@ -13,6 +13,7 @@ interface LeagueNode {
 	nameEs: string;
 	url: string;
 	mult: number;
+	n?: number;
 	tier: "above" | "acb" | "mid" | "below";
 }
 
@@ -23,7 +24,8 @@ const LEAGUES: LeagueNode[] = [
 		nameEn: "NBA",
 		nameEs: "NBA",
 		url: "https://www.nba.com/",
-		mult: 1.27,
+		mult: 1.36,
+		n: 18,
 		tier: "above",
 	},
 	{
@@ -32,7 +34,8 @@ const LEAGUES: LeagueNode[] = [
 		nameEn: "EuroLeague",
 		nameEs: "Euroliga",
 		url: "https://www.euroleaguebasketball.net/euroleague/",
-		mult: 1.19,
+		mult: 1.24,
+		n: 127,
 		tier: "above",
 	},
 	{
@@ -50,7 +53,8 @@ const LEAGUES: LeagueNode[] = [
 		nameEn: "EuroCup",
 		nameEs: "EuroCup",
 		url: "https://www.euroleaguebasketball.net/eurocup/",
-		mult: 0.93,
+		mult: 0.94,
+		n: 95,
 		tier: "mid",
 	},
 	{
@@ -59,8 +63,19 @@ const LEAGUES: LeagueNode[] = [
 		nameEn: "Italy",
 		nameEs: "Italia",
 		url: "https://www.legabasket.it/",
-		mult: 0.93,
+		mult: 0.91,
+		n: 24,
 		tier: "mid",
+	},
+	{
+		id: "AUS",
+		logo: "/images/leagues/aus.png",
+		nameEn: "Australia",
+		nameEs: "Australia",
+		url: "https://www.nbl.com.au/",
+		mult: 0.87,
+		n: 3,
+		tier: "below",
 	},
 	{
 		id: "GRE",
@@ -69,16 +84,8 @@ const LEAGUES: LeagueNode[] = [
 		nameEn: "Greece",
 		nameEs: "Grecia",
 		url: "https://www.esake.gr/",
-		mult: 0.88,
-		tier: "mid",
-	},
-	{
-		id: "ABA",
-		logo: "/images/leagues/aba.png",
-		nameEn: "ABA",
-		nameEs: "ABA",
-		url: "https://www.aba-liga.com/",
-		mult: 0.83,
+		mult: 0.85,
+		n: 10,
 		tier: "below",
 	},
 	{
@@ -87,7 +94,18 @@ const LEAGUES: LeagueNode[] = [
 		nameEn: "Israel",
 		nameEs: "Israel",
 		url: "https://basket.co.il/",
+		mult: 0.85,
+		n: 9,
+		tier: "below",
+	},
+	{
+		id: "ABA",
+		logo: "/images/leagues/aba.png",
+		nameEn: "ABA",
+		nameEs: "ABA",
+		url: "https://www.aba-liga.com/",
 		mult: 0.83,
+		n: 25,
 		tier: "below",
 	},
 	{
@@ -96,7 +114,8 @@ const LEAGUES: LeagueNode[] = [
 		nameEn: "France",
 		nameEs: "Francia",
 		url: "https://www.lnb.fr/",
-		mult: 0.83,
+		mult: 0.82,
+		n: 26,
 		tier: "below",
 	},
 	{
@@ -105,16 +124,8 @@ const LEAGUES: LeagueNode[] = [
 		nameEn: "Turkey",
 		nameEs: "Turquía",
 		url: "https://www.tbf.org.tr/ligler/bsl",
-		mult: 0.82,
-		tier: "below",
-	},
-	{
-		id: "AUS",
-		logo: "/images/leagues/aus.png",
-		nameEn: "Australia",
-		nameEs: "Australia",
-		url: "https://www.nbl.com.au/",
-		mult: 0.82,
+		mult: 0.81,
+		n: 30,
 		tier: "below",
 	},
 ];
@@ -166,9 +177,9 @@ const RADAR = [
 	},
 ];
 
-// Vertical elevation mapping: [0.74, 1.34] -> [100%, 0%] inside the plot area
+// Vertical elevation mapping: [0.74, 1.44] -> [100%, 0%] inside the plot area
 const MIN_Y = 0.74;
-const MAX_Y = 1.34;
+const MAX_Y = 1.44;
 const yPct = (v: number) => (((MAX_Y - v) / (MAX_Y - MIN_Y)) * 100).toFixed(1);
 const acbTopPct = yPct(1.0);
 ---
@@ -321,6 +332,11 @@ const acbTopPct = yPct(1.0);
 						>
 							{es ? lg.nameEs : lg.nameEn}
 						</span>
+						{lg.n !== undefined && (
+							<span class="text-[9.5px] text-muted-foreground/75 tabular-nums">
+								n={lg.n}
+							</span>
+						)}
 					</a>
 				))}
 			</div>

@@ -55,32 +55,30 @@ const PROFILES: ViolinProfile[] = [
 	},
 	{
 		id: "explosive",
-		titleEn: "High-ceiling star (right-skewed)",
-		titleEs: "Jugador explosivo (techo asimétrico)",
-		subtitleEn: "Same median 15 · huge +20% upside tail",
-		subtitleEs: "Misma mediana 15 · gran cola positiva",
-		pPlay: 0.92,
-		minutes: 26.5,
-		pirPerMin: 0.62,
+		titleEn: "Jaime Pradilla · J10 (Real Madrid)",
+		titleEs: "Jaime Pradilla · J10 (Real Madrid)",
+		subtitleEn: "Real MultiQuantile forecast · Actual J10: 24.0 pts",
+		subtitleEs: "Previsión real MultiQuantile · Real J10: 24,0 pts",
+		pPlay: 0.93,
+		minutes: 19.1,
+		pirPerMin: 0.84,
 		pWin: 0.68,
-		expectedPts: 17.2,
-		p10: 10,
-		p50: 15,
-		p90: 30,
+		expectedPts: 17.1,
+		p10: 5.7,
+		p50: 16.6,
+		p90: 28.8,
 		color: "var(--sm-orange)",
 		density: [
-			[4, 0.0],
-			[6, 0.06],
-			[8, 0.18],
-			[10, 0.44],
-			[12, 0.78],
-			[15, 0.96],
-			[18, 0.76],
-			[21, 0.55],
-			[24, 0.42],
-			[27, 0.3],
-			[30, 0.18],
-			[33, 0.07],
+			[2, 0.0],
+			[4, 0.09],
+			[6, 0.24],
+			[9, 0.48],
+			[12, 0.74],
+			[16.6, 0.96],
+			[20, 0.78],
+			[24, 0.52],
+			[28.8, 0.22],
+			[33, 0.08],
 			[36, 0.0],
 		],
 	},
@@ -418,14 +416,52 @@ export default function ScoreDistributionViolin({
 									r={4}
 									fill="var(--sm-orange)"
 								/>
+								{/* DNP zero-point probability mass at x=0 */}
+								<line
+									x1={xScale(0)}
+									y1={cy - 12}
+									x2={xScale(0)}
+									y2={cy + 12}
+									stroke="var(--sm-orange)"
+									strokeWidth={3}
+									strokeOpacity={0.65}
+								/>
 								<text
-									x={xScale(23.5)}
-									y={cy - 20}
+									x={xScale(0) + 4}
+									y={cy - 15}
+									fill="var(--sm-orange)"
+									className="font-sans text-[8.5px]"
+								>
+									{es ? "7% DNP" : "7% DNP"}
+								</text>
+								{/* Actual J10 score marker (24.0) */}
+								<line
+									x1={xScale(24)}
+									y1={cy - 26}
+									x2={xScale(24)}
+									y2={cy + 22}
+									stroke="var(--foreground)"
+									strokeDasharray="3 2"
+									strokeWidth={1.3}
+								/>
+								<text
+									x={xScale(24)}
+									y={cy - 29}
+									textAnchor="middle"
+									className="fill-foreground font-sans text-[9.5px] font-semibold"
+								>
+									{es ? "Real J10: 24,0" : "Actual J10: 24.0"}
+								</text>
+								<text
+									x={xScale(22.7)}
+									y={cy + 26}
 									textAnchor="middle"
 									fill="var(--sm-orange)"
-									className="font-sans text-[10px] font-semibold"
+									className="font-sans text-[9.5px] font-semibold"
 								>
-									{es ? "+15 pts de cola positiva" : "+15 pts upside tail"}
+									{es
+										? "+12,2 pts de cola (p50→p90)"
+										: "+12.2 pts upside tail (p50→p90)"}
 								</text>
 							</g>
 						);
@@ -435,8 +471,8 @@ export default function ScoreDistributionViolin({
 
 			<figcaption className="pt-2 border-t border-border/40 font-sans text-[11px] text-muted-foreground leading-relaxed">
 				{es
-					? "Ambos violines comparten mediana (p50 = 15), pero su forma cuenta historias opuestas. En una general de 34 jornadas manda la media esperada; en cambio, estos cuantiles calibrados de CatBoost (p10/p50/p90) brillan cuando son asimétricos para cazar supervaloraciones, asaltar una jornada concreta o desempatar entre dos opciones con la misma media."
-					: "Both violins share the exact same median (p50 = 15), yet their shapes tell opposite stories. Over a 34-round leaderboard, expected value rules; calibrated CatBoost quantiles (p10/p50/p90) earn their keep when they are asymmetric, helping hunt monster breakout games, chase a weekly prize, or break ties between players with the same mean."}
+					? "Bandas condicionales a jugar (p10/p50/p90 de MultiQuantile, aparte del 4–7 % de riesgo de cero por DNP). En una general de 34 jornadas manda la media esperada E[Y]; los cuantiles asimétricos brillan para cazar supervaloraciones, asaltar una jornada concreta o desempatar entre dos perfiles con la misma esperanza."
+					: "Conditional-on-playing bands (MultiQuantile p10/p50/p90, separate from the 4–7% zero-point DNP mass). Over a 34-round leaderboard, expected value E[Y] rules; asymmetric quantiles earn their keep when hunting monster breakout games, chasing a weekly prize, or breaking ties between profiles with the same mean."}
 			</figcaption>
 		</figure>
 	);
