@@ -199,7 +199,7 @@ const acbTopPct = yPct(1.0);
 	<div class="sm:hidden mb-1.5 text-right text-[11px] text-muted-foreground">
 		{es ? "Desliza ↔ para ver las 11 ligas" : "Swipe ↔ to view all 11 leagues"}
 	</div>
-	<div class="overflow-x-auto pb-2 -mx-2 px-2">
+	<div class="sm-no-scrollbar overflow-x-auto pb-2 -mx-2 px-2">
 		<div class="min-w-[600px]">
 			<div class="relative h-56 rounded-lg border border-border/40 bg-muted/15 px-3 pt-4 pb-2">
 				{[1.3, 1.15, 0.85].map((tick) => (
@@ -373,6 +373,13 @@ const acbTopPct = yPct(1.0);
 </figure>
 
 <style>
+	.sm-no-scrollbar {
+		scrollbar-width: none;
+		-ms-overflow-style: none;
+	}
+	.sm-no-scrollbar::-webkit-scrollbar {
+		display: none;
+	}
 	.sm-stem {
 		transform-origin: center;
 		transform: scaleY(0);

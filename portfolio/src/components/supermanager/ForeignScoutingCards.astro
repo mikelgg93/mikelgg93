@@ -305,7 +305,7 @@ const fmtStat = (v: string) => (es ? v : v.replace(",", "."));
 	{/* Horizontal Snap-Scroll Trading Card Carousel */}
 	<div
 		data-sm-carousel-track
-		class="flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-3 -mx-1 px-1"
+		class="sm-no-scrollbar flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 -mx-1 px-1"
 	>
 		{TARGETS.map((t) => (
 			<article
@@ -474,6 +474,16 @@ const fmtStat = (v: string) => (es ? v : v.replace(",", "."));
 			: "Projections use 2025–26 box scores (min. 8 games, 160 min) translated via each league's empirical multiplier with a realistic 26 mpg cap for high-minute scorers. Highlighted salaries reflect public press reports; undisclosed contracts are labeled explicitly."}
 	</figcaption>
 </figure>
+
+<style>
+	.sm-no-scrollbar {
+		scrollbar-width: none;
+		-ms-overflow-style: none;
+	}
+	.sm-no-scrollbar::-webkit-scrollbar {
+		display: none;
+	}
+</style>
 
 <script>
 	for (const root of document.querySelectorAll<HTMLElement>("[data-sm-carousel-root]")) {
