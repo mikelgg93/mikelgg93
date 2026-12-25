@@ -435,8 +435,8 @@ export default function ScoreDistributionViolin({
 
 			<figcaption className="pt-2 border-t border-border/40 font-sans text-[11px] text-muted-foreground leading-relaxed">
 				{es
-					? "Ambos violines comparten mediana (p50 = 15), pero su forma cuenta historias opuestas. En el SuperManager, con 4 cambios por semana para vender un mal día (p10 = 10), la cola derecha hasta p90 = 30 dispara tanto los puntos como el +15 % de Bróker (premiar esa asimetría elevó el modelo solo ACB hasta 2.201,4 pts)."
-					: "Both violins share the exact same median (p50 = 15), yet their shapes tell opposite stories. With 4 weekly transfers to sell off a bad night (p10 = 10), the right tail up to p90 = 30 drives both week-winning scores and +15% Bróker spikes (rewarding that upside lifted the ACB-only model to 2,201.4 pts)."}
+					? "Ambos violines comparten mediana (p50 = 15), pero su forma cuenta historias opuestas. En una general de 34 jornadas manda la media esperada; en cambio, estos cuantiles calibrados de CatBoost (p10/p50/p90) brillan cuando son asimétricos para cazar supervaloraciones, asaltar una jornada concreta o desempatar entre dos opciones con la misma media."
+					: "Both violins share the exact same median (p50 = 15), yet their shapes tell opposite stories. Over a 34-round leaderboard, expected value rules; calibrated CatBoost quantiles (p10/p50/p90) earn their keep when they are asymmetric, helping hunt monster breakout games, chase a weekly prize, or break ties between players with the same mean."}
 			</figcaption>
 		</figure>
 	);
