@@ -383,8 +383,8 @@ const acbTopPct = yPct(1.0);
 
 	<figcaption class="mt-4 pt-3 border-t border-border/40 text-xs text-muted-foreground leading-relaxed">
 		{es
-			? "Equivalencia ajustada a la misma fórmula (dividiendo por el factor 1,31× de faltas recibidas que Basketball-Reference no publica, con suavizado en ligas con menos traspasos): solo NBA y Euroliga superan a la ACB (1,00×). El prior extranjero se diluye suavemente al jugar en España y baja el error en debutantes de 4,891 a 4,832 (n = 442)."
-			: "Apples-to-apples difficulty on the same formula (dividing by the 1.31× fouls-drawn ratio omitted by Basketball-Reference, with shrinkage for low-sample leagues): only NBA and EuroLeague sit above ACB (1.00×). The foreign benchmark decays smoothly as ACB minutes arrive and cuts newcomer error from 4.891 to 4.832 (n = 442)."}
+			? "Equivalencia directa sobre estadísticas comunes (PIR sin faltas recibidas, reconstruyendo después +0,106 FR/min de forma aditiva, con suavizado hacia el prior en ligas con menos traspasos n): solo NBA y Euroliga superan a la ACB (1,00×). El prior extranjero se diluye suavemente al jugar en España y baja el error en debutantes de 4,891 a 4,832 (n = 442)."
+			: "Direct apples-to-apples difficulty on strictly common stats (PIR excluding fouls drawn, adding +0.106 FD/min back additively, with shrinkage toward the prior for low-sample leagues n): only NBA and EuroLeague sit above ACB (1.00×). The foreign benchmark decays smoothly as ACB minutes arrive and cuts newcomer error from 4.891 to 4.832 (n = 442)."}
 	</figcaption>
 </figure>
 

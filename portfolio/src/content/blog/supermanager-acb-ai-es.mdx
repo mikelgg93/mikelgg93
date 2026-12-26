@@ -33,13 +33,13 @@ Esta temporada 2026–27 mi equipo EsoEsAntideportiva marcha en el puesto #11.81
     {
       value: "2.120,0",
       label: "IA principal (CatBoost completo)",
-      detail: "~Top 16,2 % · error medio 4,990 · 59,3 % del ideal",
+      detail: "~Top 16,2 % · error medio 4,989 · 59,3 % del ideal",
       accent: true,
     },
     {
       value: "2.176,4",
       label: "IA solo ACB (mayor puntuación)",
-      detail: "~Top 10,2 % · error medio 5,020 · 60,8 % del ideal",
+      detail: "~Top 10,2 % · error medio 5,023 · 60,8 % del ideal",
     },
     {
       value: "2.157,0",
@@ -95,7 +95,7 @@ Esa base cruza cinco fuentes abiertas: las actas oficiales de [acb.com](https://
     { value: "3.175", label: "Partidos oficiales ACB", detail: "75.317 registros de actas" },
     { value: "991", label: "Actas internacionales", detail: "Euroliga, EuroCup, BCL, FEC y Ventanas FIBA" },
     { value: "965", label: "Temporadas extranjeras", detail: "10 ligas · 403 jugadores ACB enlazados" },
-    { value: "4,990", label: "Error medio récord J1–J13", detail: "4,832 en debutantes (n=442 partidos)" },
+    { value: "4,989", label: "Error medio récord J1–J13", detail: "4,832 en debutantes (n=442 partidos)" },
   ]}
   caption="Cada fila se reconstruye exactamente al cierre del sábado usando solo partidos, precios y rotaciones terminados antes del salto inicial."
 />
@@ -153,7 +153,7 @@ Con el predictor listo llega el primer gran reto: montar diez jugadores desde ce
 
 El salto grande con los fichajes nuevos llegó de traducir sus temporadas oficiales en **10 ligas extranjeras** estrictamente antes de julio de 2026 comparando exactamente las mismas estadísticas presentes en ambas fuentes (valoración sin faltas recibidas, `PIR_sin_FR`, para no distorsionar por posición) y reconstruyendo después las faltas recibidas de forma aditiva (`+0,106` por minuto en ACB). Frente a la ACB (`1,00×`), solo NBA (`1,36×`, `n=18`) y Euroliga (`1,24×`, `n=127`) están por encima, mientras EuroCup (`0,94×`, `n=95`), Italia (`0,91×`, `n=24`), Australia (`0,87×`, `n=3`), Grecia (`0,85×`, `n=10`), Israel (`0,85×`, `n=9`), ABA (`0,83×`, `n=25`), Francia (`0,82×`, `n=26`) y Turquía (`0,81×`, `n=30`) requieren un descuento al aterrizar en España.
 
-Esa tasa traducida dispara al equipo en la Jornada 1 (185,2 pts, Top 5,0 %) y se diluye suavemente al acumular partidos en España. Junto a la fatiga aguda de 72 horas, las dobles jornadas europeas y la diferencia de Elo, bajó el error medio global hasta **`4,989`** (y `4,832` en 442 partidos de debutantes). Un *bootstrap* agrupado por jugador confirma que la mejora sobre CatBoost solo ACB (`5,023`) es estadísticamente significativa al 95 % tanto en MAE (`-0,0394`, IC `[-0,062, -0,018]`) como en RMSE (`-0,0755`, IC `[-0,103, -0,048]`), y también supera de forma significativa a Ridge (`5,125`), LightGBM (`5,049`) y XGBoost (`5,070`).
+Esa tasa traducida dispara al equipo en la Jornada 1 (185,2 pts, Top 5,0 %) y se diluye suavemente al acumular partidos en España. Junto a la fatiga aguda de 72 horas, las dobles jornadas europeas y la diferencia de Elo, bajó el error medio global hasta **`4,989`** (y `4,832` en 442 partidos de debutantes). Un *bootstrap* agrupado por jugador sobre las 3.013 actuaciones activas confirma que la mejora sobre CatBoost solo ACB (`5,023` global; `5,840` activos) es estadísticamente significativa al 95 % tanto en MAE (`-0,0394`, IC `[-0,062, -0,018]`) como en RMSE (`-0,0755`, IC `[-0,103, -0,048]`), y también supera de forma significativa a Ridge (`5,125`), LightGBM (`5,049`) y XGBoost (`5,070`).
 
 <LeagueTranslationChart lang="es" />
 
@@ -222,7 +222,7 @@ Para comparar todas las familias sobre las mismas trece jornadas disputadas de 2
 
 Aquí aparece la lección más importante del proyecto: **¿por qué el modelo más preciso (`CatBoost completo`, 2.120,0 pts) no es el que más puntos ha sumado en estas trece jornadas (`CatBoost solo ACB`, 2.176,4 pts)?**
 
-La respuesta es el azar acumulado de solo 13 semanas, sumado a que la versión solo ACB usa Bróker fijo (con esa misma regla, el modelo completo se quedaba en 2.060,0 pts por acaparar caja). Con un tope de cuatro cambios, basta una diferencia de `0,2` puntos proyectados en J2–J4 para que ambos modelos tomen caminos distintos, y tres tardes aisladas meten ±80 puntos de pura suerte. Medido sobre ~3.500 actuaciones nuevas, el modelo completo se equivoca menos (`4,990` vs `5,020`, y `4,832` vs `4,891` en 442 debutantes) sin memorizar el pasado. Por rigor se elige el modelo con menor error sobre miles de partidos, no el que tuvo más suerte en tres domingos.
+La respuesta es el azar acumulado de solo 13 semanas, sumado a que la versión solo ACB usa Bróker fijo (con esa misma regla, el modelo completo se quedaba en 2.060,0 pts por acaparar caja). Con un tope de cuatro cambios, basta una diferencia de `0,2` puntos proyectados en J2–J4 para que ambos modelos tomen caminos distintos, y tres tardes aisladas meten ±80 puntos de pura suerte. Medido sobre ~3.500 actuaciones nuevas, el modelo completo se equivoca menos (`4,989` vs `5,023`, y `4,832` vs `4,891` en 442 debutantes) sin memorizar el pasado. Por rigor se elige el modelo con menor error sobre miles de partidos, no el que tuvo más suerte en tres domingos.
 
 En la pizarra de abajo puedes ver el equipo real de la IA en movimiento (J1→J13 + predicción en vivo de la J14★), alternar entre CatBoost completo (menor error) y CatBoost solo ACB (mayor puntuación), y comparar cada jornada con el #1 de España y el equipo ideal continuo con ≤ 4 cambios semanales.
 
@@ -244,7 +244,7 @@ La tercera prueba fue la validación histórica previa a julio de 2026, donde el
 
 Construir una IA para el SuperManager ACB deja una enseñanza muy de cancha: el salto grande rara vez viene de un algoritmo más exótico, sino de respetar la física real del juego (ceros sin jugar, el +20 % por victoria con su covarianza, optimización exacta, partes médicos fechados, traducción de ligas extranjeras, Bróker adaptativo y cero fugas de precios). Con eso basta para competir en torno al 16 % superior entre casi cien mil equipos y capturar casi seis de cada diez puntos del techo teórico perfecto durante trece jornadas seguidas.
 
-Lo que todavía separa a la máquina del número uno (esos 12,2 puntos porcentuales extra hacia el equipo ideal) no está en las actas pasadas, sino en cuatro piezas que aún faltan: las cuotas de las casas de apuestas justo antes del cierre (mejor señal que el Elo para el +20 %), los descartes técnicos por exceso de 3 extracomunitarios en plantillas de Euroliga, un monitor del sábado por la mañana para bajas de última hora y validar todo en directo sin tocar nada de la J14 a la J34. El siguiente paso es dejar correr el modelo cada semana en un servidor doméstico, sellar sus cuatro cambios antes del sábado y medirme contra él en público, sin red.
+Lo que todavía separa a la máquina del número uno (esos 12,2 puntos porcentuales extra hacia el equipo ideal) no está en las actas pasadas, sino en cuatro piezas que aún faltan: las cuotas de las casas de apuestas justo antes del cierre (mejor señal que el Elo para el +20 %), los descartes técnicos en plantillas de Euroliga con 3 o más extracomunitarios (máximo 2 por acta), un monitor del sábado por la mañana para bajas de última hora y validar todo en directo sin tocar nada de la J14 a la J34. El siguiente paso es dejar correr el modelo cada semana en un servidor doméstico, sellar sus cuatro cambios antes del sábado y medirme contra él en público, sin red.
 
 ## Bonus: qué fichajes extranjeros recomienda el modelo para la ACB
 

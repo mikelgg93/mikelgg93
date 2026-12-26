@@ -231,7 +231,7 @@ export default function ScoreDistributionViolin({
 						{fmt(active.expectedPts)} pts
 					</div>
 					<div className="font-sans text-[10px] text-foreground/80">
-						p10 {active.p10} · p90 {active.p90}
+						p10 {fmt(active.p10)} · p90 {fmt(active.p90)}
 					</div>
 				</div>
 			</div>
@@ -368,7 +368,7 @@ export default function ScoreDistributionViolin({
 									textAnchor="end"
 									className="fill-foreground font-sans text-[10px]"
 								>
-									p10={p.p10} · p50={p.p50} · p90={p.p90}
+									p10={fmt(p.p10)} · p50={fmt(p.p50)} · p90={fmt(p.p90)}
 								</text>
 								<path
 									d={path}

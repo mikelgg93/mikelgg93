@@ -33,13 +33,13 @@ This 2026–27 season, my team EsoEsAntideportiva sits at #11,810 through Round 
     {
       value: "2,120.0",
       label: "Main AI (Full CatBoost)",
-      detail: "~Top 16.2% · 4.990 avg error · 59.3% of ideal",
+      detail: "~Top 16.2% · 4.989 avg error · 59.3% of ideal",
       accent: true,
     },
     {
       value: "2,176.4",
       label: "ACB-only AI (highest score)",
-      detail: "~Top 10.2% · 5.020 avg error · 60.8% of ideal",
+      detail: "~Top 10.2% · 5.023 avg error · 60.8% of ideal",
     },
     {
       value: "2,157.0",
@@ -95,7 +95,7 @@ That database joins five public sources: official match sheets from [acb.com](ht
     { value: "3,175", label: "Official ACB games", detail: "75,317 box-score records" },
     { value: "991", label: "International box scores", detail: "EuroLeague, EuroCup, BCL, FEC & FIBA Windows" },
     { value: "965", label: "Foreign player-seasons", detail: "10 leagues · 403 linked ACB players" },
-    { value: "4.990", label: "Record J1–J13 avg error", detail: "4.832 on newcomers (n=442 player-games)" },
+    { value: "4.989", label: "Record J1–J13 avg error", detail: "4.832 on newcomers (n=442 player-games)" },
   ]}
   caption="Every feature is reconstructed strictly at Saturday lock using only games, prices, and coach rotations completed before tip-off."
 />
@@ -153,7 +153,7 @@ With a forecaster ready comes the opening hurdle: drafting ten players from scra
 
 The real breakthrough for new imports came from translating their official seasons across **10 foreign leagues** strictly before July 2026 by comparing strictly common box-score stats (PIR excluding fouls drawn, `PIR_no_FD`, avoiding positional distortion) and adding ACB fouls drawn back additively (`+0.106/min`). Relative to ACB (`1.00×`), only NBA (`1.36×`, `n=18`) and EuroLeague (`1.24×`, `n=127`) sit above Liga Endesa, while EuroCup (`0.94×`, `n=95`), Italy (`0.91×`, `n=24`), Australia (`0.87×`, `n=3`), Greece (`0.85×`, `n=10`), Israel (`0.85×`, `n=9`), ABA (`0.83×`, `n=25`), France (`0.82×`, `n=26`), and Turkey (`0.81×`, `n=30`) translate at a discount.
 
-That translated benchmark powers Round 1 (185.2 pts, Top 5.0%) and decays smoothly as real ACB minutes arrive. Together with acute 72-hour fatigue, European double-round weeks, and Elo blowout spread, it pushed overall average error down to **`4.989`** (and `4.832` across 442 newcomer games). A player-clustered bootstrap confirms the gain over ACB-only CatBoost (`5.023`) is statistically significant at 95% on both MAE (`-0.0394`, 95% CI `[-0.062, -0.018]`) and RMSE (`-0.0755`, 95% CI `[-0.103, -0.048]`), and also significantly beats Ridge (`5.125`), LightGBM (`5.049`), and XGBoost (`5.070`).
+That translated benchmark powers Round 1 (185.2 pts, Top 5.0%) and decays smoothly as real ACB minutes arrive. Together with acute 72-hour fatigue, European double-round weeks, and Elo blowout spread, it pushed overall average error down to **`4.989`** (and `4.832` across 442 newcomer games). A player-clustered bootstrap across all 3,013 active player-games confirms the gain over ACB-only CatBoost (`5.023` overall; `5.840` active) is statistically significant at 95% on both MAE (`-0.0394`, 95% CI `[-0.062, -0.018]`) and RMSE (`-0.0755`, 95% CI `[-0.103, -0.048]`), and also significantly beats Ridge (`5.125`), LightGBM (`5.049`), and XGBoost (`5.070`).
 
 <LeagueTranslationChart lang="en" />
 
@@ -222,7 +222,7 @@ To compare every model family across all thirteen completed rounds of 2026–27 
 
 That table surfaces the single most important lesson of the project: **why did our sharpest model (`Full CatBoost`, 2,120.0 pts) finish behind a slightly noisier one (`ACB-only CatBoost`, 2,176.4 pts) over thirteen rounds?**
 
-The answer is luck compounding over just 13 weeks, plus the fact that the ACB-only run used fixed Bróker (under which the full model scored 2,060.0 by hoarding cash). With a four-transfer cap, a `0.2`-point forecast difference in Rounds 2–4 sends two squads down different branches, and three isolated shooting nights create ±80 points of pure luck. Measured across ~3,500 new player-games, Full CatBoost is sharper (`4.990` vs `5.020`, and `4.832` vs `4.891` on 442 newcomers) without memorizing the past. Sound model selection trusts lower error across thousands of games, not luck on three weekends.
+The answer is luck compounding over just 13 weeks, plus the fact that the ACB-only run used fixed Bróker (under which the full model scored 2,060.0 by hoarding cash). With a four-transfer cap, a `0.2`-point forecast difference in Rounds 2–4 sends two squads down different branches, and three isolated shooting nights create ±80 points of pure luck. Measured across ~3,500 new player-games, Full CatBoost is sharper (`4.989` vs `5.023`, and `4.832` vs `4.891` on 442 newcomers) without memorizing the past. Sound model selection trusts lower error across thousands of games, not luck on three weekends.
 
 Below you can watch the AI's actual roster play out round by round (J1→J13 + live J14★ forecast), toggle between Full CatBoost (lowest error) and ACB-only CatBoost (highest score), and compare projected points, actual points, Spain's #1 team, and the continuous ideal roster obeying ≤ 4 weekly transfers.
 
@@ -244,7 +244,7 @@ The third test was the pre-July 2026 historical check, where average error (MAE)
 
 Building an AI for SuperManager ACB drives home a very basketball-specific truth: the biggest leaps rarely come from exotic algorithms, but from respecting the physics of the game (zero-point games, the +20% win bonus with its covariance, exact roster optimization, dated medical bulletins, foreign-league priors, market-adaptive Bróker, and leakage-free prices). That alone is enough to compete around the top 16% of nearly 100,000 squads and capture nearly six out of every ten points of the theoretical oracle ceiling across thirteen straight rounds.
 
-What still separates the machine from #1 overall (those extra 12.2 percentage points toward the ideal team) does not live in historical box scores, but in four missing pieces: pre-lock betting spreads (a sharper market signal than Elo for the +20% bonus), technical scratches when EuroLeague clubs carry 3 healthy non-EU players, a Saturday-morning monitor for late roster cuts absent from Friday's medical report, and untouched live prospective validation across Rounds 14–34. Next up is running the model weekly on a home server, hash-sealing its four transfers before Saturday lock, and letting it play me head-to-head in public.
+What still separates the machine from #1 overall (those extra 12.2 percentage points toward the ideal team) does not live in historical box scores, but in four missing pieces: pre-lock betting spreads (a sharper market signal than Elo for the +20% bonus), technical scratches when EuroLeague clubs carry 3 or more healthy non-EU players (max 2 dressed per game), a Saturday-morning monitor for late roster cuts absent from Friday's medical report, and untouched live prospective validation across Rounds 14–34. Next up is running the model weekly on a home server, hash-sealing its four transfers before Saturday lock, and letting it play me head-to-head in public.
 
 ## Bonus: foreign transfer targets our model flags for ACB
 
