@@ -1,0 +1,109 @@
+---
+import { REAL_AI_ROUNDS_J1_J12, type Position } from "./j12Data";
+
+interface Props {
+	lang?: "en" | "es";
+}
+
+const es = (Astro.props.lang ?? "en") === "es";
+const j1 = REAL_AI_ROUNDS_J1_J12[0]!;
+
+const POS_ORDER: Position[] = ["Base", "Alero", "Pivot"];
+const POS_LABEL: Record<Position, { es: string; en: string }> = {
+	Base: { es: "Bases (2)", en: "Guards (2)" },
+	Alero: { es: "Aleros (4)", en: "Wings (4)" },
+	Pivot: { es: "Pívots (4)", en: "Centers (4)" },
+};
+
+const totalCost = j1.players.reduce((s, p) => s + p.price, 0);
+const fmt = (v: number, d = 1) =>
+	es ? v.toFixed(d).replace(".", ",") : v.toFixed(d);
+const fmtPrice = (eur: number) =>
+	es ? `${Math.round(eur / 1000)}k €` : `€${Math.round(eur / 1000)}k`;
+---
+
+<figure class="not-prose my-9 border-y border-border/60 py-6 font-sans">
+	<div class="flex flex-wrap items-baseline justify-between gap-2 mb-5">
+		<div>
+			<div class="text-sm font-semibold text-foreground">
+				{es
+					? "Plantilla inicial real de la IA en la Jornada 1 (presupuesto 5,00 M€)"
+					: "The AI's actual Round 1 starting ten-man squad (€5.00M budget)"}
+			</div>
+			<div class="text-xs text-muted-foreground mt-0.5">
+				{es
+					? `${j1.cupos} cupos · ${j1.extras} extra · coste ${fmt(totalCost / 1e6, 2)} M€ → sube a ${fmt(j1.brokerM, 2)} M€ tras J1`
+					: `${j1.cupos} cupos · ${j1.extras} non-EU · cost €${fmt(totalCost / 1e6, 2)}M → rises to €${fmt(j1.brokerM, 2)}M after J1`}
+			</div>
+		</div>
+		<div class="text-right tabular-nums">
+			<span class="text-lg font-bold text-[var(--sm-orange)]">
+				{fmt(j1.aiPts)} pts
+			</span>
+			<span class="ml-1.5 text-xs text-muted-foreground">
+				{es ? "(Top 5,0 % en J1)" : "(Top 5.0% in J1)"}
+			</span>
+		</div>
+	</div>
+
+	<div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+		{POS_ORDER.map((pos) => {
+			const group = j1.players
+				.filter((p) => p.pos === pos)
+				.sort((a, b) => b.pts - a.pts);
+			return (
+				<div class="rounded-lg border border-border/50 bg-muted/15 p-3.5">
+					<div class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2.5 pb-1.5 border-b border-border/40">
+						{es ? POS_LABEL[pos].es : POS_LABEL[pos].en}
+					</div>
+					<div class="space-y-2.5">
+						{group.map((p) => (
+							<div class="flex items-center justify-between gap-2 text-xs">
+								<div class="min-w-0">
+									<div class="flex items-center gap-1.5">
+										<span class="font-semibold text-foreground truncate">
+											{p.nick}
+										</span>
+										<span class="text-[10px] text-muted-foreground">
+											{p.teamShort}
+										</span>
+										{p.cupo && (
+											<span class="text-[9.5px] font-medium text-[var(--sm-orange)]">
+												{es ? "Cupo" : "Cupo"}
+											</span>
+										)}
+										{p.extra && (
+											<span class="text-[9.5px] font-medium text-muted-foreground">
+												{es ? "Extra" : "Non-EU"}
+											</span>
+										)}
+									</div>
+									<div class="text-[10.5px] text-muted-foreground tabular-nums">
+										{fmtPrice(p.price)} ·{" "}
+										{es ? `prev. ${fmt(p.pred)}` : `proj. ${fmt(p.pred)}`}
+									</div>
+								</div>
+								<div
+									class:list={[
+										"shrink-0 text-sm font-bold tabular-nums",
+										p.pts >= 20
+											? "text-[var(--sm-orange)]"
+											: "text-foreground",
+									]}
+								>
+									{fmt(p.pts)}
+								</div>
+							</div>
+						))}
+					</div>
+				</div>
+			);
+		})}
+	</div>
+
+	<figcaption class="mt-4 pt-3 border-t border-border/40 text-[11px] text-muted-foreground leading-relaxed">
+		{es
+			? "Diez jugadores reales escogidos antes del salto inicial de la J1 sin ver ningún partido de 2026–27. En naranja destacan las actuaciones ≥20 puntos que dispararon al equipo al Top 5,0 % nacional y sumaron +570k € de Bróker en la primera semana."
+			: "Actual ten-man roster drafted before Round 1 tip-off with zero 2026–27 games played. Highlighted in orange are 20+ point outings that propelled the squad into the national Top 5.0% and added +€570k in Bróker on opening weekend."}
+	</figcaption>
+</figure>
