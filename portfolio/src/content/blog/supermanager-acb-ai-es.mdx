@@ -23,6 +23,9 @@ import CourtLineupOptimizer from "@/components/supermanager/CourtLineupOptimizer
 import SeasonTrajectoryChart from "@/components/supermanager/SeasonTrajectoryChart";
 import LeaderboardPercentileExplorer from "@/components/supermanager/LeaderboardPercentileExplorer";
 import ForeignScoutingCards from "@/components/supermanager/ForeignScoutingCards.astro";
+import LiveRoundBanner from "@/components/supermanager/LiveRoundBanner";
+
+<LiveRoundBanner client:load lang="es" />
 
 Soy un gran fan de la <InlineBadgeLink href="https://www.acb.com/" icon="/images/leagues/acb-fav.png" label="Liga Endesa" />, animo y sufro cada finde con mi <InlineBadgeLink href="https://www.sanpabloburgos.com/" icon="/images/leagues/spb-fav.png" label="San Pa" />, y llevo dos años enganchado cada viernes al <InlineBadgeLink href="https://supermanager.acb.com/" icon="/images/leagues/sm.png" label="SuperManager ACB" bold />. La premisa engancha rápido: con un presupuesto ajustado montas un equipo de diez jugadores, sumas puntos según las actas reales del fin de semana e intentas hacer crecer tu dinero (el Bróker) compitiendo contra cerca de 100.000 equipos.
 
@@ -116,8 +119,8 @@ Primero, **¿en qué momento de forma está?** Medimos su valoración por minuto
 
 Tercero, **¿llega cansado o cargado de faltas?** Sumamos sus minutos en las últimas 72 horas (incluyendo dobles jornadas europeas) y su perfil de faltas contra rivales que fuerzan muchos tiros libres. Y cuarto, **¿va a ganar su equipo?** Dos jugadores idénticos de 18 de valoración valen 21,6 puntos si ganan y 18,0 si pierden, así que estimamos la probabilidad de victoria con un ranking Elo dinámico y el factor cancha (en ACB el local gana el 59,8 % de los partidos).
 
-<aside class="not-prose my-7 rounded-lg border border-border/60 bg-muted/20 px-5 py-4 font-sans">
-  <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--sm-orange)] mb-1.5">
+<aside class="not-prose my-7 border-l-2 border-[var(--sm-orange)] pl-4 py-0.5 font-sans">
+  <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--sm-orange)] mb-1">
     Curiosidad de datos · La trampa de la fatiga en estrellas
   </div>
   <p class="m-0 text-sm text-foreground/85 leading-relaxed">
@@ -194,8 +197,8 @@ En las pruebas varias ideas populares se cayeron rápido: mirar a una jornada vi
 
 Lo que sí funcionó fue usar las bandas calibradas p10/p50/p90 (cobertura real de 9,8 %, 48,8 % y 88,4 % en jornadas no vistas) para calcular con precisión la subida de Bróker bajo el tope del ±15 %, haciendo que el peso del dinero caiga a cero en la J34 y calibrándolo sin fugas sobre las 34 jornadas completas de 2025–26 (5.425,4 pts frente a 5.371,6 sin Bróker). En cambio, premiar directamente el techo p90 en la general no bate a la media esperada: en 34 jornadas manda el valor esperado, y los cuantiles asimétricos solo brillan cuando quieres cazar una supervaloración o remontar una liga privada.
 
-<aside class="not-prose my-7 rounded-lg border border-border/60 bg-muted/20 px-5 py-4 font-sans">
-  <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--sm-orange)] mb-1.5">
+<aside class="not-prose my-7 border-l-2 border-[var(--sm-orange)] pl-4 py-0.5 font-sans">
+  <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--sm-orange)] mb-1">
     Curiosidad de datos · El verdadero «impuesto del cupo»
   </div>
   <p class="m-0 text-sm text-foreground/85 leading-relaxed">
@@ -222,6 +225,12 @@ Para comparar todas las familias sobre las trece jornadas disputadas de 2026–2
 
 Aquí está la gran lección del proyecto (y lo de la suerte del principio): **¿por qué el modelo más preciso no es el que más puntos ha sumado en trece jornadas?** Porque en solo 13 semanas la varianza entre trayectorias ronda los ±100 puntos: basta una diferencia de 0,2 puntos proyectados en J2–J4 para que dos modelos tomen caminos distintos, y tres tardes aisladas (o un par de descartes no anunciados el viernes) inclinan el marcador. Sobre más de 3.000 actuaciones, la mejora de error del modelo completo frente a solo ACB es estadísticamente significativa al 95 %. Por rigor se elige el predictor con menos error en miles de partidos, no el que tuvo más suerte en tres domingos.
 
+En el acumulado de las trece jornadas, CatBoost completo captura el 59,3 % del equipo ideal continuo (3.577,8 pts), frente al 60,3 % de mi equipo y el 71,5 % del líder. Conviene ser transparente: el umbral del 90 % del Bróker se eligió mirando estas trece jornadas, así que la prueba definitiva será verlo correr sin tocar nada de la J14 a la J34.
+
+<SeasonTrajectoryChart client:visible lang="es" />
+
+<LeaderboardPercentileExplorer client:visible lang="es" />
+
 Pero vamos a analizar los equipos de la IA y cómo los construye día a día.
 
 ## El equipo inicial (J1)
@@ -242,22 +251,16 @@ En la pizarra interactiva puedes recorrer el equipo de la IA semana a semana (J1
 
 <CourtLineupOptimizer client:visible lang="es" />
 
-<aside class="not-prose my-7 rounded-lg border border-border/60 bg-muted/20 px-5 py-4 font-sans">
-  <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--sm-orange)] mb-1.5">
-    Curiosidad de datos · Los cohetes del Bróker 2026–27 (J1–J13)
+<aside class="not-prose my-7 border-l-2 border-[var(--sm-orange)] pl-4 py-0.5 font-sans">
+  <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--sm-orange)] mb-1">
+    🚀 Los cohetes del Bróker 2026–27 (J1–J13)
   </div>
   <p class="m-0 text-sm text-foreground/85 leading-relaxed">
-    En porcentaje, las mayores subidas hasta la J13 son <a href="https://www.acb.com/jugador/temporada-a-temporada/id/20204158" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Guillem Vives</a> (+231 %), <a href="https://www.acb.com/jugador/temporada-a-temporada/id/30005387" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Timmy Allen</a> (+206 %) y <a href="https://www.acb.com/jugador/temporada-a-temporada/id/30003941" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Clément Frisch</a> (+199 %). En euros absolutos mandan <a href="https://www.acb.com/jugador/temporada-a-temporada/id/30003966" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Chris Duarte</a> (+795k €) y <a href="https://www.acb.com/jugador/temporada-a-temporada/id/30000053" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Tyson Pérez</a> (+698k €).
+    En porcentaje, las mayores subidas hasta la J13 son <a href="https://www.acb.com/jugador/temporada-a-temporada/id/20204158" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Guillem Vives</a> <span class="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">▲ +231 %</span>, <a href="https://www.acb.com/jugador/temporada-a-temporada/id/30005387" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Timmy Allen</a> <span class="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">▲ +206 %</span> y <a href="https://www.acb.com/jugador/temporada-a-temporada/id/30003941" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Clément Frisch</a> <span class="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">▲ +199 %</span>. En euros absolutos mandan <a href="https://www.acb.com/jugador/temporada-a-temporada/id/30003966" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Chris Duarte</a> <span class="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">▲ +795k €</span> y <a href="https://www.acb.com/jugador/temporada-a-temporada/id/30000053" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Tyson Pérez</a> <span class="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">▲ +698k €</span>.
   </p>
 </aside>
 
-Para no engañarme con una sola foto pasé el sistema por tres controles. Primero, el acumulado J1–J13: CatBoost completo suma 2.120,0 puntos (59,3 % del equipo ideal continuo de 3.577,8 pts, frente al 60,3 % de mi equipo y el 71,5 % del líder). Conviene ser transparente: el umbral del 90 % del Bróker se eligió mirando estas trece jornadas, así que la prueba definitiva será verlo correr sin tocar nada de la J14 a la J34.
-
-<SeasonTrajectoryChart client:visible lang="es" />
-
-<LeaderboardPercentileExplorer client:visible lang="es" />
-
-Segundo, el fuego real en la Jornada 8 (12 de noviembre de 2026), cuando sellé con firma digital las decisiones antes del cierre: sumó 129,8 puntos (+40,0 frente a no hacer cambios) y destapó un fallo muy instructivo en el reparto de 200 minutos que obligó a prohibir inflar minutos al alza cuando hay varias bajas. Tercero, la validación histórica previa a julio de 2026, donde el error medio sube ~0,4 puntos porque las temporadas antiguas no tenían partes médicos del viernes, pero el modelo completo ya igualaba al base (5,389 vs 5,391) antes de despegar con los fichajes extranjeros.
+Para comprobar que el sistema no solo funciona en simulaciones pasadas, lo sometí a dos controles extra. En el fuego real de la Jornada 8 (12 de noviembre de 2026), cuando sellé con firma digital las decisiones antes del cierre, sumó 129,8 puntos (+40,0 frente a no hacer cambios) y destapó un fallo muy instructivo en el reparto de 200 minutos que obligó a prohibir inflar minutos al alza cuando hay varias bajas. Y en la validación histórica previa a julio de 2026, aunque el error medio sube ~0,4 puntos porque las temporadas antiguas no tenían partes médicos del viernes, el modelo completo ya igualaba al base (5,389 vs 5,391) antes de despegar con los fichajes extranjeros.
 
 ## Un ejemplo real: Jaime Pradilla en la J10
 

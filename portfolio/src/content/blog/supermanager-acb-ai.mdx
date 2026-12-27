@@ -23,6 +23,9 @@ import CourtLineupOptimizer from "@/components/supermanager/CourtLineupOptimizer
 import SeasonTrajectoryChart from "@/components/supermanager/SeasonTrajectoryChart";
 import LeaderboardPercentileExplorer from "@/components/supermanager/LeaderboardPercentileExplorer";
 import ForeignScoutingCards from "@/components/supermanager/ForeignScoutingCards.astro";
+import LiveRoundBanner from "@/components/supermanager/LiveRoundBanner";
+
+<LiveRoundBanner client:load lang="en" />
 
 I am a huge fan of Spain's <InlineBadgeLink href="https://www.acb.com/" icon="/images/leagues/acb-fav.png" label="Liga Endesa" />, cheering and suffering every weekend with <InlineBadgeLink href="https://www.sanpabloburgos.com/" icon="/images/leagues/spb-fav.png" label="San Pablo Burgos" />, and for the past two years I have been hooked every Friday on <InlineBadgeLink href="https://supermanager.acb.com/" icon="/images/leagues/sm.png" label="SuperManager ACB" bold />. The premise hooks you fast: on a tight budget you build a ten-man roster, score points from real weekend box scores, and try to grow your cash (the Bróker) while competing against nearly 100,000 teams.
 
@@ -116,8 +119,8 @@ First, **what kind of form is he in?** We track PIR per minute over his last 10 
 
 Third, **is he tired or prone to foul trouble?** We add acute 72-hour minutes (including European double-round weeks) and his personal foul rate against opponents that draw lots of free throws. Fourth, **will his team win?** Two identical 18-PIR players score 21.6 points on a winner and 18.0 on a loser, so we estimate win odds from dynamic club Elo and home-court advantage (home teams win 59.8% of ACB games).
 
-<aside class="not-prose my-7 rounded-lg border border-border/60 bg-muted/20 px-5 py-4 font-sans">
-  <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--sm-orange)] mb-1.5">
+<aside class="not-prose my-7 border-l-2 border-[var(--sm-orange)] pl-4 py-0.5 font-sans">
+  <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--sm-orange)] mb-1">
     Data quirk · The star-fatigue trap
   </div>
   <p class="m-0 text-sm text-foreground/85 leading-relaxed">
@@ -194,8 +197,8 @@ Several popular ideas failed in testing: looking one week ahead (J+1) lost 65–
 
 What did work was using our calibrated p10/p50/p90 bands (9.8%, 48.8%, and 88.4% actual coverage on unseen rounds) to compute expected Bróker accurately under the ±15% cap, decaying cash priority to zero on Round 34 and calibrating its weight strictly leak-free across all 34 rounds of 2025–26 (5,425.4 pts vs. 5,371.6 without Bróker). By contrast, directly rewarding p90 upside in the season-long leaderboard never beat expected value: over 34 rounds expected value wins, and asymmetric quantiles shine when hunting a single-week prize or staging a comeback.
 
-<aside class="not-prose my-7 rounded-lg border border-border/60 bg-muted/20 px-5 py-4 font-sans">
-  <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--sm-orange)] mb-1.5">
+<aside class="not-prose my-7 border-l-2 border-[var(--sm-orange)] pl-4 py-0.5 font-sans">
+  <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--sm-orange)] mb-1">
     Data quirk · The real "cupo tax"
   </div>
   <p class="m-0 text-sm text-foreground/85 leading-relaxed">
@@ -222,6 +225,12 @@ To compare every model family across all thirteen completed rounds of 2026–27 
 
 Here lies the core lesson of the project (and the luck caveat from the intro): **why did our sharpest model not score the highest over thirteen rounds?** Over just 13 weeks, trajectory variance sits around ±100 points: a 0.2-point forecast difference in Rounds 2–4 sends two squads down different branches, and three hot shooting nights (or a couple of unannounced Friday-missing DNPs) swing the total. Across more than 3,000 active player-games, the full model's accuracy edge over ACB-only is statistically significant at 95%. Sound selection trusts lower error over thousands of games, not luck on three weekends.
 
+Across the full thirteen-round stretch, Full CatBoost captures 59.3% of the continuous ideal team (3,577.8 pts), compared to 60.3% for my squad and 71.5% for #1. Transparently, the 90% Bróker threshold was chosen after observing these thirteen rounds, so the real test is running untouched from J14 to J34.
+
+<SeasonTrajectoryChart client:visible lang="en" />
+
+<LeaderboardPercentileExplorer client:visible lang="en" />
+
 Now let's look closely at the AI's squads and how it builds them day by day.
 
 ## The Round 1 squad
@@ -242,22 +251,16 @@ In the interactive board below you can follow the AI's squad week by week (J1→
 
 <CourtLineupOptimizer client:visible lang="en" />
 
-<aside class="not-prose my-7 rounded-lg border border-border/60 bg-muted/20 px-5 py-4 font-sans">
-  <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--sm-orange)] mb-1.5">
-    Data quirk · 2026–27 Bróker rockets (J1–J13)
+<aside class="not-prose my-7 border-l-2 border-[var(--sm-orange)] pl-4 py-0.5 font-sans">
+  <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--sm-orange)] mb-1">
+    🚀 2026–27 Bróker rockets (J1–J13)
   </div>
   <p class="m-0 text-sm text-foreground/85 leading-relaxed">
-    By percentage, the biggest risers through J13 are <a href="https://www.acb.com/jugador/temporada-a-temporada/id/20204158" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Guillem Vives</a> (+231%), <a href="https://www.acb.com/jugador/temporada-a-temporada/id/30005387" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Timmy Allen</a> (+206%), and <a href="https://www.acb.com/jugador/temporada-a-temporada/id/30003941" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Clément Frisch</a> (+199%). In absolute euros, <a href="https://www.acb.com/jugador/temporada-a-temporada/id/30003966" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Chris Duarte</a> (+€795k) and <a href="https://www.acb.com/jugador/temporada-a-temporada/id/30000053" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Tyson Pérez</a> (+€698k) lead the league.
+    By percentage, the biggest risers through J13 are <a href="https://www.acb.com/jugador/temporada-a-temporada/id/20204158" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Guillem Vives</a> <span class="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">▲ +231%</span>, <a href="https://www.acb.com/jugador/temporada-a-temporada/id/30005387" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Timmy Allen</a> <span class="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">▲ +206%</span>, and <a href="https://www.acb.com/jugador/temporada-a-temporada/id/30003941" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Clément Frisch</a> <span class="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">▲ +199%</span>. In absolute euros, <a href="https://www.acb.com/jugador/temporada-a-temporada/id/30003966" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Chris Duarte</a> <span class="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">▲ +€795k</span> and <a href="https://www.acb.com/jugador/temporada-a-temporada/id/30000053" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Tyson Pérez</a> <span class="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">▲ +€698k</span> lead the league.
   </p>
 </aside>
 
-To keep myself honest I ran three separate checks. First, the J1–J13 cumulative run: Full CatBoost totals 2,120.0 points (59.3% of the 3,577.8 continuous ideal team, vs. 60.3% for my squad and 71.5% for #1). Transparently, the 90% Bróker threshold was chosen after observing these thirteen rounds, so the real test is running untouched from J14 to J34.
-
-<SeasonTrajectoryChart client:visible lang="en" />
-
-<LeaderboardPercentileExplorer client:visible lang="en" />
-
-Second, live fire in Round 8 (November 12, 2026), when I hash-sealed picks before lock: it scored 129.8 points (+40.0 over holding the J7 roster) and exposed a classic 200-minute rescaling bug that inflated healthy players upward when injuries piled up. Third, the pre-July 2026 historical check, where MAE sits ~0.4 points higher because older seasons lacked Friday medical bulletins, yet the full model already matched the baseline (5.389 vs. 5.391) before pulling ahead once 2026–27 imports arrived.
+To verify the system beyond retrospective simulations, I ran two extra checks. In live fire in Round 8 (November 12, 2026), when I hash-sealed picks before lock, it scored 129.8 points (+40.0 over holding the J7 roster) and exposed a classic 200-minute rescaling bug that inflated healthy players upward when injuries piled up. And in the pre-July 2026 historical check, although MAE sits ~0.4 points higher because older seasons lacked Friday medical bulletins, the full model already matched the baseline (5.389 vs. 5.391) before pulling ahead once 2026–27 imports arrived.
 
 ## A real signing: Jaime Pradilla in Round 10
 
