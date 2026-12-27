@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 interface PipelineCourtDiagramProps {
 	lang?: "en" | "es";
@@ -15,78 +15,90 @@ interface StageInfo {
 	metricEs: string;
 	summaryEn: string;
 	summaryEs: string;
+	anchorEs: string;
+	anchorEn: string;
 }
 
 const STAGES: StageInfo[] = [
 	{
-		id: "ingest",
+		id: "data",
 		num: "01",
 		shortEn: "Data",
 		shortEs: "Datos",
-		titleEn: "Multi-Competition Data Collection",
-		titleEs: "Recolección de datos sin fugas",
-		metricEn: "3,175 ACB games · 991 Euro boxes · 965 foreign seasons",
-		metricEs: "3.175 partidos ACB · 991 actas Euro · 965 temp. extranjeras",
+		titleEn: "Clean Multi-League Data",
+		titleEs: "Recolección de datos",
+		metricEn: "3,175 ACB · 991 Euro · 965 foreign seasons",
+		metricEs: "3.175 ACB · 991 Euro · 965 temp. extranjeras",
 		summaryEn:
-			"Joins 10 historical ACB seasons (frozen pre-July 2026), SuperManager prices and cupo flags, Friday medical bulletins, European workload boxes, and 10 foreign leagues in SQLite.",
+			"Joins 10 historical ACB seasons (frozen pre-July 2026), SuperManager prices and cupo flags, Friday medical reports, European games, and 10 foreign leagues.",
 		summaryEs:
-			"Cruza 10 temporadas históricas ACB (congeladas antes de julio 2026), precios y cupos del SuperManager, partes médicos del viernes, actas europeas y 10 ligas extranjeras en SQLite.",
+			"Cruza 10 temporadas históricas ACB (congeladas antes de julio 2026), precios y cupos del SuperManager, partes médicos del viernes, actas europeas y 10 ligas extranjeras.",
+		anchorEs: "los-datos",
+		anchorEn: "the-data",
 	},
 	{
-		id: "features",
+		id: "model",
 		num: "02",
-		shortEn: "Features",
-		shortEs: "Variables",
-		titleEn: "Basketball Context & Player Profile",
-		titleEs: "Variables de baloncesto antes del cierre",
-		metricEn: "L10 rate · 72h load · fouls · Elo · 10-league prior",
-		metricEs: "Tasa L10 · carga 72h · faltas · Elo · prior 10 ligas",
+		shortEn: "Model",
+		shortEs: "Modelo",
+		titleEn: "4-Stage Prediction Model",
+		titleEs: "Modelo predictivo en 4 etapas",
+		metricEn: "MAE 4.974 · RMSE 7.80 · p10/p50/p90",
+		metricEs: "MAE 4,974 · RMSE 7,80 · p10/p50/p90",
 		summaryEn:
-			"Translates locker-room logic into numbers: shrunk PIR/min, 20-game rotation role, acute 72h fatigue, foul-trouble risk, vacant minutes from injured teammates, club Elo, and translated foreign-league rates.",
+			"Turns recent form, rotation role, 72h fatigue, foul trouble, 3+ non-EU rules, Elo, and foreign priors into playing odds, minutes, raw PIR, and the +20% win bonus.",
 		summaryEs:
-			"Traduce la lógica de vestuario a números: valoración por minuto suavizada, rol en rotación (20 partidos), fatiga aguda 72h, perfil de faltas, minutos vacantes, Elo del club y traducción de ligas extranjeras.",
+			"Convierte forma reciente, rol en rotación, fatiga 72h, faltas, regla 3+ extras, Elo y ligas extranjeras en probabilidad de jugar, minutos, valoración y bonus del +20 %.",
+		anchorEs: "el-modelo-predictivo",
+		anchorEn: "the-prediction-model",
 	},
 	{
-		id: "catboost",
+		id: "optimizer",
 		num: "03",
-		shortEn: "4-Stage ML",
-		shortEs: "Predictor 4 etapas",
-		titleEn: "Staged Ensemble + Calibrated Quantiles",
-		titleEs: "Ensemble en 4 etapas + cuantiles calibrados",
-		metricEn: "MAE 4.974 · RMSE 7.80 · MultiQuantile p10/p50/p90",
-		metricEs: "MAE 4,974 · RMSE 7,80 · MultiQuantile p10/p50/p90",
+		shortEn: "Optimizer",
+		shortEs: "Optimizador",
+		titleEn: "Exact Legal Roster & Bróker",
+		titleEs: "Optimizador ILP y Bróker",
+		metricEn: "2-4-4 · ≥4 cupos · ≤2 extras · ≤4 swaps",
+		metricEs: "2-4-4 · ≥4 cupos · ≤2 extras · ≤4 cambios",
 		summaryEn:
-			"Predicts playing probability, expected minutes, raw PIR, and covariance-aware +20% win bonus separately (plus a unified MultiQuantile head for p10/p50/p90 bands and the ACB 3+ non-EU rule).",
+			"Evaluates millions of legal 10-man combinations in under a second to maximize expected points and smart Bróker growth under every SuperManager constraint.",
 		summaryEs:
-			"Estima por separado probabilidad de jugar, minutos previstos, valoración bruta y bonus +20 % con covarianza (más un cabezal MultiQuantile p10/p50/p90 y la regla ACB de 3+ extracomunitarios).",
+			"Evalúa millones de plantillas legales en menos de un segundo para maximizar puntos esperados y crecimiento inteligente del Bróker bajo todas las reglas.",
+		anchorEs: "el-optimizador-y-el-bróker",
+		anchorEn: "the-optimizer-and-bróker",
 	},
 	{
-		id: "solver",
+		id: "results",
 		num: "04",
-		shortEn: "Exact ILP",
-		shortEs: "Optimizador ILP",
-		titleEn: "Exact Legal Roster & Adaptive Bróker",
-		titleEs: "Alineación exacta y Bróker adaptativo",
-		metricEn: "2-4-4 · ≥4 cupos · ≤2 extras · ≤4 swaps · < 1 s",
-		metricEs: "2-4-4 · ≥4 cupos · ≤2 extras · ≤4 cambios · < 1 s",
+		shortEn: "Results",
+		shortEs: "Resultados",
+		titleEn: "Benchmark & Luck Paradox",
+		titleEs: "Resultados y paradoja de la suerte",
+		metricEn: "2,047.8–2,176.4 pts · Top 10–24%",
+		metricEs: "2.047,8–2.176,4 pts · Top 10–24 %",
 		summaryEn:
-			"Tests millions of legal 10-man combinations in under a second to maximize expected points plus Jensen-exact Bróker growth, with horizon decay to zero on Round 34.",
+			"Compares every model family across 13 completed rounds and shows why the sharpest forecaster over 3,000+ games is not always the luckiest over 13 Sundays.",
 		summaryEs:
-			"Evalúa millones de plantillas legales en menos de un segundo para maximizar puntos esperados más subida de Bróker (cuadratura de Jensen), con decaimiento a cero en la J34.",
+			"Compara todas las familias en 13 jornadas reales y explica por qué el modelo más preciso sobre 3.000+ partidos no siempre es el más afortunado en 13 domingos.",
+		anchorEs: "los-resultados",
+		anchorEn: "the-results",
 	},
 	{
-		id: "ops",
+		id: "squad",
 		num: "05",
-		shortEn: "Weekly Loop",
-		shortEs: "Cada jornada",
-		titleEn: "Live Weekly Evaluation (J14–J34)",
-		titleEs: "Seguimiento semanal en vivo (J14–J34)",
-		metricEn: "Hash-sealed picks before lock · J14→J34",
-		metricEs: "Cambios sellados con hash antes del cierre · J14→J34",
+		shortEn: "Squad",
+		shortEs: "Equipo",
+		titleEn: "Draft, Weekly Moves & Case Study",
+		titleEs: "Equipo inicial, jornadas y ejemplo",
+		metricEn: "J1 185.2 pts (Top 5%) · J1→J14★",
+		metricEs: "J1 185,2 pts (Top 5 %) · J1→J14★",
 		summaryEn:
-			"Refreshes Friday medical reports, updates player prices and box scores each Monday, seals the four weekly transfers before tip-off, and tracks performance live through Round 34.",
+			"Walks through the actual Round 1 draft, every weekly transfer across J1–J13, and one real Saturday signing (Jaime Pradilla in J10) from start to finish.",
 		summaryEs:
-			"Actualiza cada viernes los partes médicos, cada lunes precios y actas reales, sella los cuatro cambios antes del salto inicial y mide resultados en vivo hasta la Jornada 34.",
+			"Muestra el equipo inicial real de J1, los cambios semana a semana en J1–J13 y un fichaje real paso a paso (Jaime Pradilla en la J10).",
+		anchorEs: "el-equipo-inicial-j1",
+		anchorEn: "the-round-1-squad",
 	},
 ];
 
@@ -95,218 +107,246 @@ export default function PipelineCourtDiagram({
 }: PipelineCourtDiagramProps) {
 	const es = lang === "es";
 	const baseId = useId();
-	const [activeId, setActiveId] = useState<string>("catboost");
+	const figureRef = useRef<HTMLElement>(null);
+	const [activeId, setActiveId] = useState<string>("model");
+	const [scrollStageId, setScrollStageId] = useState<string>("data");
+	const [showFloating, setShowFloating] = useState(false);
+
 	const activeIndex = Math.max(
 		0,
 		STAGES.findIndex((s) => s.id === activeId),
 	);
-	const stage = STAGES[activeIndex] ?? STAGES[2];
+	const stage = STAGES[activeIndex] ?? STAGES[1]!;
 
 	const move = (delta: number) => {
 		const next = (activeIndex + delta + STAGES.length) % STAGES.length;
 		setActiveId(STAGES[next]!.id);
 	};
 
-	const nodeX = [24, 148, 272, 412, 536];
-	const nodeW = [104, 104, 120, 104, 100];
+	const jumpToStage = (item: StageInfo) => {
+		setActiveId(item.id);
+		const anchor = es ? item.anchorEs : item.anchorEn;
+		const el =
+			document.getElementById(anchor) ??
+			Array.from(document.querySelectorAll("h2")).find((h) =>
+				h.id.includes(item.id === "optimizer" ? "optimiz" : anchor.slice(0, 8)),
+			);
+		if (el) {
+			el.scrollIntoView({ behavior: "smooth", block: "start" });
+		}
+	};
+
+	useEffect(() => {
+		const handleScroll = () => {
+			const fig = figureRef.current;
+			if (!fig) return;
+			const rect = fig.getBoundingClientRect();
+			const pastDiagram = rect.bottom < 80;
+			const nearFooter =
+				window.innerHeight + window.scrollY >=
+				document.documentElement.scrollHeight - 280;
+			setShowFloating(pastDiagram && !nearFooter);
+
+			// Determine current reading stage from H2 positions
+			let current = STAGES[0]!.id;
+			for (const s of STAGES) {
+				const anchor = es ? s.anchorEs : s.anchorEn;
+				const el =
+					document.getElementById(anchor) ??
+					Array.from(document.querySelectorAll("h2")).find((h) =>
+						h.id.includes(
+							s.id === "optimizer" ? "optimiz" : anchor.slice(0, 8),
+						),
+					);
+				if (el && el.getBoundingClientRect().top <= 160) {
+					current = s.id;
+				}
+			}
+			setScrollStageId(current);
+		};
+
+		handleScroll();
+		window.addEventListener("scroll", handleScroll, { passive: true });
+		return () => window.removeEventListener("scroll", handleScroll);
+	}, [es]);
+
+	const nodeX = [24, 152, 280, 408, 536];
+	const nodeW = [104, 104, 104, 104, 100];
 
 	return (
-		<figure className="not-prose my-10 border-y border-border/60 py-7">
-			<div className="flex flex-wrap items-baseline justify-between gap-2 mb-5">
-				<span className="font-sans text-sm font-medium text-foreground">
-					{es
-						? "Arquitectura de extremo a extremo · Del cierre de mercado al quinteto legal"
-						: "End-to-end architecture · From pre-lock data to an exact legal roster"}
-				</span>
-				<span className="font-sans text-[11px] text-muted-foreground">
-					{es
-						? "Pulsa cualquier bloque para inspeccionar"
-						: "Select any stage to inspect"}
-				</span>
-			</div>
-
-			{/* Interactive Architectural Flow SVG */}
-			<div
-				role="tablist"
-				aria-label={
-					es
-						? "Etapas del sistema SuperManager"
-						: "SuperManager pipeline stages"
-				}
-				className="overflow-x-auto pb-2"
+		<>
+			<figure
+				ref={figureRef}
+				className="not-prose my-10 border-y border-border/60 py-7"
 			>
-				<svg viewBox="0 0 660 158" className="w-full h-auto block">
-					{/* Temporal lock firewall dashed line */}
-					<line
-						x1="138"
-						y1="10"
-						x2="138"
-						y2="148"
-						stroke="var(--sm-orange)"
-						strokeWidth="1"
-						strokeDasharray="3 3"
-						opacity="0.65"
-					/>
-					<text
-						x="138"
-						y="144"
-						textAnchor="middle"
-						fill="var(--sm-orange)"
-						fontSize="9"
-						fontFamily="var(--font-sans)"
-					>
-						t &lt; lock
-					</text>
-
-					{/* Connecting flow arrows */}
-					{[0, 1, 2, 3].map((i) => {
-						const x1 = nodeX[i]! + nodeW[i]!;
-						const x2 = nodeX[i + 1]!;
-						return (
-							<g key={i}>
-								<line
-									x1={x1}
-									y1="62"
-									x2={x2 - 5}
-									y2="62"
-									stroke="var(--border)"
-									strokeWidth="1.5"
-								/>
-								<polygon
-									points={`${x2 - 6},58 ${x2},62 ${x2 - 6},66`}
-									fill="var(--muted-foreground)"
-								/>
-							</g>
-						);
-					})}
-
-					{/* Sub-head mini DAG under CatBoost stage */}
-					<text
-						x="332"
-						y="114"
-						textAnchor="middle"
-						fill="var(--muted-foreground)"
-						fontSize="9"
-						fontFamily="var(--font-sans)"
-					>
-						P(play) → min → V, V⁺
-					</text>
-					<line
-						x1="332"
-						y1="90"
-						x2="332"
-						y2="102"
-						stroke="var(--border)"
-						strokeWidth="1"
-					/>
-
-					{/* Constraint funnel summary under ILP stage */}
-					<text
-						x="464"
-						y="114"
-						textAnchor="middle"
-						fill="var(--muted-foreground)"
-						fontSize="9"
-						fontFamily="var(--font-sans)"
-					>
-						2/4/4 · ≥4c · ≤2e · ≤4↔
-					</text>
-					<line
-						x1="464"
-						y1="90"
-						x2="464"
-						y2="102"
-						stroke="var(--border)"
-						strokeWidth="1"
-					/>
-
-					{/* Stage nodes */}
-					{STAGES.map((item, idx) => {
-						const isActive = item.id === activeId;
-						const x = nodeX[idx]!;
-						const w = nodeW[idx]!;
-						return (
-							<g
-								key={item.id}
-								role="tab"
-								id={`${baseId}-tab-${item.id}`}
-								aria-selected={isActive}
-								aria-controls={`${baseId}-panel`}
-								tabIndex={isActive ? 0 : -1}
-								className="cursor-pointer focus:outline-none"
-								onClick={() => setActiveId(item.id)}
-								onKeyDown={(e) => {
-									if (e.key === "ArrowRight") {
-										e.preventDefault();
-										move(1);
-									} else if (e.key === "ArrowLeft") {
-										e.preventDefault();
-										move(-1);
-									}
-								}}
-							>
-								<rect
-									x={x}
-									y="34"
-									width={w}
-									height="56"
-									rx="6"
-									fill={
-										isActive
-											? "color-mix(in srgb, var(--sm-orange) 16%, transparent)"
-											: "transparent"
-									}
-									stroke={isActive ? "var(--sm-orange)" : "var(--border)"}
-									strokeWidth={isActive ? "1.75" : "1"}
-								/>
-								<text
-									x={x + 10}
-									y="52"
-									fill={
-										isActive ? "var(--sm-orange)" : "var(--muted-foreground)"
-									}
-									fontSize="10"
-									fontFamily="var(--font-sans)"
-									fontWeight="600"
-								>
-									{item.num}
-								</text>
-								<text
-									x={x + 10}
-									y="72"
-									fill="var(--foreground)"
-									fontSize="11.5"
-									fontFamily="var(--font-sans)"
-									fontWeight={isActive ? "600" : "500"}
-								>
-									{es ? item.shortEs : item.shortEn}
-								</text>
-							</g>
-						);
-					})}
-				</svg>
-			</div>
-
-			{/* Borderless Editorial Detail Panel */}
-			<div
-				id={`${baseId}-panel`}
-				role="tabpanel"
-				aria-labelledby={`${baseId}-tab-${stage.id}`}
-				className="mt-4 pt-5 border-t border-border/50 space-y-4"
-			>
-				<div className="flex flex-wrap items-baseline justify-between gap-2">
-					<h4 className="font-sans text-base font-semibold tracking-tight text-foreground m-0">
-						{stage.num} · {es ? stage.titleEs : stage.titleEn}
-					</h4>
-					<span className="font-sans text-xs text-[var(--sm-orange)] tabular-nums">
-						{es ? stage.metricEs : stage.metricEn}
+				<div className="flex flex-wrap items-baseline justify-between gap-2 mb-5">
+					<span className="font-sans text-sm font-medium text-foreground">
+						{es
+							? "Mapa del sistema · De los datos a la plantilla semanal"
+							: "System roadmap · From raw data to the weekly lineup"}
+					</span>
+					<span className="font-sans text-[11px] text-muted-foreground">
+						{es
+							? "Pulsa un bloque para verlo o saltar a su sección"
+							: "Click any stage to inspect or jump"}
 					</span>
 				</div>
 
-				<p className="font-sans text-sm text-foreground/85 leading-relaxed m-0">
-					{es ? stage.summaryEs : stage.summaryEn}
-				</p>
-			</div>
-		</figure>
+				<div
+					role="tablist"
+					aria-label={
+						es
+							? "Etapas del sistema SuperManager"
+							: "SuperManager pipeline stages"
+					}
+					className="overflow-x-auto pb-2"
+				>
+					<svg viewBox="0 0 660 120" className="w-full h-auto block">
+						{[0, 1, 2, 3].map((i) => {
+							const x1 = nodeX[i]! + nodeW[i]!;
+							const x2 = nodeX[i + 1]!;
+							return (
+								<g key={i}>
+									<line
+										x1={x1}
+										y1="58"
+										x2={x2 - 5}
+										y2="58"
+										stroke="currentColor"
+										strokeOpacity="0.28"
+										strokeWidth="1.4"
+									/>
+									<polygon
+										points={`${x2 - 6},54 ${x2},58 ${x2 - 6},62`}
+										fill="currentColor"
+										fillOpacity="0.35"
+									/>
+								</g>
+							);
+						})}
+
+						{STAGES.map((item, idx) => {
+							const isActive = item.id === stage.id;
+							const x = nodeX[idx]!;
+							const w = nodeW[idx]!;
+							return (
+								<g
+									key={item.id}
+									id={`${baseId}-tab-${item.id}`}
+									role="tab"
+									tabIndex={isActive ? 0 : -1}
+									aria-selected={isActive}
+									aria-controls={`${baseId}-panel`}
+									onClick={() => setActiveId(item.id)}
+									onKeyDown={(e) => {
+										if (e.key === "ArrowRight") {
+											e.preventDefault();
+											move(1);
+										} else if (e.key === "ArrowLeft") {
+											e.preventDefault();
+											move(-1);
+										}
+									}}
+									style={{ cursor: "pointer", outline: "none" }}
+								>
+									<rect
+										x={x}
+										y="28"
+										width={w}
+										height="60"
+										rx="6"
+										fill={
+											isActive
+												? "color-mix(in srgb, var(--sm-orange) 16%, transparent)"
+												: "transparent"
+										}
+										stroke={isActive ? "var(--sm-orange)" : "var(--border)"}
+										strokeWidth={isActive ? "1.75" : "1"}
+									/>
+									<text
+										x={x + 10}
+										y="48"
+										fill={
+											isActive ? "var(--sm-orange)" : "var(--muted-foreground)"
+										}
+										fontSize="10"
+										fontFamily="var(--font-sans)"
+										fontWeight="600"
+									>
+										{item.num}
+									</text>
+									<text
+										x={x + 10}
+										y="70"
+										fill="var(--foreground)"
+										fontSize="11.5"
+										fontFamily="var(--font-sans)"
+										fontWeight={isActive ? "600" : "500"}
+									>
+										{es ? item.shortEs : item.shortEn}
+									</text>
+								</g>
+							);
+						})}
+					</svg>
+				</div>
+
+				<div
+					id={`${baseId}-panel`}
+					role="tabpanel"
+					aria-labelledby={`${baseId}-tab-${stage.id}`}
+					className="mt-3 pt-4 border-t border-border/50 space-y-2"
+				>
+					<div className="flex flex-wrap items-baseline justify-between gap-2">
+						<h4 className="font-sans text-base font-semibold tracking-tight text-foreground m-0">
+							{stage.num} · {es ? stage.titleEs : stage.titleEn}
+						</h4>
+						<span className="font-sans text-xs text-[var(--sm-orange)] tabular-nums">
+							{es ? stage.metricEs : stage.metricEn}
+						</span>
+					</div>
+
+					<p className="font-sans text-sm text-foreground/85 leading-relaxed m-0">
+						{es ? stage.summaryEs : stage.summaryEn}
+					</p>
+				</div>
+			</figure>
+
+			{/* Sticky Floating Scroll-Spy Guide */}
+			<nav
+				aria-label={es ? "Guía flotante del sistema" : "Floating system guide"}
+				className={`not-prose fixed bottom-4 left-1/2 -translate-x-1/2 z-40 transition-all duration-300 ${
+					showFloating
+						? "opacity-100 translate-y-0 pointer-events-auto"
+						: "opacity-0 translate-y-4 pointer-events-none"
+				}`}
+			>
+				<div className="flex items-center gap-0.5 sm:gap-1 rounded-full border border-border/80 bg-background/90 backdrop-blur-md px-2 py-1.5 shadow-lg font-sans">
+					{STAGES.map((item, idx) => {
+						const isCurrent = item.id === scrollStageId;
+						return (
+							<div key={item.id} className="flex items-center">
+								<button
+									type="button"
+									onClick={() => jumpToStage(item)}
+									className={`px-2.5 py-1 rounded-full text-[11px] sm:text-xs transition-colors cursor-pointer whitespace-nowrap ${
+										isCurrent
+											? "bg-[var(--sm-orange)] text-white font-semibold"
+											: "text-muted-foreground hover:text-foreground"
+									}`}
+								>
+									{es ? item.shortEs : item.shortEn}
+								</button>
+								{idx < STAGES.length - 1 && (
+									<span className="text-[10px] text-muted-foreground/40 px-0.5 select-none">
+										›
+									</span>
+								)}
+							</div>
+						);
+					})}
+				</div>
+			</nav>
+		</>
 	);
 }
