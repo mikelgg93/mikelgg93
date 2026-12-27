@@ -32,6 +32,8 @@ interface TargetCard {
 	priceKnown: boolean;
 	noteEn: string;
 	noteEs: string;
+	live2627En: string;
+	live2627Es: string;
 }
 
 // Ordered by position: Guards -> Forward -> Centers (sorted by projected ACB PIR/min within each position)
@@ -63,6 +65,8 @@ const TARGETS: TargetCard[] = [
 		priceKnown: true,
 		noteEn: "EU passport (France); instant-offense scorer extended through 2028 (NBA-out only).",
 		noteEs: "Comunitario (Francia); anotador eléctrico renovado hasta 2028 (cláusula solo NBA).",
+		live2627En: "2026–27: 20.0 ppg, 4.5 apg in EuroLeague · 22.4 ppg in Pro A.",
+		live2627Es: "2026–27: 20,0 pts y 4,5 ast en Euroliga · 22,4 pts en Pro A.",
 	},
 	{
 		no: "#02",
@@ -91,6 +95,8 @@ const TARGETS: TargetCard[] = [
 		priceKnown: false,
 		noteEn: "Georgian passport (EU in ACB); high-volume BSL scorer & creator.",
 		noteEs: "Pasaporte georgiano (comunitario en ACB); gran anotador y generador.",
+		live2627En: "2026–27: Lead backcourt scorer for Bahçeşehir in BSL & EuroCup.",
+		live2627Es: "2026–27: Referente exterior del Bahçeşehir en Turquía y EuroCup.",
 	},
 	{
 		no: "#03",
@@ -119,6 +125,8 @@ const TARGETS: TargetCard[] = [
 		priceKnown: false,
 		noteEn: "Non-EU; all-around forward who earned a EuroLeague jump to Milano.",
 		noteEs: "Extracomunitario; alero-4 todoterreno que saltó a Euroliga con Milano.",
+		live2627En: "2026–27: 5.3 ppg, 3.1 rpg (38% 3P) in EL · ~10.5 ppg in Serie A.",
+		live2627Es: "2026–27: 5,3 pts y 3,1 reb (38 % T3) en EL · ~10,5 pts en Serie A.",
 	},
 	{
 		no: "#04",
@@ -147,6 +155,8 @@ const TARGETS: TargetCard[] = [
 		priceKnown: true,
 		noteEn: "Non-EU; elite rebounding rate; jumped to EuroLeague Bayern in Jul 2026.",
 		noteEs: "Extracomunitario; reboteador élite que saltó al Bayern de Euroliga en jul. 2026.",
+		live2627En: "2026–27: 7.9 ppg, 6.4 rpg in 15.7 min (60% 2P) in EuroLeague.",
+		live2627Es: "2026–27: 7,9 pts y 6,4 reb en 15,7 min (60 % T2) en Euroliga.",
 	},
 	{
 		no: "#05",
@@ -155,7 +165,7 @@ const TARGETS: TargetCard[] = [
 		url: "https://www.basketball-reference.com/international/players/dusan-miletic-1.html",
 		posEn: "Center",
 		posEs: "Pívot",
-		club: "U-BT Cluj-Napoca",
+		club: "Cluj → Hapoel Jerusalem",
 		leagueLogo: "/images/leagues/aba.png",
 		leagueEn: "EuroCup + ABA",
 		leagueEs: "EuroCup + ABA",
@@ -175,6 +185,8 @@ const TARGETS: TargetCard[] = [
 		priceKnown: false,
 		noteEn: "EU (Serbia); played ACB with Girona (2022–23), now much more mature.",
 		noteEs: "Comunitario (Serbia); ex-Bàsquet Girona (2022–23), ahora mucho más hecho.",
+		live2627En: "2026–27: 8.2 ppg, 4.6 rpg in 15.6 min (~60% FG) in EuroCup.",
+		live2627Es: "2026–27: 8,2 pts y 4,6 reb en 15,6 min (~60 % TC) en EuroCup.",
 	},
 	{
 		no: "#06",
@@ -203,6 +215,8 @@ const TARGETS: TargetCard[] = [
 		priceKnown: true,
 		noteEn: "Cotonou (Mali, no non-EU slot!); relentless double-double interior value.",
 		noteEs: "Cotonou (Malí, no ocupa plaza extra); máquina de dobles-dobles.",
+		live2627En: "2026–27: ~20.2 ppg, 9.0 rpg (69% 2P, 85% FT) in Israel BSL.",
+		live2627Es: "2026–27: ~20,2 pts y 9,0 reb (69 % T2, 85 % TL) en Israel.",
 	},
 	{
 		no: "#07",
@@ -231,6 +245,8 @@ const TARGETS: TargetCard[] = [
 		priceKnown: false,
 		noteEn: "Non-EU (NZ); productive 7-footer outside Europe, though NBL pace inflates PIR.",
 		noteEs: "Extracomunitario (NZ); pívot muy productivo, ojo al ritmo más alto de la NBL.",
+		live2627En: "2026–27: ~16.9 ppg, 7.8 rpg (66% 2P) in 25.3 min in NBL.",
+		live2627Es: "2026–27: ~16,9 pts y 7,8 reb (66 % T2) en 25,3 min en la NBL.",
 	},
 ];
 
@@ -407,6 +423,11 @@ const fmtStat = (v: string) => (es ? v : v.replace(",", "."));
 						{/* Scouting Note */}
 						<p class="relative z-10 text-[11.5px] text-foreground/85 leading-snug m-0">
 							{es ? t.noteEs : t.noteEn}
+						</p>
+
+						{/* Live 2026-27 Season Check */}
+						<p class="relative z-10 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 leading-snug m-0 tabular-nums">
+							{es ? t.live2627Es : t.live2627En}
 						</p>
 
 						{/* Clean Typographic Salary Line (no pill) */}

@@ -367,7 +367,8 @@ export default function CourtLineupOptimizer({
 	const figRef = useRef<HTMLElement>(null);
 	const userInteractedRef = useRef<boolean>(isLocked);
 	const [modelKey, setModelKey] = useState<"v2" | "v1">("v2");
-	const [roundIdx, setRoundIdx] = useState<number>(lockedIdx);
+	const defaultIdx = isLocked ? lockedIdx : 12; // Default to latest completed round (J13)
+	const [roundIdx, setRoundIdx] = useState<number>(defaultIdx);
 	const [playing, setPlaying] = useState<boolean>(false);
 	const roundsList =
 		modelKey === "v2" ? REAL_AI_ROUNDS_J1_J12 : REAL_AI_ROUNDS_V1_J1_J14;
@@ -376,30 +377,7 @@ export default function CourtLineupOptimizer({
 		round.players[0]!.nick,
 	);
 
-	// Auto-start smooth J1 -> J12 animation once scrolled into view (unless locked, reduced-motion, or user interacted)
-	useEffect(() => {
-		if (isLocked) return;
-		const el = figRef.current;
-		if (!el) return;
-		const reduced =
-			typeof window !== "undefined" &&
-			window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-		if (reduced) {
-			setRoundIdx(12);
-			return;
-		}
-		const observer = new IntersectionObserver(
-			(entries) => {
-				if (entries[0]?.isIntersecting && !userInteractedRef.current) {
-					setPlaying(true);
-					observer.disconnect();
-				}
-			},
-			{ threshold: 0.25 },
-		);
-		observer.observe(el);
-		return () => observer.disconnect();
-	}, []);
+	// Animation is disabled by default; only runs when user explicitly clicks Play.
 
 	useEffect(() => {
 		if (!playing) return;
