@@ -1,0 +1,104 @@
+---
+interface Props {
+	lang?: "en" | "es";
+}
+
+const es = (Astro.props.lang ?? "en") === "es";
+
+const GROUPS = [
+	{
+		weight: 94,
+		nameEn: "Shrunk personal valoración rate (L10)",
+		nameEs: "Tasa personal suavizada de valoración (últimos 10)",
+		detailEn: "Raw PIR/min shrunk toward 0.40 val/min with a 30-min prior",
+		detailEs: "PIR/min bruto suavizado hacia 0,40 val/min con prior de 30 min",
+	},
+	{
+		weight: 84,
+		nameEn: "Playing probability & player rotation status (20 games)",
+		nameEs: "Probabilidad de jugar y rol en la rotación (20 partidos)",
+		detailEn: "DNP zero-mass classifier + 5 player rotation states + minute share",
+		detailEs: "Clasificador de ceros DNP + 5 estados de rol del jugador + cuota de minutos",
+	},
+	{
+		weight: 66,
+		nameEn: "Acute 72h workload & multi-league rest",
+		nameEs: "Minutada aguda (72 h) y carga multicompetición",
+		detailEn: "Excess minutes >24 in last 72h + ACB / EuroLeague / EuroCup / BCL",
+		detailEs: "Exceso >24 min en 72 h + carga ACB / Euroliga / EuroCup / BCL",
+	},
+	{
+		weight: 56,
+		nameEn: "10 foreign-league translated baseline",
+		nameEs: "Baseline traducido de 10 ligas extranjeras",
+		detailEn: "Common-stat PIR_no_FD prior (NBA 1.36× to BSL 0.81× vs. ACB 1.00×) decaying with ACB games",
+		detailEs: "Prior PIR_sin_FR (NBA 1,36× a BSL 0,81× vs. ACB 1,00×) que se diluye al jugar",
+	},
+	{
+		weight: 50,
+		nameEn: "Team win probability (+20% bonus & covariance)",
+		nameEs: "Probabilidad de victoria (palanca del +20 % y covarianza)",
+		detailEn: "Club Elo, home-court splits, and blowout spread proxy",
+		detailEs: "Elo del club, factor cancha y diferencia de Elo (riesgo de paliza)",
+	},
+	{
+		weight: 42,
+		nameEn: "Teammate absences, foul trouble & 3+ non-EU rule",
+		nameEs: "Bajas de compañeros, perfil de faltas y regla 3+ extras",
+		detailEn: "Vacant positional minutes, PF/min × opponent fouls drawn, and ACB 2-extra roster cap",
+		detailEs: "Minutos vacantes por posición, PF/min × faltas forzadas y tope de 2 extras por acta",
+	},
+];
+---
+
+<figure
+	class="not-prose my-9 border-y border-border/60 py-6 sm-feature-impact"
+	data-sm-animate
+>
+	<div class="flex flex-wrap items-baseline justify-between gap-2 mb-5">
+		<span class="font-sans text-sm font-medium text-foreground">
+			{es
+				? "Qué señales mueven más la predicción antes del cierre"
+				: "Which pre-lock signals drive the forecast most"}
+		</span>
+		<span class="font-sans text-[11px] text-muted-foreground">
+			{es ? "Ensemble 4 etapas · MAE 4,974" : "4-stage ensemble · 4.974 MAE"}
+		</span>
+	</div>
+
+	<div class="space-y-4">
+		{GROUPS.map((g, i) => (
+			<div class="space-y-1">
+				<div class="flex flex-wrap items-baseline justify-between gap-2">
+					<span class="font-sans text-xs font-medium text-foreground">
+						{es ? g.nameEs : g.nameEn}
+					</span>
+					<span class="font-sans text-[10.5px] text-muted-foreground">
+						{es ? g.detailEs : g.detailEn}
+					</span>
+				</div>
+				<div class="h-2 bg-muted/50 rounded-sm overflow-hidden">
+					<div
+						class="h-full rounded-sm sm-impact-bar"
+						style={`--bar-w: ${g.weight}%; --bar-delay: ${i * 75}ms; background: ${i < 2 ? "var(--sm-orange)" : "color-mix(in srgb, var(--sm-orange) 58%, var(--muted-foreground))"};`}
+					/>
+				</div>
+			</div>
+		))}
+	</div>
+
+	<figcaption class="mt-4 pt-3 border-t border-border/40 font-sans text-[11px] text-muted-foreground leading-relaxed">
+		{es
+			? "Peso relativo normalizado (0–100) de cada bloque de señales sobre la predicción final antes del cierre. La regularización fuerte y los árboles poco profundos evitan sobre-reaccionar a un partido atípico."
+			: "Normalized relative importance (0–100) of each feature block on the pre-lock forecast. Strong regularization and shallow trees prevent overreacting to single-game flukes."}
+	</figcaption>
+</figure>
+
+<style>
+	.sm-impact-bar {
+		width: var(--bar-w);
+		transform-origin: left center;
+		transform: scaleX(1);
+		transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1) var(--bar-delay, 0ms);
+	}
+</style>

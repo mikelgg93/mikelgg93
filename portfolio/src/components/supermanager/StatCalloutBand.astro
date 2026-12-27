@@ -1,0 +1,65 @@
+---
+interface StatItem {
+	value: string;
+	label: string;
+	detail?: string;
+	accent?: boolean;
+}
+
+interface Props {
+	items: StatItem[];
+	caption?: string;
+}
+
+const { items, caption } = Astro.props;
+const colsClass =
+	items.length === 2
+		? "grid-cols-1 sm:grid-cols-2"
+		: items.length === 4
+			? "grid-cols-2 md:grid-cols-4"
+			: items.length === 5
+				? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5"
+				: "grid-cols-1 sm:grid-cols-3";
+---
+
+<figure class="not-prose my-10 border-y border-border/60 py-7">
+	<div
+		class={`grid ${items.length === 5 ? "gap-x-4" : "gap-x-6"} gap-y-6 ${colsClass}`}
+	>
+		{items.map((item, idx) => (
+			<div
+				class:list={[
+					"min-w-0",
+					items.length === 5 && idx === 4
+						? "col-span-2 sm:col-span-3 lg:col-span-1"
+						: "",
+				]}
+			>
+				<div
+					class:list={[
+						"font-sans font-semibold tracking-tight tabular-nums leading-none",
+						items.length === 5
+							? "text-xl sm:text-2xl"
+							: "text-3xl sm:text-4xl",
+						item.accent ? "text-[var(--sm-orange)]" : "text-foreground",
+					]}
+				>
+					{item.value}
+				</div>
+				<div class="mt-2 font-sans text-sm font-medium text-foreground/90 leading-snug">
+					{item.label}
+				</div>
+				{item.detail && (
+					<div class="mt-1 font-sans text-[11px] text-muted-foreground leading-relaxed">
+						{item.detail}
+					</div>
+				)}
+			</div>
+		))}
+	</div>
+	{caption && (
+		<figcaption class="mt-5 pt-3 border-t border-border/40 font-sans text-[11px] text-muted-foreground leading-relaxed">
+			{caption}
+		</figcaption>
+	)}
+</figure>

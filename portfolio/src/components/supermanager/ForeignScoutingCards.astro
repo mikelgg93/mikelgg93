@@ -1,0 +1,523 @@
+---
+interface Props {
+	lang?: "en" | "es";
+}
+
+const es = (Astro.props.lang ?? "en") === "es";
+
+interface TargetCard {
+	no: string;
+	name: string;
+	photo: string;
+	url: string;
+	posEn: string;
+	posEs: string;
+	club: string;
+	leagueLogo: string;
+	leagueEn: string;
+	leagueEs: string;
+	leagueUrl: string;
+	accent: string;
+	rateEn: string;
+	rateEs: string;
+	projPirEn: string;
+	projPirEs: string;
+	pts: string;
+	reb: string;
+	extraLabelEn: string;
+	extraLabelEs: string;
+	extraVal: string;
+	priceTagEn: string;
+	priceTagEs: string;
+	priceKnown: boolean;
+	noteEn: string;
+	noteEs: string;
+	live2627En: string;
+	live2627Es: string;
+}
+
+// Ordered by position: Guards -> Forward -> Centers (sorted by projected ACB PIR/min within each position)
+const TARGETS: TargetCard[] = [
+	{
+		no: "#01",
+		name: "Nadir Hifi",
+		photo: "/images/players/hifi.jpg",
+		url: "https://www.basketball-reference.com/international/players/nadir-hifi-1.html",
+		posEn: "Guard",
+		posEs: "Base-Escolta",
+		club: "Paris Basketball",
+		leagueLogo: "/images/leagues/fra.png",
+		leagueEn: "France Pro A",
+		leagueEs: "Francia Pro A",
+		leagueUrl: "https://www.lnb.fr/",
+		accent: "#002395",
+		rateEn: "0.87",
+		rateEs: "0,87",
+		projPirEn: "~18.6 PIR/g",
+		projPirEs: "~18,6 val/p",
+		pts: "20,4",
+		reb: "2,9",
+		extraLabelEn: "AST",
+		extraLabelEs: "AST",
+		extraVal: "3,7",
+		priceTagEn: "~€1.0M net/yr reported",
+		priceTagEs: "~1,0 M€ netos/año",
+		priceKnown: true,
+		noteEn: "EU passport (France); instant-offense scorer extended through 2028 (NBA-out only).",
+		noteEs: "Comunitario (Francia); anotador eléctrico renovado hasta 2028 (cláusula solo NBA).",
+		live2627En: "2026–27: 20.0 ppg, 4.5 apg in EuroLeague · 22.4 ppg in Pro A.",
+		live2627Es: "2026–27: 20,0 pts y 4,5 ast en Euroliga · 22,4 pts en Pro A.",
+	},
+	{
+		no: "#02",
+		name: "Marcquise Reed",
+		photo: "/images/players/reed.jpg",
+		url: "https://www.basketball-reference.com/international/players/marcquise-reed-1.html",
+		posEn: "Guard",
+		posEs: "Escolta",
+		club: "Trabzonspor → Bahçeşehir",
+		leagueLogo: "/images/leagues/tur.png",
+		leagueEn: "Turkey BSL",
+		leagueEs: "Turquía BSL",
+		leagueUrl: "https://www.tbf.org.tr/ligler/bsl",
+		accent: "#E30A17",
+		rateEn: "0.73",
+		rateEs: "0,73",
+		projPirEn: "~19.1 PIR/g",
+		projPirEs: "~19,1 val/p",
+		pts: "23,4",
+		reb: "3,6",
+		extraLabelEn: "AST",
+		extraLabelEs: "AST",
+		extraVal: "5,2",
+		priceTagEn: "Undisclosed salary",
+		priceTagEs: "Salario privado",
+		priceKnown: false,
+		noteEn: "Georgian passport (EU in ACB); high-volume BSL scorer & creator.",
+		noteEs: "Pasaporte georgiano (comunitario en ACB); gran anotador y generador.",
+		live2627En: "2026–27: Lead backcourt scorer for Bahçeşehir in BSL & EuroCup.",
+		live2627Es: "2026–27: Referente exterior del Bahçeşehir en Turquía y EuroCup.",
+	},
+	{
+		no: "#03",
+		name: "Jason Burnell",
+		photo: "/images/players/burnell.jpg",
+		url: "https://www.basketball-reference.com/international/players/jason-burnell-1.html",
+		posEn: "Forward",
+		posEs: "Alero",
+		club: "Brescia → Olimpia Milano",
+		leagueLogo: "/images/leagues/ita.png",
+		leagueEn: "Italy Serie A",
+		leagueEs: "Italia Serie A",
+		leagueUrl: "https://www.legabasket.it/",
+		accent: "#008C45",
+		rateEn: "0.73",
+		rateEs: "0,73",
+		projPirEn: "~19.0 PIR/g",
+		projPirEs: "~19,0 val/p",
+		pts: "14,1",
+		reb: "6,9",
+		extraLabelEn: "AST",
+		extraLabelEs: "AST",
+		extraVal: "3,1",
+		priceTagEn: "Undisclosed salary",
+		priceTagEs: "Salario privado",
+		priceKnown: false,
+		noteEn: "Non-EU; all-around forward who earned a EuroLeague jump to Milano.",
+		noteEs: "Extracomunitario; alero-4 todoterreno que saltó a Euroliga con Milano.",
+		live2627En: "2026–27: 5.3 ppg, 3.1 rpg (38% 3P) in EL · ~10.5 ppg in Serie A.",
+		live2627Es: "2026–27: 5,3 pts y 3,1 reb (38 % T3) en EL · ~10,5 pts en Serie A.",
+	},
+	{
+		no: "#04",
+		name: "Austin Wiley",
+		photo: "/images/players/wiley.jpg",
+		url: "https://www.basketball-reference.com/international/players/austin-wiley-1.html",
+		posEn: "Center",
+		posEs: "Pívot",
+		club: "Hapoel Jerusalem → Bayern Munich",
+		leagueLogo: "/images/leagues/ec.png",
+		leagueEn: "EuroCup",
+		leagueEs: "EuroCup",
+		leagueUrl: "https://www.euroleaguebasketball.net/eurocup/",
+		accent: "#00B2A9",
+		rateEn: "0.96",
+		rateEs: "0,96",
+		projPirEn: "~18.8 PIR/g",
+		projPirEs: "~18,8 val/p",
+		pts: "10,4",
+		reb: "9,5",
+		extraLabelEn: "MIN",
+		extraLabelEs: "MIN",
+		extraVal: "19,6",
+		priceTagEn: "~€690k net reported",
+		priceTagEs: "~690k € netos",
+		priceKnown: true,
+		noteEn: "Non-EU; elite rebounding rate; jumped to EuroLeague Bayern in Jul 2026.",
+		noteEs: "Extracomunitario; reboteador élite que saltó al Bayern de Euroliga en jul. 2026.",
+		live2627En: "2026–27: 7.9 ppg, 6.4 rpg in 15.7 min (60% 2P) in EuroLeague.",
+		live2627Es: "2026–27: 7,9 pts y 6,4 reb en 15,7 min (60 % T2) en Euroliga.",
+	},
+	{
+		no: "#05",
+		name: "Dušan Miletić",
+		photo: "/images/players/miletic.webp",
+		url: "https://www.basketball-reference.com/international/players/dusan-miletic-1.html",
+		posEn: "Center",
+		posEs: "Pívot",
+		club: "Cluj → Hapoel Jerusalem",
+		leagueLogo: "/images/leagues/aba.png",
+		leagueEn: "EuroCup + ABA",
+		leagueEs: "EuroCup + ABA",
+		leagueUrl: "https://www.aba-liga.com/",
+		accent: "#0B4F8A",
+		rateEn: "0.91",
+		rateEs: "0,91",
+		projPirEn: "~20.2 PIR/g",
+		projPirEs: "~20,2 val/p",
+		pts: "12,7",
+		reb: "7,7",
+		extraLabelEn: "AST",
+		extraLabelEs: "AST",
+		extraVal: "2,3",
+		priceTagEn: "Undisclosed salary",
+		priceTagEs: "Salario privado",
+		priceKnown: false,
+		noteEn: "EU (Serbia); played ACB with Girona (2022–23), now much more mature.",
+		noteEs: "Comunitario (Serbia); ex-Bàsquet Girona (2022–23), ahora mucho más hecho.",
+		live2627En: "2026–27: 8.2 ppg, 4.6 rpg in 15.6 min (~60% FG) in EuroCup.",
+		live2627Es: "2026–27: 8,2 pts y 4,6 reb en 15,6 min (~60 % TC) en EuroCup.",
+	},
+	{
+		no: "#06",
+		name: "Adama Sanogo",
+		photo: "/images/players/sanogo.jpg",
+		url: "https://www.basketball-reference.com/international/players/adama-sanogo-1.html",
+		posEn: "Center",
+		posEs: "Pívot",
+		club: "Hapoel Holon",
+		leagueLogo: "/images/leagues/isr.png",
+		leagueEn: "Israel BSL",
+		leagueEs: "Israel BSL",
+		leagueUrl: "https://basket.co.il/",
+		accent: "#0038B8",
+		rateEn: "0.82",
+		rateEs: "0,82",
+		projPirEn: "~21.3 PIR/g",
+		projPirEs: "~21,3 val/p",
+		pts: "17,6",
+		reb: "11,2",
+		extraLabelEn: "MIN",
+		extraLabelEs: "MIN",
+		extraVal: "26,7",
+		priceTagEn: "~$450k (~€415k) reported",
+		priceTagEs: "~450k $ (~415k €)",
+		priceKnown: true,
+		noteEn: "Cotonou (Mali, no non-EU slot!); relentless double-double interior value.",
+		noteEs: "Cotonou (Malí, no ocupa plaza extra); máquina de dobles-dobles.",
+		live2627En: "2026–27: ~20.2 ppg, 9.0 rpg (69% 2P, 85% FT) in Israel BSL.",
+		live2627Es: "2026–27: ~20,2 pts y 9,0 reb (69 % T2, 85 % TL) en Israel.",
+	},
+	{
+		no: "#07",
+		name: "Tyrell Harrison",
+		photo: "/images/players/harrison.jpg",
+		url: "https://www.basketball-reference.com/international/players/tyrell-harrison-1.html",
+		posEn: "Center",
+		posEs: "Pívot",
+		club: "Brisbane Bullets",
+		leagueLogo: "/images/leagues/aus.png",
+		leagueEn: "Australia NBL",
+		leagueEs: "Australia NBL",
+		leagueUrl: "https://www.nbl.com.au/",
+		accent: "#006847",
+		rateEn: "0.77",
+		rateEs: "0,77",
+		projPirEn: "~19.6 PIR/g",
+		projPirEs: "~19,6 val/p",
+		pts: "15,0",
+		reb: "8,8",
+		extraLabelEn: "MIN",
+		extraLabelEs: "MIN",
+		extraVal: "25,4",
+		priceTagEn: "Undisclosed (2-yr NBL ext.)",
+		priceTagEs: "Salario privado (ext. 2 años)",
+		priceKnown: false,
+		noteEn: "Non-EU (NZ); productive 7-footer outside Europe, though NBL pace inflates PIR.",
+		noteEs: "Extracomunitario (NZ); pívot muy productivo, ojo al ritmo más alto de la NBL.",
+		live2627En: "2026–27: ~16.9 ppg, 7.8 rpg (66% 2P) in 25.3 min in NBL.",
+		live2627Es: "2026–27: ~16,9 pts y 7,8 reb (66 % T2) en 25,3 min en la NBL.",
+	},
+];
+
+const STARS = [
+	{
+		name: "Aleksandar Vezenkov",
+		posEn: "Center",
+		posEs: "Pívot",
+		rateEn: "1.07 PIR/min",
+		rateEs: "1,07 val/min",
+		url: "https://www.basketball-reference.com/international/players/aleksandar-vezenkov-1.html",
+	},
+	{
+		name: "Nikola Milutinov",
+		posEn: "Center",
+		posEs: "Pívot",
+		rateEn: "1.15 PIR/min",
+		rateEs: "1,15 val/min",
+		url: "https://www.basketball-reference.com/international/players/nikola-milutinov-1.html",
+	},
+	{
+		name: "Mfiondu Kabengele",
+		posEn: "Center",
+		posEs: "Pívot",
+		rateEn: "1.01 PIR/min",
+		rateEs: "1,01 val/min",
+		url: "https://www.basketball-reference.com/international/players/mfiondu-kabengele-1.html",
+	},
+];
+
+const fmtStat = (v: string) => (es ? v : v.replace(",", "."));
+---
+
+<figure
+	class="not-prose my-9 border-y border-border/60 py-7 space-y-5 font-sans"
+	data-sm-carousel-root
+>
+	<div class="flex flex-wrap items-end justify-between gap-3">
+		<div>
+			<div class="text-sm font-semibold text-foreground">
+				{es
+					? "Cromos de scouting 2025–26: ordenados por posición (Bases · Aleros · Pívots)"
+					: "2025–26 scouting cards: ordered by position (Guards · Forwards · Centers)"}
+			</div>
+			<div class="text-xs text-muted-foreground mt-0.5">
+				{es
+					? "Desliza o usa las flechas · Pulsa el nombre del jugador o el logo de su liga"
+					: "Swipe or use arrows · Click any player or official league logo"}
+			</div>
+		</div>
+
+		<div class="flex items-center gap-1.5">
+			<button
+				type="button"
+				data-sm-carousel-prev
+				aria-label={es ? "Cromo anterior" : "Previous card"}
+				class="w-8 h-8 rounded-full border border-border/60 bg-background/80 text-foreground hover:border-[var(--sm-orange)] hover:text-[var(--sm-orange)] transition-colors flex items-center justify-center cursor-pointer text-sm"
+			>
+				←
+			</button>
+			<button
+				type="button"
+				data-sm-carousel-next
+				aria-label={es ? "Siguiente cromo" : "Next card"}
+				class="w-8 h-8 rounded-full border border-border/60 bg-background/80 text-foreground hover:border-[var(--sm-orange)] hover:text-[var(--sm-orange)] transition-colors flex items-center justify-center cursor-pointer text-sm"
+			>
+				→
+			</button>
+		</div>
+	</div>
+
+	{/* Horizontal Snap-Scroll Trading Card Carousel */}
+	<div
+		data-sm-carousel-track
+		class="sm-no-scrollbar flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 -mx-1 px-1"
+	>
+		{TARGETS.map((t) => (
+			<article
+				class="group relative w-[332px] sm:w-[368px] shrink-0 snap-start rounded-xl p-[1.5px] shadow-sm transition-transform hover:-translate-y-0.5"
+				style={`background: linear-gradient(135deg, ${t.accent}75, color-mix(in srgb, var(--border) 60%, transparent) 52%, color-mix(in srgb, var(--sm-orange) 45%, transparent));`}
+			>
+				<div class="relative h-full rounded-[10.5px] bg-card overflow-hidden flex">
+					{/* Left Column: Full-height Player Portrait */}
+					<div
+						class="relative w-[116px] sm:w-[126px] shrink-0 overflow-hidden border-r border-border/40"
+						style={`background: radial-gradient(circle at 50% 25%, ${t.accent}35, transparent 80%);`}
+					>
+						<img
+							src={t.photo}
+							alt={t.name}
+							class="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+							loading="lazy"
+						/>
+						<div class="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
+						<span class="absolute top-2 left-2 text-[10px] font-bold tracking-wider text-white drop-shadow tabular-nums">
+							{t.no}
+						</span>
+						<span class="absolute bottom-2 left-2 right-2 text-[10px] font-semibold uppercase tracking-wide text-white/95 drop-shadow truncate">
+							{es ? t.posEs : t.posEn}
+						</span>
+					</div>
+
+					{/* Right Column: Clean Editorial Stats & Big Numbers (no pills) */}
+					<div class="relative flex-1 min-w-0 p-3.5 flex flex-col justify-between gap-2.5">
+						<div
+							class="pointer-events-none absolute inset-0 opacity-[0.05]"
+							style={`background: linear-gradient(135deg, transparent 25%, ${t.accent} 55%, transparent 85%);`}
+						/>
+
+						{/* Header: Name + Club + Official League Logo */}
+						<div class="relative z-10 flex items-start justify-between gap-2">
+							<div class="min-w-0">
+								<a
+									href={t.url}
+									target="_blank"
+									rel="noopener noreferrer"
+									class="block text-sm sm:text-base font-bold tracking-tight text-foreground hover:text-[var(--sm-orange)] transition-colors truncate underline decoration-border/60 underline-offset-4"
+								>
+									{t.name}
+								</a>
+								<div class="text-[11.5px] text-muted-foreground truncate mt-0.5">
+									{t.club}
+								</div>
+							</div>
+							<a
+								href={t.leagueUrl}
+								target="_blank"
+								rel="noopener noreferrer"
+								class="shrink-0 hover:scale-110 transition-transform no-underline"
+								title={es ? `Web oficial de ${t.leagueEs}` : `Official ${t.leagueEn} site`}
+							>
+								<img
+									src={t.leagueLogo}
+									alt={es ? `Logo ${t.leagueEs}` : `${t.leagueEn} logo`}
+									class="w-6 h-6 object-contain"
+									loading="lazy"
+								/>
+							</a>
+						</div>
+
+						{/* Big Hero Number (no pill) */}
+						<div class="relative z-10 flex items-baseline gap-2 tabular-nums">
+							<span class="text-3xl font-extrabold tracking-tight leading-none text-[var(--sm-orange)]">
+								{es ? t.rateEs : t.rateEn}
+							</span>
+							<div class="leading-tight">
+								<div class="text-[10.5px] font-semibold text-muted-foreground">
+									{es ? "val/min ACB" : "ACB PIR/min"}
+								</div>
+								<div class="text-[11px] font-semibold text-foreground">
+									{es ? t.projPirEs : t.projPirEn}
+								</div>
+							</div>
+						</div>
+
+						{/* Clean 3-Stat Row */}
+						<div class="relative z-10 flex items-center gap-3.5 text-[11px] tabular-nums border-y border-border/40 py-1.5">
+							<div>
+								<span class="font-bold text-foreground">{fmtStat(t.pts)}</span>{" "}
+								<span class="text-muted-foreground">PTS</span>
+							</div>
+							<div>
+								<span class="font-bold text-foreground">{fmtStat(t.reb)}</span>{" "}
+								<span class="text-muted-foreground">REB</span>
+							</div>
+							<div>
+								<span class="font-bold text-foreground">{fmtStat(t.extraVal)}</span>{" "}
+								<span class="text-muted-foreground">
+									{es ? t.extraLabelEs : t.extraLabelEn}
+								</span>
+							</div>
+						</div>
+
+						{/* Scouting Note */}
+						<p class="relative z-10 text-[11.5px] text-foreground/85 leading-snug m-0">
+							{es ? t.noteEs : t.noteEn}
+						</p>
+
+						{/* Live 2026-27 Season Check */}
+						<p class="relative z-10 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 leading-snug m-0 tabular-nums">
+							{es ? t.live2627Es : t.live2627En}
+						</p>
+
+						{/* Clean Typographic Salary Line (no pill) */}
+						<div class="relative z-10 pt-1 flex items-baseline justify-between gap-2 tabular-nums">
+							<span class="text-[10.5px] uppercase tracking-wider text-muted-foreground">
+								{es ? "Salario" : "Salary"}
+							</span>
+							<span
+								class:list={[
+									"text-xs font-bold truncate",
+									t.priceKnown
+										? "text-emerald-600 dark:text-emerald-400"
+										: "text-muted-foreground font-medium",
+								]}
+							>
+								{es ? t.priceTagEs : t.priceTagEn}
+							</span>
+						</div>
+					</div>
+				</div>
+			</article>
+		))}
+	</div>
+
+	<div class="rounded-lg border border-border/50 bg-muted/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+		<a
+			href="https://www.euroleaguebasketball.net/euroleague/"
+			target="_blank"
+			rel="noopener noreferrer"
+			class="inline-flex items-center gap-2 text-xs font-semibold text-foreground hover:text-[var(--sm-orange)] transition-colors no-underline"
+		>
+			<img
+				src="/images/leagues/el.png"
+				alt={es ? "Logo oficial Euroliga" : "Official EuroLeague logo"}
+				class="w-5 h-5 object-contain shrink-0"
+				loading="lazy"
+			/>
+			<span>{es ? "Escalón superestrellas Euroliga" : "EuroLeague superstar tier"}</span>
+		</a>
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+			{STARS.map((s) => (
+				<a
+					href={s.url}
+					target="_blank"
+					rel="noopener noreferrer"
+					class="inline-flex items-baseline gap-1.5 font-medium text-foreground hover:text-[var(--sm-orange)] transition-colors"
+				>
+					<span class="underline decoration-border/70 underline-offset-4">
+						{s.name}
+					</span>
+					<span class="text-[11px] text-muted-foreground">
+						({es ? s.posEs : s.posEn})
+					</span>
+					<span class="text-xs text-[var(--sm-orange)] font-semibold tabular-nums">
+						{es ? s.rateEs : s.rateEn}
+					</span>
+				</a>
+			))}
+		</div>
+	</div>
+
+	<figcaption class="pt-2 border-t border-border/40 text-xs text-muted-foreground leading-relaxed">
+		{es
+			? "Proyección basada en actas 2025–26 (mínimo 8 partidos y 160 min) traducidas con el multiplicador empírico de cada liga y un tope realista de 26 min/partido para jugadores de alto volumen. Los salarios mostrados proceden de reportes públicos de prensa; en el resto de casos los contratos son privados."
+			: "Projections use 2025–26 box scores (min. 8 games, 160 min) translated via each league's empirical multiplier with a realistic 26 mpg cap for high-minute scorers. Highlighted salaries reflect public press reports; undisclosed contracts are labeled explicitly."}
+	</figcaption>
+</figure>
+
+<style>
+	.sm-no-scrollbar {
+		scrollbar-width: none;
+		-ms-overflow-style: none;
+	}
+	.sm-no-scrollbar::-webkit-scrollbar {
+		display: none;
+	}
+</style>
+
+<script>
+	for (const root of document.querySelectorAll<HTMLElement>("[data-sm-carousel-root]")) {
+		const track = root.querySelector<HTMLElement>("[data-sm-carousel-track]");
+		const prev = root.querySelector<HTMLButtonElement>("[data-sm-carousel-prev]");
+		const next = root.querySelector<HTMLButtonElement>("[data-sm-carousel-next]");
+		if (!track || !prev || !next) continue;
+		const step = 384;
+		prev.addEventListener("click", () => {
+			track.scrollBy({ left: -step, behavior: "smooth" });
+		});
+		next.addEventListener("click", () => {
+			track.scrollBy({ left: step, behavior: "smooth" });
+		});
+	}
+</script>

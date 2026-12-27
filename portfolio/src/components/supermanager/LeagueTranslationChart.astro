@@ -1,0 +1,424 @@
+---
+interface Props {
+	lang?: "en" | "es";
+}
+
+const es = (Astro.props.lang ?? "en") === "es";
+
+interface LeagueNode {
+	id: string;
+	logo: string;
+	darkBg?: boolean;
+	nameEn: string;
+	nameEs: string;
+	url: string;
+	mult: number;
+	n?: number;
+	tier: "above" | "acb" | "mid" | "below";
+}
+
+const LEAGUES: LeagueNode[] = [
+	{
+		id: "NBA",
+		logo: "/images/leagues/nba.png",
+		nameEn: "NBA",
+		nameEs: "NBA",
+		url: "https://www.nba.com/",
+		mult: 1.36,
+		n: 18,
+		tier: "above",
+	},
+	{
+		id: "EL",
+		logo: "/images/leagues/el.png",
+		nameEn: "EuroLeague",
+		nameEs: "Euroliga",
+		url: "https://www.euroleaguebasketball.net/euroleague/",
+		mult: 1.24,
+		n: 127,
+		tier: "above",
+	},
+	{
+		id: "ACB",
+		logo: "/images/leagues/acb.png",
+		nameEn: "Liga Endesa",
+		nameEs: "Liga Endesa",
+		url: "https://www.acb.com/",
+		mult: 1.0,
+		tier: "acb",
+	},
+	{
+		id: "EC",
+		logo: "/images/leagues/ec.png",
+		nameEn: "EuroCup",
+		nameEs: "EuroCup",
+		url: "https://www.euroleaguebasketball.net/eurocup/",
+		mult: 0.94,
+		n: 95,
+		tier: "mid",
+	},
+	{
+		id: "ITA",
+		logo: "/images/leagues/ita.png",
+		nameEn: "Italy",
+		nameEs: "Italia",
+		url: "https://www.legabasket.it/",
+		mult: 0.91,
+		n: 24,
+		tier: "mid",
+	},
+	{
+		id: "AUS",
+		logo: "/images/leagues/aus.png",
+		nameEn: "Australia",
+		nameEs: "Australia",
+		url: "https://www.nbl.com.au/",
+		mult: 0.87,
+		n: 3,
+		tier: "below",
+	},
+	{
+		id: "GRE",
+		logo: "/images/leagues/gre.png",
+		darkBg: true,
+		nameEn: "Greece",
+		nameEs: "Grecia",
+		url: "https://www.esake.gr/",
+		mult: 0.85,
+		n: 10,
+		tier: "below",
+	},
+	{
+		id: "ISR",
+		logo: "/images/leagues/isr.png",
+		nameEn: "Israel",
+		nameEs: "Israel",
+		url: "https://basket.co.il/",
+		mult: 0.85,
+		n: 9,
+		tier: "below",
+	},
+	{
+		id: "ABA",
+		logo: "/images/leagues/aba.png",
+		nameEn: "ABA",
+		nameEs: "ABA",
+		url: "https://www.aba-liga.com/",
+		mult: 0.83,
+		n: 25,
+		tier: "below",
+	},
+	{
+		id: "FRA",
+		logo: "/images/leagues/fra.png",
+		nameEn: "France",
+		nameEs: "Francia",
+		url: "https://www.lnb.fr/",
+		mult: 0.82,
+		n: 26,
+		tier: "below",
+	},
+	{
+		id: "TUR",
+		logo: "/images/leagues/tur.png",
+		nameEn: "Turkey",
+		nameEs: "Turquía",
+		url: "https://www.tbf.org.tr/ligler/bsl",
+		mult: 0.81,
+		n: 30,
+		tier: "below",
+	},
+];
+
+const RADAR = [
+	{
+		name: "Theo Maledon",
+		team: "RMA",
+		tagEn: "Proven #1",
+		tagEs: "Confirmado #1",
+		rate: "0.73",
+		rateEs: "0,73",
+		noteEn: "27.2 ACB avg",
+		noteEs: "27,2 media ACB",
+		highlight: true,
+	},
+	{
+		name: "Kenan Kamenjas",
+		team: "BKN",
+		tagEn: "ABA hit",
+		tagEs: "Acierto ABA",
+		rate: "0.71",
+		rateEs: "0,71",
+		noteEn: "17.2 avg · €694k",
+		noteEs: "17,2 media · 694k €",
+		highlight: true,
+	},
+	{
+		name: "Nikola Mirotic",
+		team: "VBC",
+		tagEn: "Value radar",
+		tagEs: "Tapado precio",
+		rate: "0.66",
+		rateEs: "0,66",
+		noteEn: "€541k ceiling",
+		noteEs: "541k € · techo alto",
+		highlight: false,
+	},
+	{
+		name: "Aleksa Ilić",
+		team: "BRE",
+		tagEn: "Deep sleeper",
+		tagEs: "Chollo radar",
+		rate: "0.58",
+		rateEs: "0,58",
+		noteEn: "€291k sleeper",
+		noteEs: "291k € · ganga",
+		highlight: false,
+	},
+];
+
+// Vertical elevation mapping: [0.74, 1.44] -> [100%, 0%] inside the plot area
+const MIN_Y = 0.74;
+const MAX_Y = 1.44;
+const yPct = (v: number) => (((MAX_Y - v) / (MAX_Y - MIN_Y)) * 100).toFixed(1);
+const acbTopPct = yPct(1.0);
+---
+
+<figure
+	class="not-prose my-10 border-y border-border/60 py-7 sm-league-ladder font-sans"
+	data-sm-animate
+>
+	<div class="flex flex-wrap items-baseline justify-between gap-2 mb-6">
+		<div>
+			<div class="text-sm font-semibold text-foreground">
+				{es
+					? "Mapa de dificultad de las 10 ligas extranjeras frente a la ACB (1,00×)"
+					: "Empirical difficulty spectrum across 10 foreign leagues vs. ACB (1.00×)"}
+			</div>
+			<div class="text-xs text-muted-foreground mt-0.5">
+				{es
+					? "Solo NBA y Euroliga superan a la Liga Endesa; pulsa cualquier logo para abrir la liga oficial"
+					: "Only NBA and EuroLeague sit above Liga Endesa; click any crest to visit the official league"}
+			</div>
+		</div>
+		<span class="text-xs text-muted-foreground tabular-nums">
+			{es ? "Aprendido < jul 2026 · 965 temp." : "Learned < Jul 2026 · 965 seasons"}
+		</span>
+	</div>
+
+	{/* Visual Elevation / Lollipop Arena with Clickable League Crests */}
+	<div class="sm:hidden mb-1.5 text-right text-[11px] text-muted-foreground">
+		{es ? "Desliza ↔ para ver las 11 ligas" : "Swipe ↔ to view all 11 leagues"}
+	</div>
+	<div class="sm-no-scrollbar overflow-x-auto pb-2 -mx-2 px-2">
+		<div class="min-w-[600px]">
+			<div class="relative h-56 rounded-lg border border-border/40 bg-muted/15 px-3 pt-4 pb-2">
+				{[1.3, 1.15, 0.85].map((tick) => (
+					<div
+						class="absolute left-0 right-0 border-t border-border/25 pointer-events-none"
+						style={`top: ${yPct(tick)}%`}
+					>
+						<span class="absolute left-2 -top-2.5 text-[10px] text-muted-foreground/75 tabular-nums">
+							{es ? `${tick.toFixed(2).replace(".", ",")}×` : `${tick.toFixed(2)}×`}
+						</span>
+					</div>
+				))}
+
+				{/* ACB = 1.00x reference horizon line */}
+				<div
+					class="absolute left-0 right-0 border-t-2 border-dashed border-[var(--sm-orange)]/65 pointer-events-none z-10"
+					style={`top: ${acbTopPct}%`}
+				>
+					<span class="absolute right-2 -top-5 rounded bg-background/90 px-2 py-0.5 text-[10.5px] font-semibold text-[var(--sm-orange)] border border-[var(--sm-orange)]/30">
+						{es ? "Nivel ACB · 1,00×" : "ACB Baseline · 1.00×"}
+					</span>
+				</div>
+
+				{/* Shaded zone above ACB */}
+				<div
+					class="absolute left-0 right-0 top-0 bg-[var(--sm-orange)]/[0.045] pointer-events-none rounded-t-lg"
+					style={`height: ${acbTopPct}%`}
+				/>
+
+				{/* Columns for each league */}
+				<div class="relative z-20 grid grid-cols-11 h-full pl-7 pr-1">
+					{LEAGUES.map((lg, i) => {
+						const nodeTop = Number(yPct(lg.mult));
+						const baseTop = Number(acbTopPct);
+						const stemTop = Math.min(nodeTop, baseTop);
+						const stemH = Math.abs(nodeTop - baseTop);
+						const isAbove = lg.tier === "above";
+						const isAcb = lg.tier === "acb";
+						return (
+							<div class="relative h-full flex flex-col items-center">
+								{!isAcb && (
+									<div
+										class="absolute w-[2px] rounded-full sm-stem"
+										style={`top: ${stemTop}%; height: ${stemH}%; --stem-delay: ${i * 40}ms; background: ${
+											isAbove
+												? "var(--sm-orange)"
+												: "color-mix(in srgb, var(--muted-foreground) 45%, transparent)"
+										};`}
+									/>
+								)}
+
+								<div
+									class="absolute -translate-y-1/2 flex items-center justify-center sm-node"
+									style={`top: ${nodeTop}%; --node-delay: ${i * 45}ms;`}
+								>
+									<span
+										class:list={[
+											"absolute bottom-full mb-1.5 text-[10.5px] font-semibold tabular-nums px-1 py-0.5 rounded leading-none whitespace-nowrap",
+											isAbove
+												? "text-[var(--sm-orange)] bg-background/90"
+												: isAcb
+													? "text-foreground bg-background/95 border border-border/60"
+													: "text-muted-foreground bg-background/80",
+										]}
+									>
+										{es
+											? `${lg.mult.toFixed(2).replace(".", ",")}×`
+											: `${lg.mult.toFixed(2)}×`}
+									</span>
+									<div
+										class:list={[
+											"rounded-full border-2 border-background shadow-sm",
+											isAcb
+												? "w-4 h-4 bg-[var(--sm-orange)] ring-4 ring-[var(--sm-orange)]/20"
+												: isAbove
+													? "w-3.5 h-3.5 bg-[var(--sm-orange)]"
+													: lg.tier === "mid"
+														? "w-3 h-3 bg-foreground/75"
+														: "w-2.5 h-2.5 bg-muted-foreground/75",
+										]}
+									/>
+								</div>
+							</div>
+						);
+					})}
+				</div>
+			</div>
+
+			{/* Official Clickable League Logos + Text Underneath */}
+			<div class="grid grid-cols-11 gap-1.5 pl-7 pr-1 mt-3">
+				{LEAGUES.map((lg) => (
+					<a
+						href={lg.url}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="group flex flex-col items-center text-center no-underline"
+						title={es ? `Abrir web oficial de ${lg.nameEs}` : `Visit official ${lg.nameEn} site`}
+					>
+						<div class="w-10 h-10 flex items-center justify-center transition-transform group-hover:scale-110">
+							<img
+								src={lg.logo}
+								alt={es ? `Logo oficial de ${lg.nameEs}` : `Official ${lg.nameEn} logo`}
+								class:list={[
+									"max-w-full max-h-full object-contain",
+									lg.darkBg ? "invert dark:invert-0" : "",
+								]}
+								loading="lazy"
+							/>
+						</div>
+						<span
+							class:list={[
+								"mt-1.5 text-[11px] leading-tight group-hover:text-[var(--sm-orange)] transition-colors",
+								lg.tier === "acb"
+									? "font-semibold text-[var(--sm-orange)]"
+									: lg.tier === "above"
+										? "font-semibold text-foreground"
+										: "font-medium text-muted-foreground",
+							]}
+						>
+							{es ? lg.nameEs : lg.nameEn}
+						</span>
+						{lg.n !== undefined && (
+							<span class="text-[9.5px] text-muted-foreground/75 tabular-nums">
+								n={lg.n}
+							</span>
+						)}
+					</a>
+				))}
+			</div>
+		</div>
+	</div>
+
+	<div class="mt-6 pt-4 border-t border-border/40">
+		<div class="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-2.5">
+			{es
+				? "Radar de fichajes y chollos 2026–27 según su traducción extranjera"
+				: "2026–27 import & value radar flagged by foreign-league translation"}
+		</div>
+		<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+			{RADAR.map((p) => (
+				<div class="rounded-md border border-border/50 bg-muted/20 px-3 py-2">
+					<div class="flex items-center justify-between gap-1">
+						<span class="text-xs font-semibold text-foreground truncate">
+							{p.name}
+						</span>
+						<span class="text-[11px] text-muted-foreground">
+							{p.team}
+						</span>
+					</div>
+					<div class="mt-1 flex items-baseline justify-between gap-1">
+						<span
+							class:list={[
+								"text-xs font-semibold tabular-nums",
+								p.highlight ? "text-[var(--sm-orange)]" : "text-foreground",
+							]}
+						>
+							{es ? `${p.rateEs} val/min` : `${p.rate} PIR/min`}
+						</span>
+						<span class="text-[11px] text-muted-foreground truncate">
+							{es ? p.tagEs : p.tagEn}
+						</span>
+					</div>
+					<div class="mt-0.5 text-[11px] text-muted-foreground truncate tabular-nums">
+						{es ? p.noteEs : p.noteEn}
+					</div>
+				</div>
+			))}
+		</div>
+	</div>
+
+	<figcaption class="mt-4 pt-3 border-t border-border/40 text-xs text-muted-foreground leading-relaxed">
+		{es
+			? "Equivalencia directa sobre estadísticas comunes (PIR sin faltas recibidas, reconstruyendo después +0,106 FR/min de forma aditiva, con suavizado hacia el prior en ligas con menos traspasos n): solo NBA y Euroliga superan a la ACB (1,00×). El prior extranjero se diluye suavemente al jugar en España y baja el error en debutantes de 4,891 a 4,832 (n = 442)."
+			: "Direct apples-to-apples difficulty on strictly common stats (PIR excluding fouls drawn, adding +0.106 FD/min back additively, with shrinkage toward the prior for low-sample leagues n): only NBA and EuroLeague sit above ACB (1.00×). The foreign benchmark decays smoothly as ACB minutes arrive and cuts newcomer error from 4.891 to 4.832 (n = 442)."}
+	</figcaption>
+</figure>
+
+<style>
+	.sm-no-scrollbar {
+		scrollbar-width: none;
+		-ms-overflow-style: none;
+	}
+	.sm-no-scrollbar::-webkit-scrollbar {
+		display: none;
+	}
+	.sm-stem {
+		transform-origin: center;
+		transform: scaleY(1);
+		transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1) var(--stem-delay, 0ms);
+	}
+	.sm-node {
+		opacity: 1;
+		transition: opacity 500ms ease var(--node-delay, 0ms);
+	}
+	.sm-league-ladder[data-revealed="true"] .sm-stem {
+		transform: scaleY(1);
+	}
+	.sm-league-ladder[data-revealed="true"] .sm-node {
+		opacity: 1;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.sm-stem {
+			transform: scaleY(1);
+			transition: none;
+		}
+		.sm-node {
+			opacity: 1;
+			transition: none;
+		}
+	}
+</style>
