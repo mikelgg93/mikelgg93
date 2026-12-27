@@ -187,8 +187,8 @@ export default function PipelineCourtDiagram({
 					</span>
 					<span className="font-sans text-[11px] text-muted-foreground">
 						{es
-							? "Pulsa un bloque para verlo o saltar a su sección"
-							: "Click any stage to inspect or jump"}
+							? "Pulsa cada fase para inspeccionarla"
+							: "Click any stage to inspect"}
 					</span>
 				</div>
 
@@ -321,7 +321,7 @@ export default function PipelineCourtDiagram({
 						: "opacity-0 translate-y-4 pointer-events-none"
 				}`}
 			>
-				<div className="flex items-center gap-0.5 sm:gap-1 rounded-full border border-border/80 bg-background/90 backdrop-blur-md px-2 py-1.5 shadow-lg font-sans">
+				<div className="flex items-center gap-0.5 sm:gap-1 max-w-[calc(100vw-1.5rem)] overflow-x-auto rounded-full border border-border/80 bg-background/90 backdrop-blur-md px-2 py-1.5 shadow-lg font-sans">
 					{STAGES.map((item, idx) => {
 						const isCurrent = item.id === scrollStageId;
 						return (

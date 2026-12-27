@@ -9,7 +9,168 @@ import {
 
 interface CourtLineupOptimizerProps {
 	lang?: "en" | "es";
+	onlyRound?: number;
 }
+
+// Exact legal Ideal 10 nicks per completed round (J1–J13) from official ACB box scores
+const IDEAL_10_BY_ROUND: Record<number, Set<string>> = {
+	1: new Set([
+		"Alonso",
+		"Balcerowski",
+		"Batemon",
+		"Brankovic",
+		"Hernangómez",
+		"Hilliard",
+		"Hlinason",
+		"McGhee",
+		"Pérez",
+		"Rubio",
+	]),
+	2: new Set([
+		"Allen",
+		"Audige",
+		"Brown",
+		"Duarte",
+		"Maledon",
+		"Mavra",
+		"Mirotic",
+		"Pradilla",
+		"Puerto",
+		"Sedekerskis",
+	]),
+	3: new Set([
+		"Akinjo",
+		"Alonso",
+		"Birutis",
+		"Brazdeikis",
+		"Brown",
+		"Kurucs",
+		"Pantzar",
+		"Sanz",
+		"Sarr",
+		"Soriano",
+	]),
+	4: new Set([
+		"Alonso",
+		"Birutis",
+		"Hunt",
+		"Kuric",
+		"N'Guessan",
+		"Ndiaye",
+		"Pérez",
+		"Rivero",
+		"Rubio",
+		"Vives",
+	]),
+	5: new Set([
+		"Cate",
+		"Ennis",
+		"Fernández",
+		"Krampelj",
+		"Luwawu",
+		"Maledon",
+		"Noua",
+		"Pluta",
+		"Reyes",
+		"Sako",
+	]),
+	6: new Set([
+		"Alonso",
+		"Andric",
+		"Birutis",
+		"Hlinason",
+		"Joksimovic",
+		"Pradilla",
+		"Sant-Roos",
+		"Uleckas",
+		"Verge",
+		"Vives",
+	]),
+	7: new Set([
+		"Balcerowski",
+		"Batemon",
+		"Brussino",
+		"Notae",
+		"Oriola",
+		"Parra",
+		"Pradilla",
+		"Simmons",
+		"Soriano",
+		"Uleckas",
+	]),
+	8: new Set([
+		"Birutis",
+		"Bolton",
+		"Brizuela",
+		"García",
+		"Hernangómez",
+		"Laprovittola",
+		"Lobaco",
+		"Martin",
+		"Sulejmanovic",
+		"Ubal",
+	]),
+	9: new Set([
+		"Balcerowski",
+		"Diaz",
+		"Guy",
+		"Kamenjas",
+		"Normantas",
+		"Noua",
+		"Paulí",
+		"Pustovyi",
+		"Rubio",
+		"Verge",
+	]),
+	10: new Set([
+		"Brooks",
+		"Duarte",
+		"Forrest",
+		"Guy",
+		"Llull",
+		"Ndiaye",
+		"Oriola",
+		"Pansa",
+		"Pradilla",
+		"Simmons",
+	]),
+	11: new Set([
+		"Audige",
+		"Bell-Haynes",
+		"Birgander",
+		"Duarte",
+		"Fernández",
+		"Hlinason",
+		"Oriola",
+		"Parra",
+		"Robinson",
+		"Tavares",
+	]),
+	12: new Set([
+		"Alonso",
+		"Birutis",
+		"Cate",
+		"Duarte",
+		"Hilliard",
+		"Parra",
+		"Perry",
+		"Shorts",
+		"Soriano",
+		"Tavares",
+	]),
+	13: new Set([
+		"Dibba",
+		"Ennis",
+		"Kurucs",
+		"Meindl",
+		"Oriola",
+		"Pluta",
+		"Punter",
+		"Tavares",
+		"Van Beck",
+		"Verge",
+	]),
+};
 
 const playerPhotoUrl = (photo: string) =>
 	`https://supermanager.acb.com/files/player/${photo}`;
@@ -27,11 +188,15 @@ function PlayerTile({
 	pl,
 	selected,
 	isForecast,
+	isIdeal,
+	es,
 	onSelect,
 }: {
 	pl: RealCourtPlayer;
 	selected: boolean;
 	isForecast?: boolean;
+	isIdeal?: boolean;
+	es?: boolean;
 	onSelect: () => void;
 }) {
 	const hasTransfer = Boolean(pl.swappedIn && pl.replacedNick);
@@ -107,6 +272,26 @@ function PlayerTile({
 						/>
 					</span>
 				)}
+
+				{isIdeal && (
+					<span
+						title={
+							es
+								? "En el 10 ideal de la jornada"
+								: "Finished in the round's Ideal 10"
+						}
+						className="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-amber-400/95 text-amber-950 shadow-sm ring-1 ring-amber-950/20 flex items-center justify-center"
+					>
+						<svg
+							viewBox="0 0 20 20"
+							fill="currentColor"
+							className="w-3 h-3"
+							aria-hidden="true"
+						>
+							<path d="M2.5 15h15v1.5h-15V15zm1-1.5L2 6.5l4.2 3L10 4.5l3.8 5L18 6.5l-1.5 7h-13z" />
+						</svg>
+					</span>
+				)}
 			</div>
 
 			<div className="w-full px-1 py-0.5 text-center bg-background/95 dark:bg-[#191b1f]">
@@ -173,13 +358,16 @@ const AI_CUM_TOP_PCT = [
 
 export default function CourtLineupOptimizer({
 	lang = "en",
+	onlyRound,
 }: CourtLineupOptimizerProps) {
 	const es = lang === "es";
 	const locale = es ? "es-ES" : "en-US";
+	const isLocked = typeof onlyRound === "number";
+	const lockedIdx = isLocked ? Math.max(0, onlyRound - 1) : 0;
 	const figRef = useRef<HTMLElement>(null);
-	const userInteractedRef = useRef<boolean>(false);
+	const userInteractedRef = useRef<boolean>(isLocked);
 	const [modelKey, setModelKey] = useState<"v2" | "v1">("v2");
-	const [roundIdx, setRoundIdx] = useState<number>(0); // Start from J1 and auto-play when visible
+	const [roundIdx, setRoundIdx] = useState<number>(lockedIdx);
 	const [playing, setPlaying] = useState<boolean>(false);
 	const roundsList =
 		modelKey === "v2" ? REAL_AI_ROUNDS_J1_J12 : REAL_AI_ROUNDS_V1_J1_J14;
@@ -188,8 +376,9 @@ export default function CourtLineupOptimizer({
 		round.players[0]!.nick,
 	);
 
-	// Auto-start smooth J1 -> J12 animation once scrolled into view (unless reduced-motion or user interacted)
+	// Auto-start smooth J1 -> J12 animation once scrolled into view (unless locked, reduced-motion, or user interacted)
 	useEffect(() => {
+		if (isLocked) return;
 		const el = figRef.current;
 		if (!el) return;
 		const reduced =
@@ -274,60 +463,66 @@ export default function CourtLineupOptimizer({
 			className="not-prose my-10 border-y border-border/60 py-7"
 		>
 			{/* Model Switcher: Best MAE (v2) vs Best J1–J13 Score (v1) */}
-			<div className="flex flex-wrap items-center gap-2 mb-4">
-				{(
-					[
+			{!isLocked && (
+				<div className="flex flex-wrap items-center gap-2 mb-4">
+					{(
 						[
-							"v2",
-							es
-								? "CatBoost completo · Menor error (4,990 · 2.120,0 pts)"
-								: "Full CatBoost · Lowest error (4.990 · 2,120.0 pts)",
-						],
-						[
-							"v1",
-							es
-								? "CatBoost solo ACB · Mayor puntuación (~Top 10,2 % · 2.176,4 pts)"
-								: "ACB-only CatBoost · Highest score (~Top 10.2% · 2,176.4 pts)",
-						],
-					] as const
-				).map(([id, label]) => {
-					const active = modelKey === id;
-					return (
-						<button
-							key={id}
-							type="button"
-							onClick={() => {
-								userInteractedRef.current = true;
-								setPlaying(false);
-								setModelKey(id);
-								const targetList =
-									id === "v2"
-										? REAL_AI_ROUNDS_J1_J12
-										: REAL_AI_ROUNDS_V1_J1_J14;
-								const r = targetList[roundIdx] ?? targetList[0]!;
-								const focus =
-									r.players.find((p) => p.swappedIn) ?? r.players[0]!;
-								setSelectedNick(focus.nick);
-							}}
-							className={`px-2.5 py-1.5 rounded-sm border font-sans text-[11px] transition-colors cursor-pointer ${
-								active
-									? "border-[var(--sm-orange)] bg-[var(--sm-orange)]/10 text-foreground font-semibold"
-									: "border-border/60 text-muted-foreground hover:text-foreground hover:border-border"
-							}`}
-						>
-							{label}
-						</button>
-					);
-				})}
-			</div>
+							[
+								"v2",
+								es
+									? "CatBoost completo · Menor error (4,989 · 2.120,0 pts)"
+									: "Full CatBoost · Lowest error (4.989 · 2,120.0 pts)",
+							],
+							[
+								"v1",
+								es
+									? "CatBoost solo ACB · Mayor puntuación (~Top 10,2 % · 2.176,4 pts)"
+									: "ACB-only CatBoost · Highest score (~Top 10.2% · 2,176.4 pts)",
+							],
+						] as const
+					).map(([id, label]) => {
+						const active = modelKey === id;
+						return (
+							<button
+								key={id}
+								type="button"
+								onClick={() => {
+									userInteractedRef.current = true;
+									setPlaying(false);
+									setModelKey(id);
+									const targetList =
+										id === "v2"
+											? REAL_AI_ROUNDS_J1_J12
+											: REAL_AI_ROUNDS_V1_J1_J14;
+									const r = targetList[roundIdx] ?? targetList[0]!;
+									const focus =
+										r.players.find((p) => p.swappedIn) ?? r.players[0]!;
+									setSelectedNick(focus.nick);
+								}}
+								className={`px-2.5 py-1.5 rounded-sm border font-sans text-[11px] transition-colors cursor-pointer ${
+									active
+										? "border-[var(--sm-orange)] bg-[var(--sm-orange)]/10 text-foreground font-semibold"
+										: "border-border/60 text-muted-foreground hover:text-foreground hover:border-border"
+								}`}
+							>
+								{label}
+							</button>
+						);
+					})}
+				</div>
+			)}
 
 			{/* Header & J1–J14 Round Switcher + Play */}
 			<div className="flex flex-wrap items-baseline justify-between gap-4 mb-5">
 				<div>
 					<div className="font-sans text-sm font-medium text-foreground">
-						{es
-							? "Equipo real de la IA por jornada (J1–J13 + predicción en vivo J14)"
-							: "Real AI roster by round (J1–J13 + live J14 forecast)"}
+						{isLocked
+							? es
+								? `Plantilla inicial real de la IA en la Jornada ${round.round} (5,00 M€)`
+								: `Actual AI starting ten-man roster in Round ${round.round} (€5.00M)`
+							: es
+								? "Equipo real de la IA por jornada (J1–J13 + predicción en vivo J14)"
+								: "Real AI roster by round (J1–J13 + live J14 forecast)"}
 					</div>
 					<div className="font-sans text-[11px] text-muted-foreground mt-0.5">
 						{isForecast
@@ -335,67 +530,69 @@ export default function CourtLineupOptimizer({
 								? `Predicción en vivo J14 (cierre 27 dic · 12:00 CET): ${fmtNum(round.predPts)} pts proyectados · ${round.transfers} cambios`
 								: `Live J14 forecast (locks Dec 27 · 12:00 CET): ${fmtNum(round.predPts)} projected pts · ${round.transfers} swaps`
 							: es
-								? `Acumulado J1–J${round.round}: ${fmtNum(round.cumAiPts)} pts (~Top ${fmtNum(cumTopPct)} % de 98.293 equipos)`
-								: `J1–J${round.round} cumulative: ${fmtNum(round.cumAiPts)} pts (~Top ${fmtNum(cumTopPct)}% of 98,293 teams)`}
+								? `Ranking acumulado J1–J${round.round}: Top ${fmtNum(cumTopPct)} % de 98.293 equipos (${fmtNum(round.cumAiPts)} pts)`
+								: `Cumulative J1–J${round.round} rank: Top ${fmtNum(cumTopPct)}% of 98,293 teams (${fmtNum(round.cumAiPts)} pts)`}
 					</div>
 				</div>
 
-				<div className="flex flex-wrap items-center gap-2">
-					<button
-						type="button"
-						onClick={() => {
-							userInteractedRef.current = true;
-							setPlaying((p) => !p);
-						}}
-						className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-border/70 font-sans text-[11px] text-foreground hover:border-[var(--sm-orange)] transition-colors cursor-pointer"
-					>
-						<span>{playing ? "❚❚" : "▶"}</span>
-						<span>
-							{playing
-								? es
-									? "Pausar"
-									: "Pause"
-								: es
-									? "Animar J1→J14"
-									: "Play J1→J14"}
-						</span>
-					</button>
+				{!isLocked && (
+					<div className="flex flex-wrap items-center gap-2">
+						<button
+							type="button"
+							onClick={() => {
+								userInteractedRef.current = true;
+								setPlaying((p) => !p);
+							}}
+							className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-border/70 font-sans text-[11px] text-foreground hover:border-[var(--sm-orange)] transition-colors cursor-pointer"
+						>
+							<span>{playing ? "❚❚" : "▶"}</span>
+							<span>
+								{playing
+									? es
+										? "Pausar"
+										: "Pause"
+									: es
+										? "Animar J1→J14"
+										: "Play J1→J14"}
+							</span>
+						</button>
 
-					<div
-						role="tablist"
-						aria-label={es ? "Seleccionar jornada" : "Select round"}
-						className="flex flex-wrap items-center gap-0.5 border-b border-border/50"
-					>
-						{roundsList.map((r, idx) => {
-							const active = idx === roundIdx;
-							return (
-								<button
-									key={r.id}
-									type="button"
-									role="tab"
-									aria-selected={active}
-									onClick={() => {
-										userInteractedRef.current = true;
-										setPlaying(false);
-										setRoundIdx(idx);
-										const focus =
-											r.players.find((p) => p.swappedIn) ?? r.players[0]!;
-										setSelectedNick(focus.nick);
-									}}
-									className={`px-1.5 pb-2 pt-1 min-h-[34px] font-sans text-[10.5px] font-medium transition-colors cursor-pointer border-b-2 -mb-px ${
-										active
-											? "border-[var(--sm-orange)] text-foreground font-semibold"
-											: r.isForecast
-												? "border-transparent text-[var(--sm-orange)] hover:opacity-80"
-												: "border-transparent text-muted-foreground hover:text-foreground"
-									}`}
-								>
-									{r.isForecast ? `${r.shortLabel}★` : r.shortLabel}
-								</button>
-							);
-						})}
+						<div
+							role="tablist"
+							aria-label={es ? "Seleccionar jornada" : "Select round"}
+							className="flex flex-wrap items-center gap-0.5 border-b border-border/50"
+						>
+							{roundsList.map((r, idx) => {
+								const active = idx === roundIdx;
+								return (
+									<button
+										key={r.id}
+										type="button"
+										role="tab"
+										aria-selected={active}
+										onClick={() => {
+											userInteractedRef.current = true;
+											setPlaying(false);
+											setRoundIdx(idx);
+											const focus =
+												r.players.find((p) => p.swappedIn) ?? r.players[0]!;
+											setSelectedNick(focus.nick);
+										}}
+										className={`px-1.5 pb-2 pt-1 min-h-[34px] font-sans text-[10.5px] font-medium transition-colors cursor-pointer border-b-2 -mb-px ${
+											active
+												? "border-[var(--sm-orange)] text-foreground font-semibold"
+												: r.isForecast
+													? "border-transparent text-[var(--sm-orange)] hover:opacity-80"
+													: "border-transparent text-muted-foreground hover:text-foreground"
+										}`}
+									>
+										{r.isForecast ? `${r.shortLabel}★` : r.shortLabel}
+									</button>
+								);
+							})}
+						</div>
 					</div>
-				</div>
+				)}
 			</div>
 
 			{/* SuperManager Vertical Full-Court Lineup + Right Ledger */}
@@ -483,6 +680,11 @@ export default function CourtLineupOptimizer({
 										pl={pl}
 										selected={pl.nick === selectedPlayer.nick}
 										isForecast={isForecast}
+										isIdeal={
+											!isForecast &&
+											Boolean(IDEAL_10_BY_ROUND[round.round]?.has(pl.nick))
+										}
+										es={es}
 										onSelect={() => {
 											setPlaying(false);
 											setSelectedNick(pl.nick);
@@ -498,6 +700,11 @@ export default function CourtLineupOptimizer({
 										pl={pl}
 										selected={pl.nick === selectedPlayer.nick}
 										isForecast={isForecast}
+										isIdeal={
+											!isForecast &&
+											Boolean(IDEAL_10_BY_ROUND[round.round]?.has(pl.nick))
+										}
+										es={es}
 										onSelect={() => {
 											setPlaying(false);
 											setSelectedNick(pl.nick);
@@ -513,6 +720,11 @@ export default function CourtLineupOptimizer({
 										pl={pl}
 										selected={pl.nick === selectedPlayer.nick}
 										isForecast={isForecast}
+										isIdeal={
+											!isForecast &&
+											Boolean(IDEAL_10_BY_ROUND[round.round]?.has(pl.nick))
+										}
+										es={es}
 										onSelect={() => {
 											setPlaying(false);
 											setSelectedNick(pl.nick);
@@ -545,9 +757,22 @@ export default function CourtLineupOptimizer({
 							/>
 							4 {es ? "Pívots" : "Bigs"}
 						</span>
-						<span className="inline-flex items-center gap-1.5 text-[var(--sm-orange)]">
-							<span className="w-2.5 h-2.5 rounded-[2px] bg-[var(--sm-orange)] inline-block" />
-							{es ? "Fichaje apilado" : "Stacked swap"}
+						{!isLocked && (
+							<span className="inline-flex items-center gap-1.5 text-[var(--sm-orange)]">
+								<span className="w-2.5 h-2.5 rounded-[2px] bg-[var(--sm-orange)] inline-block" />
+								{es ? "Fichaje apilado" : "Stacked swap"}
+							</span>
+						)}
+						<span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+							<svg
+								viewBox="0 0 20 20"
+								fill="currentColor"
+								className="w-3.5 h-3.5"
+								aria-hidden="true"
+							>
+								<path d="M2.5 15h15v1.5h-15V15zm1-1.5L2 6.5l4.2 3L10 4.5l3.8 5L18 6.5l-1.5 7h-13z" />
+							</svg>
+							{es ? "En el 10 ideal" : "Round Ideal 10"}
 						</span>
 					</div>
 				</div>
@@ -599,14 +824,14 @@ export default function CourtLineupOptimizer({
 							</div>
 							<div className="rounded-sm border border-[var(--sm-orange)]/40 bg-[var(--sm-orange)]/5 px-2.5 py-1.5">
 								<div className="text-[10px] text-muted-foreground">
-									{es ? "Real IA" : "AI Actual"}
+									{es ? "Real IA · Ranking" : "AI Actual · Rank"}
 								</div>
 								<div className="text-[var(--sm-orange)] font-semibold text-xs">
 									{isForecast
 										? es
 											? "27 dic"
 											: "Dec 27"
-										: fmtNum(round.aiPts)}
+										: `${fmtNum(round.aiPts)} · Top ${fmtNum(cumTopPct)}%`}
 								</div>
 							</div>
 							<div className="rounded-sm border border-border/50 bg-muted/20 px-2.5 py-1.5">

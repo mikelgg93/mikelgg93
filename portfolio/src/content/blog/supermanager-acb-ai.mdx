@@ -23,7 +23,6 @@ import CourtLineupOptimizer from "@/components/supermanager/CourtLineupOptimizer
 import SeasonTrajectoryChart from "@/components/supermanager/SeasonTrajectoryChart";
 import LeaderboardPercentileExplorer from "@/components/supermanager/LeaderboardPercentileExplorer";
 import ForeignScoutingCards from "@/components/supermanager/ForeignScoutingCards.astro";
-import InitialSquadCard from "@/components/supermanager/InitialSquadCard.astro";
 
 I am a huge fan of Spain's <InlineBadgeLink href="https://www.acb.com/" icon="/images/leagues/acb-fav.png" label="Liga Endesa" />, cheering and suffering every weekend with <InlineBadgeLink href="https://www.sanpabloburgos.com/" icon="/images/leagues/spb-fav.png" label="San Pablo Burgos" />, and for the past two years I have been hooked every Friday on <InlineBadgeLink href="https://supermanager.acb.com/" icon="/images/leagues/sm.png" label="SuperManager ACB" bold />. The premise hooks you fast: on a tight budget you build a ten-man roster, score points from real weekend box scores, and try to grow your cash (the Bróker) while competing against nearly 100,000 teams.
 
@@ -49,7 +48,7 @@ This 2026–27 season, my team EsoEsAntideportiva is holding up nicely at #11,81
     {
       value: "2,047.8",
       label: "Sharpest AI (4-Stage Ensemble)",
-      detail: "~Top 24% · Record 4.974 MAE · 7.80 RMSE",
+      detail: "~Top 24% · Record 4.974 MAE · 7.80 active RMSE",
       accent: true,
     },
     {
@@ -143,7 +142,7 @@ The breakthrough was **splitting the forecaster into four chained stages** and b
 | **LightGBM (1-step)** | 5.049 | 5.871 | 7.795 | Same single-stage ceiling |
 | **4-stage ACB-only** | 5.023 | 5.840 | 7.893 | Separates zeros, minutes, PIR, and +20% |
 | **+ 10 leagues + 72h load + Stage 4 covariance** | 4.989 | 5.801 | 7.818 | Better MAE & RMSE (95% significant) |
-| **+ Foul trouble + 3+ non-EU rule + Ensemble** | **4.974** | **5.787** | **7.805** | **Project record across every metric** |
+| **+ Foul trouble + 3+ non-EU rule + Ensemble** | **4.974** | **5.787** | **7.805** | **Record MAE (overall & active) & best 4-stage RMSE** |
 
 In Stage 4 we model the expected win bonus directly so it captures the fact that when a star posts a big PIR, his team is also much more likely to win:
 
@@ -215,7 +214,7 @@ To compare every model family across all thirteen completed rounds of 2026–27 
 | **XGBoost (1-step)** | 5.070 | 1,974.4 | ~Top 32.0% | Blurs zero-point games with +20% (€8.29M) |
 | **LightGBM (1-step)** | 5.049 | 2,043.2 | ~Top 24.3% | Same single-stage flaw (€8.09M) |
 | **Ridge (1-step)** | 5.125 | 2,099.0 | ~Top 18.4% | Steady linear baseline (€8.80M), worst MAE |
-| **4-Stage Ensemble (record accuracy)** | **4.974** | **2,047.8** | **~Top 24.0%** | **Lowest MAE & RMSE (7.80) overall (€8.03M)** |
+| **4-Stage Ensemble (record accuracy)** | **4.974** | **2,047.8** | **~Top 24.0%** | **Lowest MAE & best 4-stage RMSE (7.80, €8.03M)** |
 | **Full CatBoost (adaptive Bróker)** | 4.989 | **2,120.0** | **~Top 16.2%** | **Adaptive Bróker at 90% ceiling (€8.56M)** |
 | **ACB-only CatBoost (luckier)** | 5.023 | 2,176.4 | ~Top 10.2% | Fixed Bróker & luckier on 3 late flips (€9.28M) |
 
@@ -231,11 +230,11 @@ Drafting ten players from scratch in Round 1 on €5M is the toughest exam of th
 
 For newcomers, the breakthrough came from translating their official seasons across **10 foreign leagues** before July 2026 using strictly common stats (PIR excluding fouls drawn) and adding ACB's average fouls drawn back additively (+0.106 per minute). Relative to Liga Endesa (1.00×), only NBA (1.36×, n=18) and EuroLeague (1.24×, n=127) sit above ACB, while EuroCup (0.94×), Italy (0.91×), and the rest of Europe translate at a discount.
 
-That benchmark launched Full CatBoost into the Top 5.0% in Round 1 (185.2 pts) and cut newcomer error from 4.891 to 4.832. Here is the exact ten-man roster the AI drafted on opening Saturday:
-
-<InitialSquadCard lang="en" />
-
 <LeagueTranslationChart lang="en" />
+
+That benchmark cut newcomer error from 4.891 to 4.832 and assembled a balanced roster that also erupted in Round 1 for 185.2 points (Top 5.0%). Here is the exact ten-man roster the AI drafted on opening Saturday:
+
+<CourtLineupOptimizer client:visible lang="en" onlyRound={1} />
 
 ## The squad round by round
 
@@ -280,7 +279,7 @@ To see where a profile like his sits across the league, this 3D surface shows ex
 
 Building an AI for SuperManager leaves a very basketball-specific lesson: the big leap rarely comes from an exotic algorithm, but from respecting the physics of the game (zeros, the +20% win bonus, exact roster math, medical reports, foreign leagues, and leakage-free data).
 
-It also reveals the **physical noise floor of basketball** (irreducible Bayes error). Take a typical 25-minute starter attempting 5 two-pointers (52%), 5 threes (36%), and 4 free throws (80%): in ACB PIR, every made three adds +3 and every miss subtracts -1, a 4-point swing on a single bounce off the rim (3 points on every two-pointer). Pure shooting luck on those 10 attempts alone creates 5.7 points of standard deviation before adding rebounds, turnovers, fouls, or the +20% bonus. That puts the unbreakable single-game floor around an RMSE of 6.8–7.2 (our ensemble already hits 7.80, with 4.974 MAE): no algorithm can reach 4 without predicting how the ball bounces off the iron.
+It also reveals the **physical noise floor of basketball** (irreducible Bayes error). Take a typical 25-minute starter attempting 5 two-pointers (52%), 5 threes (36%), and 4 free throws (80%): in ACB PIR, every made three adds +3 and every miss subtracts -1, a 4-point swing on a single bounce off the rim (3 points on every two-pointer). Pure shooting luck on those 14 attempts alone creates 5.7 points of standard deviation before adding rebounds, turnovers, fouls, or the +20% bonus. That puts the unbreakable single-game floor around an RMSE of 6.8–7.2 (our ensemble already hits 7.80 on active players, with 4.974 overall MAE): no algorithm can reach 4 without predicting how the ball bounces off the iron.
 
 What still separates the machine from #1 lives outside past box scores: pre-lock betting odds, a live monitor of 12-man rosters before each game (using SuperManager's individual game-by-game lock times), and untouched live validation across J14–J34. Next up is running the model weekly on a home server, hash-sealing its four transfers before Saturday, playing me head-to-head in public, and **revisiting the scoreboard at the end of the season**.
 
