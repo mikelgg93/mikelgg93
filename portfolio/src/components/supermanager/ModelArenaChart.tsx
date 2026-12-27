@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 
-type ViewMode = "replay" | "pareto" | "prospective";
+type ViewMode = "replay" | "pareto";
 
 interface ModelArenaChartProps {
 	lang?: "en" | "es";
@@ -104,53 +104,6 @@ const J1_J12_MODELS: ModelRow[] = [
 	},
 ];
 
-const J8_PROSPECTIVE: ModelRow[] = [
-	{
-		name: "SHORTS INFINITS (#1 overall)",
-		points: 176.0,
-		tag: "challenger",
-		noteEn: "League leader in J8 (cumulative 1,622.6).",
-		noteEs: "Líder general en la J8 (acumulado 1.622,6).",
-	},
-	{
-		name: "EsoEsAntideportiva (Human)",
-		points: 140.0,
-		tag: "human",
-		noteEn: "My actual J8 score (cumulative 1,375.8).",
-		noteEs: "Mi puntuación real en la J8 (acumulado 1.375,8).",
-	},
-	{
-		name: "Frozen AI (context-v3)",
-		points: 129.8,
-		tag: "winner",
-		noteEn: "+40.0 over holding, −10.2 vs my team. Hit by the 200-min bug.",
-		noteEs:
-			"+40,0 sobre mantener, −10,2 frente a mi equipo. Afectada por el fallo de los 200 min.",
-	},
-	{
-		name: "Hold J7 squad (0 swaps)",
-		points: 89.8,
-		tag: "baseline",
-		noteEn: "Zero transfers from the J7 roster.",
-		noteEs: "Cero cambios respecto a la plantilla de la J7.",
-	},
-];
-
-const BUG_PLAYERS = [
-	{
-		name: "Justin Robinson (BAR)",
-		preNorm: 20.0,
-		bugProjected: 37.4,
-		actual: 15.1,
-	},
-	{
-		name: "Andrés Feliz (RMB)",
-		preNorm: 18.6,
-		bugProjected: 38.0,
-		actual: 24.0,
-	},
-];
-
 export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 	const es = lang === "es";
 	const baseId = useId();
@@ -242,26 +195,18 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 							? es
 								? "Comparativa de modelos · Simulación real J1–J13 (puntos acumulados)"
 								: "Model bake-off · Real J1–J13 replay (cumulative points)"
-							: view === "pareto"
-								? es
-									? "La paradoja del Bróker · Puntos vs. riqueza final en J13"
-									: "The Bróker paradox · Points vs. final J13 squad wealth"
-								: es
-									? "Prueba congelada en vivo · Jornada 8 (context-v3)"
-									: "Frozen live trial · Round 8 (context-v3)"}
+							: es
+								? "La paradoja del Bróker · Puntos vs. riqueza final en J13"
+								: "The Bróker paradox · Points vs. final J13 squad wealth"}
 					</div>
 					<div className="font-sans text-[11px] text-muted-foreground mt-0.5">
 						{view === "replay"
 							? es
 								? "Actas ACB + Euroliga/EuroCup + partes médicos oficiales J1–J13 (corte jul 2026)"
 								: "Official ACB + EuroLeague/EuroCup boxes + J1–J13 medical bulletins (pre-Jul 2026)"
-							: view === "pareto"
-								? es
-									? "Menor error del proyecto (4,990) + Bróker adaptativo: el modelo completo suma 2.120,0 pts (8,56 M€) sin acaparar caja"
-									: "Lowest project error (4.990) + market-adaptive Bróker: the full model scores 2,120.0 pts (€8.56M) without hoarding cash"
-								: es
-									? "Escala desde 0 · paquete sellado con hash el 12 nov 2026 antes del cierre de J8"
-									: "Zero-based scale · hash-sealed packet on Nov 12, 2026 before J8 lock"}
+							: es
+								? "Menor error del proyecto (4,990) + Bróker adaptativo: el modelo completo suma 2.120,0 pts (8,56 M€) sin acaparar caja"
+								: "Lowest project error (4.990) + market-adaptive Bróker: the full model scores 2,120.0 pts (€8.56M) without hoarding cash"}
 					</div>
 				</div>
 
@@ -274,7 +219,6 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 						[
 							["replay", es ? "J1–J13" : "J1–J13 Replay"],
 							["pareto", es ? "Puntos vs. Bróker" : "Score vs. Wealth"],
-							["prospective", es ? "J8 en vivo" : "J8 Live Trial"],
 						] as const
 					).map(([id, label]) => {
 						const active = view === id;
@@ -597,106 +541,6 @@ export default function ModelArenaChart({ lang = "en" }: ModelArenaChartProps) {
 								: "Final J13 squad wealth (Bróker €M)"}
 						</text>
 					</svg>
-				</div>
-			)}
-
-			{/* VIEW 3: J8 Frozen Trial (zero-based bars + 200-min bug bullet bars) */}
-			{view === "prospective" && (
-				<div
-					id={`${baseId}-panel-prospective`}
-					role="tabpanel"
-					aria-labelledby={`${baseId}-tab-prospective`}
-					className="space-y-6"
-				>
-					<div className="space-y-3">
-						{J8_PROSPECTIVE.map((row) => {
-							const widthPct = (row.points / 190) * 100;
-							const highlight = row.tag === "winner" || row.tag === "human";
-							return (
-								<div
-									key={row.name}
-									className="grid grid-cols-1 sm:grid-cols-[205px_1fr_64px] items-center gap-y-1 gap-x-4"
-								>
-									<div
-										className={`font-sans text-xs ${
-											highlight
-												? "font-semibold text-foreground"
-												: "text-muted-foreground"
-										}`}
-									>
-										{row.name}
-									</div>
-									<div className="h-3 bg-muted/50 rounded-sm overflow-hidden">
-										<div
-											className={`h-full rounded-sm ${
-												row.tag === "winner"
-													? "bg-[var(--sm-orange)]"
-													: row.tag === "human"
-														? "bg-foreground/85"
-														: "bg-muted-foreground/45"
-											}`}
-											style={{ width: `${widthPct}%` }}
-										/>
-									</div>
-									<div className="font-sans text-xs tabular-nums sm:text-right font-semibold text-foreground">
-										{fmt(row.points)}
-									</div>
-								</div>
-							);
-						})}
-					</div>
-
-					{/* Unboxed 200-minute bug bullet bars */}
-					<div className="pt-5 border-t border-border/50 space-y-3">
-						<div className="flex flex-wrap items-baseline justify-between gap-2">
-							<span className="font-sans text-xs font-semibold text-foreground">
-								{es
-									? "El fallo de los 200 minutos en J8 · minutos sin escalar vs. inflados vs. reales"
-									: "The J8 200-minute bug · raw estimate vs. inflated projection vs. actual minutes"}
-							</span>
-							<span className="font-sans text-[10.5px] text-muted-foreground">
-								{es
-									? "Marca = sin escalar · Sombra = fallo · Barra = real"
-									: "Tick = raw · Ghost = bug · Solid = actual"}
-							</span>
-						</div>
-
-						{BUG_PLAYERS.map((p) => (
-							<div
-								key={p.name}
-								className="grid grid-cols-1 sm:grid-cols-[175px_1fr_145px] items-center gap-y-1 gap-x-4"
-							>
-								<span className="font-sans text-xs font-medium text-foreground">
-									{p.name}
-								</span>
-								<div className="relative h-3.5 bg-muted/40 rounded-sm">
-									{/* Ghost inflated bar */}
-									<div
-										className="absolute inset-y-0 left-0 bg-[var(--sm-orange)]/30 rounded-sm"
-										style={{ width: `${(p.bugProjected / 40) * 100}%` }}
-									/>
-									{/* Actual bar */}
-									<div
-										className="absolute inset-y-0.5 left-0 bg-foreground/80 rounded-sm"
-										style={{ width: `${(p.actual / 40) * 100}%` }}
-									/>
-									{/* Pre-normalization raw tick */}
-									<div
-										className="absolute -top-0.5 -bottom-0.5 w-0.5 bg-[var(--sm-orange)]"
-										style={{ left: `${(p.preNorm / 40) * 100}%` }}
-										title={`Raw: ${p.preNorm} min`}
-									/>
-								</div>
-								<span className="font-sans text-[11px] tabular-nums text-muted-foreground sm:text-right">
-									{fmt(p.preNorm)} →{" "}
-									<span className="text-[var(--sm-orange)] font-semibold">
-										{fmt(p.bugProjected)}
-									</span>{" "}
-									/ {fmt(p.actual)}m
-								</span>
-							</div>
-						))}
-					</div>
 				</div>
 			)}
 		</figure>
