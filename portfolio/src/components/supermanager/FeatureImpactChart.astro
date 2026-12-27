@@ -31,22 +31,22 @@ const GROUPS = [
 		weight: 56,
 		nameEn: "10 foreign-league translated baseline",
 		nameEs: "Baseline traducido de 10 ligas extranjeras",
-		detailEn: "Empirical difficulty prior (NBA 1.27× to NBL 0.82× vs. ACB 1.00×) decaying with ACB games",
-		detailEs: "Prior empírico (NBA 1,27× a NBL 0,82× vs. ACB 1,00×) que se diluye al jugar",
+		detailEn: "Common-stat PIR_no_FD prior (NBA 1.36× to BSL 0.81× vs. ACB 1.00×) decaying with ACB games",
+		detailEs: "Prior PIR_sin_FR (NBA 1,36× a BSL 0,81× vs. ACB 1,00×) que se diluye al jugar",
 	},
 	{
 		weight: 50,
-		nameEn: "Team win probability (+20% bonus lever)",
-		nameEs: "Probabilidad de victoria del equipo (palanca del +20 %)",
-		detailEn: "Team Elo, opponent strength, and shrunk home/away splits",
-		detailEs: "Elo del equipo, fuerza del rival y splits casa/fuera suavizados",
+		nameEn: "Team win probability (+20% bonus & covariance)",
+		nameEs: "Probabilidad de victoria (palanca del +20 % y covarianza)",
+		detailEn: "Club Elo, home-court splits, and blowout spread proxy",
+		detailEs: "Elo del club, factor cancha y diferencia de Elo (riesgo de paliza)",
 	},
 	{
-		weight: 38,
-		nameEn: "Teammate absences & vacant minutes",
-		nameEs: "Bajas de compañeros y minutos vacantes",
-		detailEn: "Confirmed outs at the same position redistributing usage",
-		detailEs: "Bajas confirmadas en la misma posición que liberan uso y minutos",
+		weight: 42,
+		nameEn: "Teammate absences, foul trouble & 3+ non-EU rule",
+		nameEs: "Bajas de compañeros, perfil de faltas y regla 3+ extras",
+		detailEn: "Vacant positional minutes, PF/min × opponent fouls drawn, and ACB 2-extra roster cap",
+		detailEs: "Minutos vacantes por posición, PF/min × faltas forzadas y tope de 2 extras por acta",
 	},
 ];
 ---
@@ -62,7 +62,7 @@ const GROUPS = [
 				: "Which pre-lock signals drive the forecast most"}
 		</span>
 		<span class="font-sans text-[11px] text-muted-foreground">
-			200 trees · depth 5 · lr 0.04 · L2 20
+			{es ? "Ensemble 4 etapas · MAE 4,974" : "4-stage ensemble · 4.974 MAE"}
 		</span>
 	</div>
 
@@ -89,8 +89,8 @@ const GROUPS = [
 
 	<figcaption class="mt-4 pt-3 border-t border-border/40 font-sans text-[11px] text-muted-foreground leading-relaxed">
 		{es
-			? "Peso relativo normalizado (0–100, ganancia por corte agregada entre los 4 submodelos CatBoost). Regularización fuerte (L2 = 20) y árboles poco profundos (profundidad 5) evitan memorizar partidos atípicos."
-			: "Normalized relative split-gain weight (0–100) aggregated across the 4 staged CatBoost heads. Strong L2 regularization (20) and shallow trees (depth 5) prevent memorizing fluke single-game explosions."}
+			? "Peso relativo normalizado (0–100) de cada bloque de señales sobre la predicción final antes del cierre. La regularización fuerte y los árboles poco profundos evitan sobre-reaccionar a un partido atípico."
+			: "Normalized relative importance (0–100) of each feature block on the pre-lock forecast. Strong regularization and shallow trees prevent overreacting to single-game flukes."}
 	</figcaption>
 </figure>
 
@@ -98,37 +98,7 @@ const GROUPS = [
 	.sm-impact-bar {
 		width: var(--bar-w);
 		transform-origin: left center;
-		transform: scaleX(0);
+		transform: scaleX(1);
 		transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1) var(--bar-delay, 0ms);
 	}
-	.sm-feature-impact[data-revealed="true"] .sm-impact-bar {
-		transform: scaleX(1);
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.sm-impact-bar {
-			transform: scaleX(1);
-			transition: none;
-		}
-	}
 </style>
-
-<script>
-	const els = document.querySelectorAll<HTMLElement>("[data-sm-animate]");
-	const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-	if (reduced) {
-		for (const el of els) el.dataset.revealed = "true";
-	} else {
-		const io = new IntersectionObserver(
-			(entries) => {
-				for (const entry of entries) {
-					if (entry.isIntersecting) {
-						(entry.target as HTMLElement).dataset.revealed = "true";
-						io.unobserve(entry.target);
-					}
-				}
-			},
-			{ threshold: 0.2 },
-		);
-		for (const el of els) io.observe(el);
-	}
-</script>

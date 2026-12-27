@@ -1,7 +1,7 @@
 ---
 title: "¿Puede una IA ganarte en el SuperManager ACB?"
 published: false
-description: "¿Hasta dónde puede llegar una IA jugando al SuperManager ACB? ¿Y si entrenamos un modelo desde cero, hasta dónde llegará?"
+description: "¿Hasta dónde puede llegar una IA jugando al SuperManager ACB? ¿Cómo de bueno es un modelo de predicción?"
 date: 2026-12-21
 author: "Miguel García"
 image: "/images/blog/supermanager-banner.webp"
@@ -24,22 +24,21 @@ import SeasonTrajectoryChart from "@/components/supermanager/SeasonTrajectoryCha
 import LeaderboardPercentileExplorer from "@/components/supermanager/LeaderboardPercentileExplorer";
 import ForeignScoutingCards from "@/components/supermanager/ForeignScoutingCards.astro";
 
-Sigo la <InlineBadgeLink href="https://www.acb.com/" icon="/images/leagues/acb-fav.png" label="Liga Endesa" />, animando y sufriendo cada finde con el <InlineBadgeLink href="https://www.sanpabloburgos.com/" icon="/images/leagues/spb-fav.png" label="San Pablo Burgos" />, y llevo dos años dándole mil vueltas cada viernes a mis cambios del <InlineBadgeLink href="https://supermanager.acb.com/" icon="/images/leagues/sm.png" label="SuperManager ACB" bold />. La premisa engancha rápido: con un presupuesto ajustado montas un equipo de diez jugadores, sumas puntos según las actas reales del fin de semana e intentas hacer crecer tu dinero (el Bróker) compitiendo contra cerca de 100.000 equipos.
+Soy un gran fan de la <InlineBadgeLink href="https://www.acb.com/" icon="/images/leagues/acb-fav.png" label="Liga Endesa" />, animo y sufro cada finde con mi <InlineBadgeLink href="https://www.sanpabloburgos.com/" icon="/images/leagues/spb-fav.png" label="San Pa" />, y llevo dos años enganchado cada viernes al <InlineBadgeLink href="https://supermanager.acb.com/" icon="/images/leagues/sm.png" label="SuperManager ACB" bold />. La premisa engancha rápido: con un presupuesto ajustado montas un equipo de diez jugadores, sumas puntos según las actas reales del fin de semana e intentas hacer crecer tu dinero (el Bróker) compitiendo contra cerca de 100.000 equipos.
 
-Esta temporada 2026–27 mi equipo EsoEsAntideportiva marcha en el puesto #11.810 tras la Jornada 13 (Top 12,0 %, a solo 21,2 puntos del Top 10 % oficial). Para situar las cifras: un buen equipo ronda los 150–160 puntos por jornada y pasar de 180 es un jornadón. Con ese listón en mente, me picó la curiosidad: *¿hasta dónde puede llegar una IA jugando sola al SuperManager? ¿Puede ganarte (y ganarme)?*
+Esta temporada 2026–27 mi equipo EsoEsAntideportiva no anda nada mal, marcha en el puesto #11.810 tras la Jornada 13 (Top 12,0 %, a solo 21,2 puntos del Top 10 % oficial). Para situar las cifras: un buen equipo ronda los 150–160 puntos por jornada y pasar de 180 es un jornadón. Con ese listón en mente, me picó la curiosidad: *¿hasta dónde puede llegar una IA jugando sola al SuperManager? ¿Puede ganarte (y ganarme)?*
 
 <StatCalloutBand
   items={[
     {
-      value: "2.120,0",
-      label: "IA principal (CatBoost completo)",
-      detail: "~Top 16,2 % · error medio 4,989 · 59,3 % del ideal",
-      accent: true,
+      value: "3.577,8",
+      label: "Equipo ideal (techo)",
+      detail: "100 % teórico con bola de cristal (4 cambios/sem.)",
     },
     {
-      value: "2.176,4",
-      label: "IA solo ACB (mayor puntuación)",
-      detail: "~Top 10,2 % · error medio 5,023 · 60,8 % del ideal",
+      value: "2.559,8",
+      label: "Mejor equipo (#1)",
+      detail: "Baskonia_Ron · #1 / 98.293 · 71,5 % del ideal",
     },
     {
       value: "2.157,0",
@@ -47,24 +46,27 @@ Esta temporada 2026–27 mi equipo EsoEsAntideportiva marcha en el puesto #11.81
       detail: "EsoEsAntideportiva · Top 12,0 % · 60,3 %",
     },
     {
-      value: "2.559,8",
-      label: "Mejor equipo (#1)",
-      detail: "Baskonia_Ron · #1 / 98.293 · 71,5 %",
+      value: "2.047,8",
+      label: "IA menor error (Ensemble 4 etapas)",
+      detail: "~Top 24 % · MAE récord 4,974 · RMSE 7,80",
+      accent: true,
     },
     {
-      value: "3.577,8",
-      label: "Equipo ideal (techo)",
-      detail: "100 % teórico con bola de cristal (4 cambios/sem.)",
+      value: "2.176,4",
+      label: "IA solo ACB (con suerte J1–J13)",
+      detail: "~Top 10,2 % · MAE 5,023 · RMSE 7,89",
     },
   ]}
-  caption="Marcador real acumulado tras 13 jornadas (J1–J13) sobre 98.293 equipos del Clásico. El error medio (MAE) mide cuánto se equivoca cada predicción por jugador en puntos: cuanto menor, más preciso."
+  caption="Marcador real acumulado tras 13 jornadas (J1–J13) sobre 98.293 equipos del Clásico (94.050 activos con >0 pts). El error medio (MAE) y el RMSE miden cuánto se equivoca cada predicción por jugador: cuanto menor, más preciso."
 />
 
-La respuesta corta es que **una IA ya compite en torno al 16 % superior de toda España** (98.293 equipos registrados; 94.050 activos con más de 0 puntos), ganando a más de cinco de cada seis mánagers humanos y quedándose a solo 37 puntos de mi equipo. Pero eso solo ocurre cuando dejas de pedirle consejos a un chatbot: un LLM genérico no conoce los precios vivos del mercado, ignora quién jugó 35 minutos el jueves en Euroliga y se salta las reglas de plantilla a la primera de cambio.
+La respuesta corta es que **una IA ya compite en torno al 20–24 % superior de toda España** con el predictor más preciso (`2.047,8 pts`, ganando a más de tres de cada cuatro mánagers humanos y a `109,2` puntos de mi equipo; `2.120,0 pts` / ~Top 16,2 % en la versión previa con Bróker adaptativo). Y con un poco de *suerte* en tres domingos se cuela incluso en el Top 10–15 % (`2.176,4 pts`), luego explico exactamente eso de la suerte.
+
+Pero eso solo ocurre cuando dejas de pedirle consejos a un chatbot: un LLM genérico no conoce los precios vivos del mercado, ignora quién jugó 35 minutos el jueves en Euroliga y se salta las reglas de plantilla a la primera de cambio. Entonces, ¿qué se ha usado y cómo funciona?
 
 ## Cómo funciona el SuperManager y cómo dividir el problema
 
-En la ACB todo gira alrededor de la valoración (PIR), un índice que condensa el acta entera sumando acciones positivas y restando tiros fallados, pérdidas y faltas. Hasta ahí parece una estadística normal, pero el SuperManager introduce dos giros que rompen cualquier modelo ingenuo.
+Lo primero es entender cómo funciona el juego: si ya eres asiduo puedes saltarte esta parte; si eres novato o no te sale bien cada jornada, échale un ojo. En la ACB todo gira alrededor de la valoración (PIR), un índice que condensa el acta entera sumando acciones positivas y restando tiros fallados, pérdidas y faltas. Hasta ahí parece una estadística normal, pero el SuperManager introduce dos giros que rompen cualquier modelo ingenuo.
 
 El primero es el pico de ceros (`DNP`, *Did Not Play*): si un jugador está lesionado o no pisa la pista, suma exactamente cero. El segundo es el bonus asimétrico del +20 % por victoria: si su equipo gana *y* acaba en valoración positiva, su nota se multiplica por 1,2; si termina en negativo, ganar no multiplica el castigo.
 
@@ -80,13 +82,13 @@ $$
 
 Puntuar es solo la mitad del puzle. Cada plantilla legal exige exactamente 2 Bases, 4 Aleros y 4 Pívots, al menos 4 cupos nacionales, máximo 2 extracomunitarios y un tope de 4 cambios por semana. Todo dentro de un presupuesto que cambia cada lunes según el Bróker: si un jugador supera su *valoración de mantenimiento* (la nota mínima para conservar precio), sube hasta un +15 %; si falla, cae hasta un -15 %.
 
-Por eso lo que funciona de verdad es **partir el problema en dos piezas independientes**. Primero, un modelo predictivo estima cuántos puntos hará cada uno de los ~270 jugadores inscritos este fin de semana. Segundo, un optimizador matemático actúa como un director deportivo con calculadora y devuelve en menos de un segundo la mejor alineación legal posible.
+Por eso lo que funciona de verdad es **partir el problema en dos piezas independientes**. Primero, un modelo predictivo que estime cuántos puntos hará cada uno de los ~270 jugadores inscritos este fin de semana, cuanto más preciso mejor (en teoría). Y segundo, un optimizador matemático que actúe como un director deportivo con calculadora y devuelva en menos de un segundo la mejor alineación legal posible. Aquí tienes el mapa completo del sistema de principio a fin:
 
 <PipelineCourtDiagram client:visible lang="es" />
 
 ## De dónde y qué datos recogemos
 
-Antes de entrenar un solo árbol necesitaba una base de datos histórica completamente limpia y sin fugas del futuro. Monté una base en SQLite con un cortafuegos estricto: diez temporadas completas (2016–17 a 2025–26) reservadas solo para entrenar el modelo, congelado el 1 de julio de 2026, y las trece jornadas de 2026–27 separadas únicamente para evaluarlo semana a semana.
+Antes de entrenar un solo modelo necesitamos datos, así que monté una base de datos histórica completamente limpia y sin fugas del futuro. En SQLite, bajo un cortafuegos estricto, guardé diez temporadas completas (2016–17 a 2025–26) reservadas solo para entrenar, congeladas el 1 de julio de 2026, y las trece jornadas de 2026–27 separadas únicamente para evaluarlo semana a semana.
 
 Esa base cruza cinco fuentes abiertas: las actas oficiales de [acb.com](https://www.acb.com/), el histórico de precios y cupos del [SuperManager ACB](https://supermanager.acb.com/), los 13 partes médicos oficiales de los viernes, 991 actas internacionales ([Euroliga](https://www.euroleaguebasketball.net/euroleague/), [EuroCup](https://www.euroleaguebasketball.net/eurocup/), [BCL](https://www.championsleague.basketball/), FIBA Europe Cup y [Ventanas FIBA](https://www.fiba.basketball/)) y 965 temporadas de 10 ligas extranjeras en [Basketball-Reference](https://www.basketball-reference.com/international/).
 
@@ -95,32 +97,43 @@ Esa base cruza cinco fuentes abiertas: las actas oficiales de [acb.com](https://
     { value: "3.175", label: "Partidos oficiales ACB", detail: "75.317 registros de actas" },
     { value: "991", label: "Actas internacionales", detail: "Euroliga, EuroCup, BCL, FEC y Ventanas FIBA" },
     { value: "965", label: "Temporadas extranjeras", detail: "10 ligas · 403 jugadores ACB enlazados" },
-    { value: "4,989", label: "Error medio récord J1–J13", detail: "4,832 en debutantes (n=442 partidos)" },
+    { value: "4,974", label: "Error medio récord J1–J13", detail: "RMSE 7,80 · 4,832 en debutantes (n=442)" },
   ]}
   caption="Cada fila se reconstruye exactamente al cierre del sábado usando solo partidos, precios y rotaciones terminados antes del salto inicial."
 />
 
-Limpiar las actas reales destapó tres errores silenciosos que habrían arruinado el experimento. En los ficheros históricos, `playerPrice` guarda el precio *posterior* a la jornada (fichar con él cuela el resultado del domingo en el presupuesto del sábado), un precio `0` es un dato ausente y no una ganga, y `bonusVictory` ya trae el +20 % incluido. Además, el sistema nunca confunde una falta de acta europea con fatiga cero.
+Para que los modelos funcionen primero hay que partir de datos limpios. En los ficheros históricos, `playerPrice` guarda el precio *posterior* a la jornada (fichar con él cuela el resultado del domingo en el presupuesto del sábado), un precio `0` es un dato ausente y no una ganga, y `bonusVictory` ya trae el +20 % incluido. Además, el sistema nunca confunde una falta de acta europea con fatiga cero. ¿Y las 10 ligas extranjeras? Luego veremos exactamente para qué sirven cuando llega la Jornada 1.
 
-## El problema de predecir puntos: qué mira el modelo y por qué ganó CatBoost
+## El problema de predecir puntos: qué mira el modelo
 
 Cuando un mánager duda si fichar a un jugador un viernes por la noche, se hace preguntas muy concretas de baloncesto. El trabajo de variables consiste en traducir esa lógica de vestuario a números antes del cierre.
 
-Lo primero es distinguir la racha real del espejismo midiendo la valoración por minuto de los últimos 10 partidos, suavizada hacia la media de la liga para no volverse loco por un solo partido de 40. Después entra el riesgo de comerse un cero sin jugar, que no depende solo del parte médico del viernes: también cuentan el rol en la rotación de los últimos 20 partidos, el tamaño de la plantilla (un equipo largo de Euroliga rota estrellas el domingo; una plantilla corta no puede) y el perfil del entrenador, que además cambia de golpe si hay relevo en el banquillo.
+Lo primero es distinguir la racha real del espejismo midiendo la valoración por minuto de los últimos 10 partidos, suavizada hacia la media de la liga para no volverse loco por un solo partido de 40. Después entra el riesgo de comerse un cero sin jugar, que no depende solo del parte médico del viernes: también cuentan el rol en la rotación de los últimos 20 partidos, el tamaño de la plantilla, el perfil del entrenador y la regla ACB de **3 o más extracomunitarios sanos** (como solo pueden vestir 2 por acta, el 3.º con menos minutos previstos absorbe el riesgo de descarte técnico).
 
-Alrededor de las lesiones chocan dos fuerzas opuestas. Si un pívot se queda sin suplente por baja de un compañero, absorbe minutos vacantes y dispara su techo de puntos; pero si ese mismo pívot se pega 31 minutos el jueves en Euroliga, sufre una minutada aguda (>24 min en las últimas 72 horas) que le pesa en las piernas el domingo. En el lado rival, medir bajas en tu misma posición promete mucho más que la defensa genérica por posición (`DvP`), que metió ruido.
+Alrededor de las lesiones y las faltas chocan varias fuerzas. Si un pívot se queda sin suplente por baja de un compañero, absorbe minutos vacantes y dispara su techo; pero si se pega 31 minutos el jueves en Euroliga o encadena doble jornada europea, sufre una minutada aguda (>24 min en 72 h) que le pesa el domingo. También añadimos su **perfil de faltas** (`PF/min` multiplicado por las faltas que fuerza el rival), que recorta minutos cuando un interior choca contra un equipo que vive en el tiro libre.
 
-Por último entra el contexto colectivo: dos jugadores idénticos de 18 de valoración valen 21,6 puntos si su equipo gana y 18,0 si pierde. Para estimar esa probabilidad de victoria el modelo calcula un ranking Elo dinámico de cada club combinado con el factor cancha, donde el local gana el 59,8 % de los partidos en la ACB.
+Por último entra el contexto colectivo: dos jugadores idénticos de 18 de valoración valen 21,6 puntos si su equipo gana y 18,0 si pierde. Para estimar esa probabilidad de victoria y detectar posibles palizas (*blowouts*), el modelo calcula un ranking Elo dinámico de cada club combinado con el factor cancha, donde el local gana el 59,8 % de los partidos en la ACB.
 
 <FeatureImpactChart lang="es" />
 
-### Qué es CatBoost y por qué ganó en cuatro etapas
+### Qué modelo elegir: árboles de decisión, LightGBM, XGBoost y CatBoost
 
-Para entrenar sin trampas usé validación cronológica: como tapar los resultados futuros del periódico, cada jornada solo ve partidos ya terminados antes de ese sábado. Probé desde controles simples (solo precio y forma reciente de los últimos 5 partidos) hasta herramientas clásicas en un solo paso como Ridge, LightGBM y XGBoost. Todas fallan por el mismo motivo: intentan adivinar la nota final de golpe, mezclando ceros sin jugar con el +20 % por victoria.
+Con todas esas variables sobre la mesa, ¿qué algoritmo aprende mejor a combinarlas? Un **modelo de árboles de decisión encadenados** (*gradient boosting*) funciona como un comité de cientos de ojeadores que se corrigen en cadena: el primero aplica reglas sencillas (*«si juega más de 22 minutos y su equipo es favorito, suma X»*), el segundo estudia dónde se equivocó el primero (*«ojo, si viene de 31 minutos en Euroliga el jueves, réstale Y»*), el tercero afina las faltas y así cientos de veces.
 
-**[CatBoost](https://catboost.ai/)** es un algoritmo de árboles de decisión encadenados que aprende cientos de reglas sencillas a partir del histórico (por ejemplo: *«si juega en casa, promedia más de 22 minutos y su equipo es favorito, suma X»*). Destaca aquí porque entiende de forma natural las categorías del baloncesto (equipo, rival, posición) y porque sus árboles simétricos (*oblivious trees*, donde todos los nodos de un mismo nivel comparten regla) evitan sobre-reaccionar a un partido atípico.
+Para entrenarlos sin trampas usé validación cronológica: como tapar los resultados futuros del periódico, cada jornada solo ve partidos ya terminados antes de ese sábado. Probé desde controles simples y regresión lineal (**Ridge**) hasta los tres grandes algoritmos tabulares: **XGBoost** (árboles clásicos que crecen nivel a nivel), **LightGBM** (muy rápido, crece por la hoja con más error) y **[CatBoost](https://catboost.ai/)** (árboles simétricos u *oblivious trees*, donde todos los nodos de un mismo nivel comparten regla y resisten mucho mejor sobre-reaccionar a un partido atípico).
 
-Dividirlo en **cuatro etapas encadenadas** (probabilidad de jugar, minutos previstos, valoración bruta y bonus esperado por victoria) respetó por fin la física real del juego. Además, en la cuarta etapa modelamos directamente $\mathbb{E}[V_i^+ \cdot \mathbb{1}[\text{victoria}] \mid \text{juega}, \widehat{P}(\text{victoria})]$ en lugar de asumir independencia entre valoración y triunfo, capturando la fuerte covarianza positiva de las estrellas determinantes (lo que redujo el error cuadrático RMSE en `-0,021`):
+Cuando los tres intentan adivinar la nota final en un solo paso, todos tropiezan con el mismo muro: mezclan ceros sin jugar con el +20 % por victoria. El gran salto llegó al **dividir el predictor en cuatro etapas encadenadas** (y al combinar en un *ensemble* 50/50 las cuatro etapas con LightGBM y árboles regulares, más el cabezal `MultiQuantile` de CatBoost para bandas de incertidumbre):
+
+| Modelo / Evolución (validación J1–J13, ~3.013 activos) | MAE global | MAE activos | RMSE activos | Qué aportó |
+| --- | ---: | ---: | ---: | --- |
+| **Ridge (1 paso)** | 5,125 | 5,960 | 7,838 | Lineal conservador, sin interacciones no lineales |
+| **XGBoost (1 paso)** | 5,070 | 5,895 | 7,793 | Mezcla DNPs con el +20 % en un solo salto |
+| **LightGBM (1 paso)** | 5,049 | 5,871 | 7,795 | Mismo cuello de botella de una sola etapa |
+| **4 etapas solo ACB** | 5,023 | 5,840 | 7,893 | Separa DNP, minutos, valoración y +20 % |
+| **4 etapas + 10 ligas + fatiga 72h + covarianza Etapa 4** | 4,989 | 5,801 | 7,818 | Mejor MAE/RMSE (p < 0,05 por *bootstrap* agrupado) |
+| **+ Perfil de faltas + regla 3+ extras + Ensemble 4 etapas** | **4,974** | **5,787** | **7,805** | **Récord absoluto en MAE, RMSE y calibración ECE** |
+
+En la cuarta etapa modelamos directamente $\mathbb{E}[V_i^+ \cdot \mathbb{1}[\text{victoria}] \mid \text{juega}, \widehat{P}(\text{victoria})]$ en lugar de asumir independencia entre valoración y triunfo, capturando la fuerte covarianza positiva de las estrellas determinantes:
 
 $$
 \begin{aligned}
@@ -131,35 +144,15 @@ $$
 \end{aligned}
 $$
 
-En español llano: multiplicamos la probabilidad de saltar a pista por la valoración esperada (calculada desde los minutos previstos en la etapa 2) más el extra del 20 % si su equipo gana.
+En español llano: primero estimamos la probabilidad de saltar a pista y cuántos minutos jugará, después cruzamos esos minutos con su tasa de valoración por minuto y todos los factores de contexto (rival, faltas, fatiga, ligas extranjeras) para proyectar su valoración bruta, y por último sumamos el +20 % esperado si su equipo gana.
+
+La superficie 3D de abajo sirve como mapa visual para saber **dónde mirar**: en el suelo tienes los minutos previstos y la valoración por minuto de cada jugador, y la altura muestra cómo la puntuación esperada despega con pendiente más pronunciada en la zona positiva gracias al bonus del +20 %.
 
 <StagedCatBoost3D client:visible lang="es" />
 
-## Anatomía de una predicción: Jaime Pradilla en la Jornada 10
+## El optimizador: ILP exacto y la paradoja del Bróker
 
-Para bajar toda la fórmula a tierra, veamos cómo analiza el sistema a un jugador real un sábado por la mañana: **[Jaime Pradilla](https://www.acb.com/jugador/temporada-a-temporada/id/20211129)** (Real Madrid, Pívot) justo antes del cierre de la Jornada 10.
-
-Lo primero no es predecir puntos, sino comprobar si es elegible. Antes de abrir la calculadora pasan cinco filtros duros: estar inscrito esa jornada, no tener partido aplazado, no figurar como baja en el parte médico del viernes, encajar en uno de los cuatro huecos de Pívot y que sus `893.333 €` quepan en el presupuesto. Además, al ser cupo nacional ayuda a cumplir el mínimo obligatorio de cuatro cupos sin gastar plaza de extracomunitario.
-
-Superado ese filtro, entran en cadena las cuatro etapas. Primero calcula su probabilidad de jugar: está sano y tiene rol fijo en los últimos 20 partidos, pero en una plantilla larga de Euroliga el modelo nunca asigna un 100 % ciego, sino un `93,1 %` (dejando un `6,9 %` de masa en cero por descanso). Segundo proyecta `19,1 minutos` combinando su cuota habitual con posibles minutos vacantes de compañeros y restando si viene de una minutada reciente en 72 horas o doble jornada europea.
-
-Tercero estima su valoración bruta condicionada a jugar y cuarto añade el +20 % esperado según el Elo del Real Madrid (`68,0 %` de victoria) capturando la covarianza con su aportación. En paralelo, un modelo independiente `MultiQuantile` de CatBoost calcula sus bandas condicionales entre un mal día (`p10 = 5,7`), una tarde normal (`p50 = 16,6`) y una explosión (`p90 = 28,8`). El veredicto antes del salto inicial fue **`17,1 puntos`**; sobre la pista, Pradilla acabó firmando **`24,0 puntos`** con bonus de victoria.
-
-<ScoreDistributionViolin client:visible lang="es" />
-
-## Cómo montar el equipo inicial (J1): ligas extranjeras y debutantes
-
-Con el predictor listo llega el primer gran reto: montar diez jugadores desde cero en la Jornada 1 con 5 millones de euros, sin plantilla previa ni límite de cuatro cambios. Para los veteranos, CatBoost parte de sus temporadas previas en ACB, edad, rol esperado y parte médico del viernes. Los amistosos de pretemporada quedan fuera porque sus actas son incompletas y rotan muchos juveniles.
-
-El salto grande con los fichajes nuevos llegó de traducir sus temporadas oficiales en **10 ligas extranjeras** estrictamente antes de julio de 2026 comparando exactamente las mismas estadísticas presentes en ambas fuentes (valoración sin faltas recibidas, `PIR_sin_FR`, para no distorsionar por posición) y reconstruyendo después las faltas recibidas de forma aditiva (`+0,106` por minuto en ACB). Frente a la ACB (`1,00×`), solo NBA (`1,36×`, `n=18`) y Euroliga (`1,24×`, `n=127`) están por encima, mientras EuroCup (`0,94×`, `n=95`), Italia (`0,91×`, `n=24`), Australia (`0,87×`, `n=3`), Grecia (`0,85×`, `n=10`), Israel (`0,85×`, `n=9`), ABA (`0,83×`, `n=25`), Francia (`0,82×`, `n=26`) y Turquía (`0,81×`, `n=30`) requieren un descuento al aterrizar en España.
-
-Esa tasa traducida dispara al equipo en la Jornada 1 (185,2 pts, Top 5,0 %) y se diluye suavemente al acumular partidos en España. Junto a la fatiga aguda de 72 horas, las dobles jornadas europeas y la diferencia de Elo, bajó el error medio global hasta **`4,989`** (y `4,832` en 442 partidos de debutantes). Un *bootstrap* agrupado por jugador sobre las 3.013 actuaciones activas confirma que la mejora sobre CatBoost solo ACB (`5,023` global; `5,840` activos) es estadísticamente significativa al 95 % tanto en MAE (`-0,0394`, IC `[-0,062, -0,018]`) como en RMSE (`-0,0755`, IC `[-0,103, -0,048]`), y también supera de forma significativa a Ridge (`5,125`), LightGBM (`5,049`) y XGBoost (`5,070`).
-
-<LeagueTranslationChart lang="es" />
-
-## Cómo se construye el equipo semana a semana: el optimizador y el Bróker
-
-Con las previsiones sobre la mesa entra el director deportivo matemático: un optimizador exacto (Programa Lineal Entero, ILP) que funciona como llenar una maleta con reglas estrictas, probando millones de plantillas legales entre los ~270 jugadores activos:
+Con las previsiones de los ~270 jugadores sobre la mesa entra el director deportivo matemático: un optimizador exacto (Programa Lineal Entero, ILP) que funciona como llenar una maleta con reglas estrictas, probando millones de plantillas legales en menos de un segundo:
 
 $$
 \begin{aligned}
@@ -172,13 +165,11 @@ $$
 \end{aligned}
 $$
 
-En español llano: devuelve en menos de un segundo la plantilla exacta que maximiza puntos esperados más subida de Bróker (ponderada por $w_t$), con pérdida por optimización de `0,0` cada semana. Si el equipo falla una jornada, la culpa es siempre de la predicción, nunca de haberse dejado una combinación mejor.
+En español llano: devuelve al instante la combinación exacta que maximiza puntos esperados más subida de Bróker (ponderada por $w_t$). Si el equipo falla una jornada, la culpa nunca es de haberse dejado una combinación legal mejor para esa semana.
 
 ### La paradoja del Bróker y qué probé en el laboratorio
 
-Al clavar la fórmula oficial del Bróker al euro (53.910 de 53.911 pares históricos) apareció una **inflación del +48 %** en trece semanas: el equipo legal más caro sube de 7,12 M€ en J1 a 10,55 M€ en J13. Con un peso fijo alto para el Bróker, el modelo completo acaparó 9,76 M€ pero desperdició puntos persiguiendo dinero innecesario (`2.060,0 pts`).
-
-Indexar esa prioridad al 90 % del equipo más caro de cada jornada devolvió el foco a los puntos y saltó **+60,0 puntos hasta `2.120,0 pts`** (`8,56 M€`). Jugar ignorando el Bróker del todo llegó a `2.125,6 pts`, pero deja un colchón de caja más justo (`8,34 M€`) si el mercado supera los 11 M€ en la segunda vuelta.
+Al clavar la fórmula oficial del Bróker al euro (53.910 de 53.911 pares históricos) apareció una **inflación del +48 %** en trece semanas: el equipo legal más caro sube de 7,12 M€ en J1 a 10,55 M€ en J13. Con un peso fijo alto para el Bróker, el modelo completo acaparó 9,76 M€ pero desperdició puntos persiguiendo dinero innecesario (`2.060,0 pts`). Indexar esa prioridad al 90 % del equipo más caro de cada jornada devolvió el foco a los puntos y saltó **+60,0 puntos hasta `2.120,0 pts`** (`8,56 M€`).
 
 <StatCalloutBand
   items={[
@@ -196,17 +187,24 @@ Indexar esa prioridad al 90 % del equipo más caro de cada jornada devolvió el 
   ]}
 />
 
-Otras ideas populares se estrellaron en las pruebas. Mirar una jornada por delante (`J+1`) en el optimizador restó entre 65 y 80 puntos porque el ruido de una semana extra supera al valor de anticiparse cuando ya tienes cuatro cambios semanales. Vetar a jugadores por debajo del 80 % de probabilidad de jugar recortó algún cero, pero hundió el marcador en ~150 puntos al prohibir estrellas de Euroliga.
+En el laboratorio también probé muchas ideas populares que no superaron el corte. Mirar una jornada por delante (`J+1`) restó 65–80 puntos porque el ruido extra supera al valor de anticiparse cuando ya tienes cuatro cambios gratis. Vetar a jugadores por debajo del 80 % de probabilidad de jugar recortó algún cero, pero hundió el marcador en ~150 puntos al prohibir estrellas de Euroliga. Tampoco funcionaron ni penalizar cambios por inercia ni mezclar con el precio del mercado (Black-Litterman).
 
-También entrené un cabezal unificado **`MultiQuantile`** de CatBoost (`p10`, `p50` y `p90`) usando todas las variables, incluidas las 10 ligas extranjeras, con una calibración en jornadas no vistas prácticamente clavada en J1–J13 (`10,5 %`, `49,3 %` y `88,6 %` de cobertura real) que da techos realistas incluso a debutantes sin historial en España. Esos cuantiles permiten además calcular la subida esperada de Bróker por cuadratura discreta (evitando la desigualdad de Jensen en el tope del ±15 %, con decaimiento hasta `w_34 = 0` en la última jornada), cuyo peso (`w = 2,0`) se calibró sin fugas sobre las **34 jornadas completas de 2025–26** (`5.425,4 pts` y `8,45 M€`, frente a `5.371,6 pts` sin Bróker). Sin embargo, sumar `p90 − p50` directamente al optimizador de la general nunca batió a la media esperada (`2.115,4` frente a `2.120,0 pts`): en una liga aditiva de 34 jornadas gana maximizar el valor esperado, y esos cuantiles solo merecen la pena cuando son **asimétricos** (`p90 − p50 > p50 − p10`) para cazar **supervaloraciones**, asaltar una jornada concreta, remontar una liga privada o desempatar entre dos jugadores con la misma media.
+Sí brilló un cabezal unificado **`MultiQuantile`** de CatBoost (`p10`, `p50` y `p90`) con calibración casi clavada en jornadas no vistas (`9,8 %`, `48,8 %` y `88,4 %`). Esos cuantiles permiten calcular la subida esperada de Bróker por cuadratura discreta (evitando la desigualdad de Jensen en el tope del ±15 %, con decaimiento hasta `w_34 = 0` en la última jornada), cuyo peso (`w = 2,0`) se calibró sin fugas sobre las **34 jornadas completas de 2025–26** (`5.425,4 pts` y `8,45 M€`, frente a `5.371,6 pts` sin Bróker). Además, remuestrear el ILP por Monte Carlo (Michaud) rescató `+122,6 pts` cuando el Bróker metía ruido en decisiones límite. En cambio, sumar `p90 − p50` directamente al optimizador de la general nunca batió a la media esperada (`2.115,4` vs `2.120,0`): en 34 jornadas gana maximizar el valor esperado, y los cuantiles solo merecen la pena cuando son **asimétricos** (`p90 − p50 > p50 − p10`) para cazar **supervaloraciones** o asaltar una jornada concreta.
 
-Aunque premiar el techo empírico sobre el modelo solo ACB llegó a `2.201,4 pts` (~Top 9 %), no lo promovemos como modelo principal porque ese peso se probó a posteriori sobre trece domingos ya jugados: tanto eso como el perfilado por entrenador y las bajas del rival en la misma posición tendrán que demostrarlo primero en jornadas futuras (J14–J34).
+<aside class="not-prose my-8 rounded-lg border border-border/60 bg-muted/20 p-5 font-sans">
+  <div class="text-xs font-semibold uppercase tracking-wider text-[var(--sm-orange)] mb-3">
+    Tres curiosidades reales que destaparon los datos
+  </div>
+  <div class="space-y-2.5 text-sm text-foreground/85 leading-relaxed">
+    <p class="m-0"><strong>El verdadero «impuesto del cupo»:</strong> entre jugadores de ≥8 de media, los cupos cuestan casi lo mismo por punto (<code>49.629 €/pto</code>) que los extranjeros (<code>49.364 €/pto</code>) por construcción de la fórmula del Bróker; el impuesto real no está en el precio, sino en el coste de oportunidad por escasez (solo 1 de cada 4 élites es cupo).</p>
+    <p class="m-0"><strong>Los cohetes del Bróker 2026–27 (J1–J13):</strong> en porcentaje mandan <a href="https://www.acb.com/jugador/temporada-a-temporada/id/20204158" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Guillem Vives</a> (+231 %), <a href="https://www.acb.com/jugador/temporada-a-temporada/id/30005387" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Timmy Allen</a> (+206 %) y <a href="https://www.acb.com/jugador/temporada-a-temporada/id/30003941" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Clément Frisch</a> (+199 %); en euros absolutos, <a href="https://www.acb.com/jugador/temporada-a-temporada/id/30003966" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Chris Duarte</a> (+795k €) y <a href="https://www.acb.com/jugador/temporada-a-temporada/id/30000053" target="_blank" rel="noopener noreferrer" class="underline decoration-border hover:text-[var(--sm-orange)]">Tyson Pérez</a> (+698k €).</p>
+    <p class="m-0"><strong>La trampa de la fatiga en estrellas:</strong> en Europa quienes juegan ≥28 min en 72 h siguen valorando más en bruto (<code>0,504</code> vs <code>0,470</code> de valoración por minuto) porque son las estrellas; penalizar fatiga sin controlar el nivel del jugador empeora el equipo.</p>
+  </div>
+</aside>
 
-Al escarbar los datos surgieron también tres curiosidades muy de baloncesto. Sobre el famoso «impuesto del cupo», el precio por punto de los cupos de ≥8 de media (`49.629 €/pto`) es casi idéntico al de los extranjeros (`49.364 €/pto`) por construcción de la fórmula algorítmica del Bróker; el verdadero impuesto no está en la etiqueta del precio, sino en el coste de oportunidad por escasez (solo 1 de cada 4 jugadores de élite es cupo). Los grandes cohetes del Bróker 2026–27 hasta la J13 son [Guillem Vives](https://www.acb.com/jugador/temporada-a-temporada/id/20204158) (+231 %), [Timmy Allen](https://www.acb.com/jugador/temporada-a-temporada/id/30005387) (+206 %) y [Clément Frisch](https://www.acb.com/jugador/temporada-a-temporada/id/30003941) (+199 %), y en euros absolutos mandan [Chris Duarte](https://www.acb.com/jugador/temporada-a-temporada/id/30003966) (+795k €) y [Tyson Pérez](https://www.acb.com/jugador/temporada-a-temporada/id/30000053) (+698k €). Por último, en Europa quienes juegan ≥28 min en 72 h siguen valorando más en bruto (`0,504` vs `0,470` de valoración por minuto) porque son las estrellas; penalizar fatiga sin controlar el nivel del jugador empeora el equipo.
+## Resultados: por qué el mejor modelo no es el que más puntos ha hecho
 
-## El equipo a lo largo del tiempo y por qué el mejor modelo no es el que más ha valorado
-
-Para comparar todas las familias sobre las mismas trece jornadas disputadas de 2026–27 (J1–J13), monté una liga interna con el mismo presupuesto inicial de 5 millones, los 13 partes médicos oficiales y las mismas reglas, filtrando partidos aplazados como el Joventut vs. MoraBanc Andorra de J2. Además del total en puntos (donde cada fila indica su política de Bróker), la columna de error medio (MAE sobre las ~3.500 actuaciones) mide la calidad pura del predictor sin ruido del optimizador:
+Para comparar todas las familias sobre las trece jornadas disputadas de 2026–27 (J1–J13), monté una liga interna con el mismo presupuesto inicial de 5 millones, los 13 partes médicos oficiales y las mismas reglas, filtrando partidos aplazados como el Joventut vs. MoraBanc Andorra de J2:
 
 | Familia / Modelo | Error medio (MAE) | Puntos J1–J13 | Posición aprox. | Qué pasó en realidad |
 | --- | ---: | ---: | ---: | --- |
@@ -214,15 +212,28 @@ Para comparar todas las familias sobre las mismas trece jornadas disputadas de 2
 | **Forma reciente (últimos 5)** | — | 1.940,6 | ~Top 35,4 % | Pierde en J1–J7 (948,8), remonta con 9,49 M€ de Bróker |
 | **XGBoost (1 paso · solo puntos)** | 5,070 | 1.974,4 | ~Top 32,0 % | Mezcla ceros sin jugar con el +20 % (8,29 M€) |
 | **LightGBM (1 paso · solo puntos)** | 5,049 | 2.043,2 | ~Top 24,3 % | Mismo problema que XGBoost (8,09 M€) |
-| **Ridge (1 paso · solo puntos)** | 5,125 | 2.099,0 | ~Top 18,4 % | Regresión lineal estable (8,80 M€), pero peor MAE |
-| **CatBoost completo (principal)** | **4,989** | **2.120,0** | **~Top 16,2 %** | **Menor MAE/RMSE (p < 0,05 vs todos), Bróker adaptativo (8,56 M€)** |
-| **CatBoost solo ACB** | 5,023 | 2.176,4 | ~Top 10,2 % | Bróker fijo y mejor suerte en 3 cruces de J10–J13 (9,28 M€) |
+| **Ridge (1 paso · solo puntos)** | 5,125 | 2.099,0 | ~Top 18,4 % | Regresión lineal estable (8,80 M€), peor MAE |
+| **Ensemble 4 etapas (récord precisión)** | **4,974** | **2.047,8** | **~Top 24,0 %** | **Menor MAE y RMSE (`7,80`) del proyecto (solo puntos, 8,03 M€)** |
+| **CatBoost completo (Bróker adaptativo)** | 4,989 | **2.120,0** | **~Top 16,2 %** | **Bróker al 90 % del techo de mercado (8,56 M€), Top 5 % en J1** |
+| **CatBoost solo ACB (con suerte)** | 5,023 | 2.176,4 | ~Top 10,2 % | Bróker fijo y mejor suerte en 3 cruces de J10–J13 (9,28 M€) |
 
 <ModelArenaChart client:visible lang="es" />
 
-Aquí aparece la lección más importante del proyecto: **¿por qué el modelo más preciso (`CatBoost completo`, 2.120,0 pts) no es el que más puntos ha sumado en estas trece jornadas (`CatBoost solo ACB`, 2.176,4 pts)?**
+Aquí aparece la lección más importante del proyecto (y lo de la *suerte* que adelantaba al principio): **¿por qué el modelo más preciso (`MAE 4,974`, `2.047,8 pts` / `CatBoost completo`, `2.120,0 pts`) no es el que más puntos ha sumado en estas trece jornadas (`CatBoost solo ACB`, `2.176,4 pts`)?**
 
-La respuesta es el azar acumulado de solo 13 semanas, sumado a que la versión solo ACB usa Bróker fijo (con esa misma regla, el modelo completo se quedaba en 2.060,0 pts por acaparar caja). Con un tope de cuatro cambios, basta una diferencia de `0,2` puntos proyectados en J2–J4 para que ambos modelos tomen caminos distintos, y tres tardes aisladas meten ±80 puntos de pura suerte. Medido sobre ~3.500 actuaciones nuevas, el modelo completo se equivoca menos (`4,989` vs `5,023`, y `4,832` vs `4,891` en 442 debutantes) sin memorizar el pasado. Por rigor se elige el modelo con menor error sobre miles de partidos, no el que tuvo más suerte en tres domingos.
+La respuesta es la varianza acumulada de solo 13 semanas (`σ ≈ 100–115 pts` entre trayectorias del ILP). Con un tope de cuatro cambios, basta una diferencia de `0,2` puntos proyectados en J2–J4 para que dos modelos tomen caminos distintos, y tres tardes aisladas (o un par de ceros sorpresa fuera del parte médico del viernes) meten ±100 puntos de pura suerte. Medido sobre ~3.013 actuaciones activas, un *bootstrap* agrupado por jugador confirma al 95 % que el modelo completo supera a solo ACB tanto en MAE (`-0,0394`, IC `[-0,062, -0,018]`) como en RMSE (`-0,0755`, IC `[-0,103, -0,048]`). Por rigor se elige el predictor más preciso sobre miles de partidos, no el que tuvo más suerte en tres domingos.
+
+## El equipo inicial (J1) y por qué importan las ligas extranjeras
+
+Montar diez jugadores desde cero en la Jornada 1 con 5 millones de euros es el mayor examen del año: no hay plantilla previa ni límite de cuatro cambios, y decenas de fichajes aún no han pisado una pista ACB. Para los veteranos el modelo parte de sus temporadas previas en España, edad, rol esperado y parte médico del viernes (los amistosos de pretemporada quedan fuera porque sus actas son incompletas y rotan muchos juveniles).
+
+El salto grande con los debutantes llegó de traducir sus temporadas oficiales en **10 ligas extranjeras** estrictamente antes de julio de 2026 comparando exactamente las mismas estadísticas presentes en ambas fuentes (valoración sin faltas recibidas, `PIR_sin_FR`, para no distorsionar por posición) y reconstruyendo después las faltas recibidas de forma aditiva (`+0,106` por minuto en ACB). Frente a la ACB (`1,00×`), solo NBA (`1,36×`, `n=18`) y Euroliga (`1,24×`, `n=127`) están por encima, mientras EuroCup (`0,94×`, `n=95`), Italia (`0,91×`, `n=24`), Australia (`0,87×`, `n=3`), Grecia (`0,85×`, `n=10`), Israel (`0,85×`, `n=9`), ABA (`0,83×`, `n=25`), Francia (`0,82×`, `n=26`) y Turquía (`0,81×`, `n=30`) requieren un descuento al aterrizar en España.
+
+Esa tasa traducida dispara al equipo en la Jornada 1 (`185,2 pts`, Top 5,0 % en CatBoost completo), baja el error en debutantes de `4,891` a `4,832` (`n=442` partidos) y se diluye suavemente a medida que el jugador acumula minutos en España.
+
+<LeagueTranslationChart lang="es" />
+
+## El equipo a lo largo de las jornadas
 
 En la pizarra de abajo puedes ver el equipo real de la IA en movimiento (J1→J13 + predicción en vivo de la J14★), alternar entre CatBoost completo (menor error) y CatBoost solo ACB (mayor puntuación), y comparar cada jornada con el #1 de España y el equipo ideal continuo con ≤ 4 cambios semanales.
 
@@ -230,23 +241,35 @@ En la pizarra de abajo puedes ver el equipo real de la IA en movimiento (J1→J1
 
 ### Tres pruebas para no engañarme con una sola foto
 
-En la simulación completa de las trece jornadas jugadas, el modelo completo suma 2.120,0 puntos (8,56 M€, ~Top 16,2 % de 98.293 equipos, a 37,0 puntos de mi equipo real), arranca en Top 5,0 % en J1 (185,2 pts), encadena cinco jornadas seguidas por encima de 180 entre J3 y J7 y firma un 208,2 en J10. Captura el 59,3 % del equipo ideal continuo (3.577,8 pts), frente al 60,3 % de EsoEsAntideportiva (2.157,0 pts) y el 71,5 % del líder Baskonia_Ron (2.559,8 pts). Conviene ser transparente: aunque los pesos de CatBoost y la traducción por liga están congelados antes de julio de 2026 sin ver el futuro, y la regla del Bróker adaptativo funciona de forma general para cualquier jornada de la temporada (se recalcula cada sábado contra el techo real del mercado de ese día), el umbral exacto del 90 % lo elegí observando estas trece jornadas, así que la prueba definitiva será verlo correr sin tocar nada de la J14 a la J34.
+En la simulación completa de las trece jornadas jugadas, el modelo completo con Bróker adaptativo suma `2.120,0` puntos (`8,56 M€`, ~Top 16,2 % de 98.293 equipos, a 37,0 puntos de mi equipo real), arranca en Top 5,0 % en J1 (`185,2 pts`), encadena cinco jornadas seguidas por encima de 180 entre J3 y J7 y firma un `208,2` en J10. Captura el 59,3 % del equipo ideal continuo (`3.577,8 pts`), frente al 60,3 % de EsoEsAntideportiva (`2.157,0 pts`) y el 71,5 % del líder Baskonia_Ron (`2.559,8 pts`). Conviene ser transparente: aunque los pesos del predictor y la traducción por liga están congelados antes de julio de 2026, el umbral del 90 % lo elegí observando estas trece jornadas, así que la prueba definitiva será verlo correr sin tocar nada de la J14 a la J34.
 
 <SeasonTrajectoryChart client:visible lang="es" />
 
 <LeaderboardPercentileExplorer client:visible lang="es" />
 
-La segunda prueba fue el fuego real en vivo antes del cierre en la Jornada 8 (12 de noviembre de 2026), cuando sellé con firma digital (*hash*, para demostrar que no se editó después) una versión anterior del modelo. Hizo cuatro cambios, sumó 129,8 puntos (+40,0 frente a quedarse quieto, a 10,2 de mis 140,0 reales) y destapó un fallo muy instructivo: para forzar que los minutos de un equipo sumaran 200, el ajuste final inflaba al alza a los sanos cuando había muchas bajas (subió a Justin Robinson de 20,0 a 37,4 min cuando jugó 15,1, y a Andrés Feliz de 18,6 a 38,0 cuando jugó 24,0). La corrección fue inmediata: tope máximo de 200 minutos y prohibido inflar al alza, pausando los envíos sellados entre J9 y J12 mientras reconstruía las cuatro etapas.
+La segunda prueba fue el fuego real en vivo antes del cierre en la Jornada 8 (12 de noviembre de 2026), cuando sellé con firma digital (*hash*, para demostrar que no se editó después) una versión anterior del modelo. Hizo cuatro cambios, sumó `129,8` puntos (+40,0 frente a quedarse quieto, a 10,2 de mis `140,0` reales) y destapó un fallo muy instructivo: para forzar que los minutos de un equipo sumaran 200, el ajuste final inflaba al alza a los sanos cuando había muchas bajas (subió a Justin Robinson de 20,0 a 37,4 min cuando jugó 15,1, y a Andrés Feliz de 18,6 a 38,0 cuando jugó 24,0). La corrección fue inmediata: tope máximo de 200 minutos y prohibido inflar al alza, pausando los envíos sellados entre J9 y J12 mientras reconstruía las cuatro etapas.
 
 La tercera prueba fue la validación histórica previa a julio de 2026, donde el error medio (MAE) es unos ~0,4 puntos más alto que en 2026–27 porque las temporadas antiguas no disponían de partes médicos fechados del viernes. Aun así, el modelo completo iguala al base antes de arrancar la temporada (`5,389` vs `5,391`) y despega en cuanto entran los fichajes extranjeros y la carga semanal.
 
-## Qué falta para batir al #1 y qué me llevo de todo esto
+## Anatomía de un fichaje: Jaime Pradilla en la Jornada 10
 
-Construir una IA para el SuperManager ACB deja una enseñanza muy de cancha: el salto grande rara vez viene de un algoritmo más exótico, sino de respetar la física real del juego (ceros sin jugar, el +20 % por victoria con su covarianza, optimización exacta, partes médicos fechados, traducción de ligas extranjeras, Bróker adaptativo y cero fugas de precios). Con eso basta para competir en torno al 16 % superior entre casi cien mil equipos y capturar casi seis de cada diez puntos del techo teórico perfecto durante trece jornadas seguidas.
+Para aterrizar todo lo anterior en un solo nombre, veamos cómo analiza el sistema a **[Jaime Pradilla](https://www.acb.com/jugador/temporada-a-temporada/id/20211129)** (Real Madrid, Pívot) justo antes del cierre de la Jornada 10 y por qué acaba escogido por el optimizador.
 
-También enseña dónde está el **techo físico del baloncesto** (el error irreductible de Bayes). Pensemos en un titular típico de 25 minutos que lanza 5 tiros de dos (52 %), 5 triples (36 %) y 4 tiros libres (80 %): en la valoración ACB cada triple metido suma `+3` y fallado resta `-1`, un vaivén de `4 puntos` por un solo bote en el aro (`3 puntos` en cada tiro de dos). Solo el puro azar binomial de si esos 10 tiros entran o salen ya genera **`5,7 puntos` de desviación típica** antes de añadir rebotes, pérdidas, faltas o el `+20 %` por victoria. Por eso el suelo físico imposible de perforar en un partido suelto ronda **`RMSE ≈ 6,8–7,2`** (nuestro ensemble con perfil de faltas y regla de 3+ extracomunitarios ya baja a **`7,80`**, con `MAE 4,974`): ningún algoritmo del mundo puede bajar a `RMSE 4` sin predecir el bote de la pelota.
+Lo primero no es predecir puntos, sino pasar cinco filtros duros: estar inscrito esa jornada, no tener partido aplazado, no figurar como baja en el parte médico del viernes, encajar en uno de los cuatro huecos de Pívot y caber en presupuesto (`893.333 €`). Además, al ser **cupo nacional**, ayuda a cumplir el mínimo obligatorio de cuatro cupos sin gastar plaza de extracomunitario.
 
-Lo que todavía separa a la máquina del número uno (esos 12,2 puntos porcentuales extra hacia el equipo ideal) no está en las actas pasadas, sino en fuentes externas que hoy faltan: líneas de *player props* y cuotas de apuestas justo antes del cierre, un monitor en vivo de las convocatorias de 12 jugadores antes de cada salto (aprovechando que el mercado cierra partido a partido) y validar todo sin tocar nada de la J14 a la J34. El siguiente paso es dejar correr el modelo cada semana en un servidor doméstico, sellar sus cuatro cambios antes del sábado y medirme contra él en público, sin red.
+Superado ese filtro entran las cuatro etapas. Primero calcula su probabilidad de jugar: está sano y tiene rol estable en los últimos 20 partidos, pero en una plantilla larga de Euroliga el modelo nunca asigna un 100 % ciego, sino un `93,1 %` (dejando un `6,9 %` de masa en cero por descanso). Segundo proyecta `19,1 minutos` combinando su cuota habitual con minutos vacantes y restando si viene de una minutada en 72 horas o doble jornada europea. Tercero estima su valoración bruta condicionada a jugar y cuarto añade el +20 % esperado según el Elo del Real Madrid (`68,0 %` de victoria) capturando la covarianza con su aportación.
+
+En paralelo, el cabezal `MultiQuantile` calcula sus bandas condicionales entre un mal día (`p10 = 5,7`), una tarde normal (`p50 = 16,6`) y una explosión (`p90 = 28,8`). El veredicto antes del salto inicial fue **`17,1 puntos`**. ¿Por qué lo ficha entonces el ILP? Porque `17,1` puntos proyectados por `893k €` en un **cupo interior** ofrecen una eficiencia precio/punto muy por encima de la media de pívots nacionales, desbloqueando caja para fichar estrellas extranjeras en los otros huecos. Sobre la pista, Pradilla acabó firmando **`24,0 puntos`** con bonus de victoria.
+
+<ScoreDistributionViolin client:visible lang="es" />
+
+## Qué falta para batir al #1, el techo físico y la prueba final
+
+Construir una IA para el SuperManager ACB deja una enseñanza muy de cancha: el salto grande rara vez viene de un algoritmo más exótico, sino de respetar la física real del juego (ceros sin jugar, el +20 % por victoria con su covarianza, optimización exacta, partes médicos fechados, traducción de ligas extranjeras, Bróker adaptativo y cero fugas de precios). Con eso basta para competir en el quintil superior entre casi cien mil equipos y capturar casi seis de cada diez puntos del techo teórico perfecto durante trece jornadas seguidas.
+
+También enseña dónde está el **techo físico del baloncesto** (el error irreductible de Bayes). Pensemos en un titular típico de 25 minutos que lanza 5 tiros de dos (52 %), 5 triples (36 %) y 4 tiros libres (80 %): en la valoración ACB cada triple metido suma `+3` y fallado resta `-1`, un vaivén de `4 puntos` por un solo bote en el aro (`3 puntos` en cada tiro de dos). Solo el puro azar binomial de si esos 10 tiros entran o salen ya genera **`5,7 puntos` de desviación típica** antes de añadir rebotes, pérdidas, faltas o el `+20 %` por victoria. Por eso el suelo físico imposible de perforar en un partido suelto ronda **`RMSE ≈ 6,8–7,2`** (nuestro ensemble ya baja a **`7,80`**, con `MAE 4,974`): ningún algoritmo del mundo puede bajar a `RMSE 4` sin predecir el bote de la pelota.
+
+Lo que todavía separa a la máquina del número uno (esos 12,2 puntos porcentuales extra hacia el equipo ideal) no está en las actas pasadas, sino en fuentes externas que hoy faltan: líneas de *player props* y cuotas de apuestas justo antes del cierre, un monitor en vivo de las convocatorias de 12 jugadores antes de cada salto (aprovechando que el mercado cierra partido a partido) y validar todo sin tocar nada de la J14 a la J34. El siguiente paso es dejar correr el modelo cada semana en un servidor doméstico, sellar sus cuatro cambios antes del sábado, medirme contra él en público y **volver a mirarlo al final de la temporada** para ver el veredicto definitivo tras las 34 jornadas.
 
 ## Bonus: qué fichajes extranjeros recomienda el modelo para la ACB
 
