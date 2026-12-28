@@ -29,41 +29,41 @@ import LiveRoundBanner from "@/components/supermanager/LiveRoundBanner";
 
 I am a huge fan of Spain's <InlineBadgeLink href="https://www.acb.com/" icon="/images/leagues/acb-fav.png" label="Liga Endesa" />, cheering and suffering every weekend with <InlineBadgeLink href="https://www.sanpabloburgos.com/" icon="/images/leagues/spb-fav.png" label="San Pablo Burgos" />, and for the past two years I have been hooked every Friday on <InlineBadgeLink href="https://supermanager.acb.com/" icon="/images/leagues/sm.png" label="SuperManager ACB" bold />. The premise hooks you fast: on a tight budget you build a ten-man roster, score points from real weekend box scores, and try to grow your cash (the Bróker) while competing against nearly 100,000 teams.
 
-This 2026–27 season, my team EsoEsAntideportiva is holding up nicely at #11,810 through Round 13 (Top 12.0%, just 21.2 points shy of the official Top 10%). For scale: a solid ten-man weekend scores around 150–160 points, and 180+ is a monster round. That gave me a concrete benchmark: how far can an AI get playing SuperManager on its own? Can it beat you (and me)?
+This 2026–27 season, my team EsoEsAntideportiva sits at #13,410 through Round 14 (Top 13.6%, with 2,298.8 points). For scale: a solid ten-man weekend scores around 150–160 points, and 180+ is a monster round. That gave me a concrete benchmark: how far can an AI get playing SuperManager on its own? Can it beat you (and me)?
 
 <StatCalloutBand
   items={[
     {
-      value: "3,577.8",
+      value: "3,819.0",
       label: "Ideal team (ceiling)",
       detail: "100% crystal-ball oracle (4 transfers/wk)",
     },
     {
-      value: "2,559.8",
+      value: "2,697.0",
       label: "Best team (#1)",
-      detail: "Baskonia_Ron · #1 / 98,293 · 71.5% of ideal",
+      detail: "Baskonia_Ron · #1 / 98,662 · 70.6% of ideal",
     },
     {
-      value: "2,157.0",
-      label: "My team (#11,810)",
-      detail: "EsoEsAntideportiva · Top 12.0% · 60.3%",
+      value: "2,298.8",
+      label: "My team (#13,410)",
+      detail: "EsoEsAntideportiva · Top 13.6% · J14: 141.8 pts",
     },
     {
-      value: "2,047.8",
-      label: "Sharpest AI (4-Stage Ensemble)",
-      detail: "~Top 24% · Record 4.974 MAE · 7.80 active RMSE",
+      value: "2,290.8",
+      label: "Full CatBoost AI (J1–J14)",
+      detail: "~Top 14.4% · Live J14: 170.8 pts (+29.0 vs me)",
       accent: true,
     },
     {
-      value: "2,176.4",
-      label: "ACB-only AI (luckier J1–J13)",
-      detail: "~Top 10.2% · 5.023 MAE · 7.89 RMSE",
+      value: "2,337.8",
+      label: "ACB-only AI (J1–J14)",
+      detail: "~Top 10.0% · Live J14: 161.4 pts",
     },
   ]}
-  caption="Actual cumulative scoreboard through 13 rounds (J1–J13) across 98,293 Classic teams (94,050 active with >0 pts). Average error (MAE) measures how far off each player forecast is: lower is sharper."
+  caption="Actual cumulative scoreboard through 14 rounds (J1–J14, with J14 locked live before tip-off) across 98,662 Classic teams (94,430 active with >0 pts)."
 />
 
-The short answer is that **an AI already competes around the top 20–24% in Spain** with our sharpest forecaster (2,047.8 pts, beating more than three out of four human managers and landing 109.2 points behind my squad). And with a bit of luck on three Sundays it even sneaks into the Top 10% (2,176.4 pts); I will unpack that luck factor below.
+The short answer is that **an AI already competes head-to-head in the Top 10–15% of the observed official standings**: after Round 14 (our first untouched live prospective round, where the AI scored **170.8 points** against my 141.8), Full CatBoost stands at **2,290.8 points (~Top 14.4%)**, just **8.0 points** behind my squad. And the ACB-only variant, aided by three luckier Sundays, hits Top 10.0% (2,337.8 pts); I will unpack that luck factor below.
 
 That only happens once you stop treating the game like a chatbot prompt. A generic LLM does not know live prices, misses who played 35 minutes on Thursday in EuroLeague, and routinely hallucinates illegal rosters. Even connected to the web, it ends up hallucinating or copying popular community picks. So what did I actually build, and how does it work?
 
@@ -227,6 +227,15 @@ Here lies the core lesson of the project (and the luck caveat from the intro): *
 
 Against playable strategies with no crystal ball, the gap is clear: +838.6 points over the price-only control and +179.4 over chasing recent 5-game form, landing 37.0 points behind my squad (2,157.0) and well below the theoretical hindsight-only ideal ceiling (3,577.8). Transparently, while the fixed Bróker weight was calibrated out-of-sample on 2025–26, the 90% adaptive threshold was chosen after observing these thirteen rounds, so thirteen weeks alone are not yet conclusive proof.
 
+<aside class="not-prose my-7 border-l-2 border-[var(--sm-orange)] pl-4 py-0.5 font-sans">
+  <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--sm-orange)] mb-1">
+    First untouched live round (J14 · Dec 27, 2026)
+  </div>
+  <p class="m-0 text-sm text-foreground/85 leading-relaxed">
+    Locked before tip-off with zero parameter changes, Full CatBoost posted <strong>170.8 points</strong> (+23.7 above its 147.1 projection, led by Joel Soriano's 30.0 and Kobi Simmons's 25.2, both in the round's Ideal 10). It beat my squad by +29.0 points (141.8), Spain's #1 by +33.6 (137.2), and ACB-only by +9.4 (161.4), cutting my lead down to just 8.0 points (2,290.8 vs. 2,298.8).
+  </p>
+</aside>
+
 <SeasonTrajectoryChart client:visible lang="en" />
 
 <LeaderboardPercentileExplorer client:visible lang="en" />
@@ -247,7 +256,7 @@ That benchmark cut newcomer error from 4.891 to 4.832 and assembled a balanced r
 
 ## The squad round by round
 
-In the interactive board below you can follow the AI's squad week by week (J1→J13 + live J14★ forecast), toggle between Full CatBoost and ACB-only, and compare against Spain's #1 team and the continuous ideal roster obeying ≤ 4 weekly transfers.
+In the interactive board below you can follow the AI's squad week by week (J1→J14, including our first untouched live round in J14), toggle between Full CatBoost and ACB-only, and compare against Spain's #1 team and the continuous ideal roster obeying ≤ 4 weekly transfers.
 
 <CourtLineupOptimizer client:visible lang="en" />
 

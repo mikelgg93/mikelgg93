@@ -29,41 +29,41 @@ import LiveRoundBanner from "@/components/supermanager/LiveRoundBanner";
 
 Soy un gran fan de la <InlineBadgeLink href="https://www.acb.com/" icon="/images/leagues/acb-fav.png" label="Liga Endesa" />, animo y sufro cada finde con mi <InlineBadgeLink href="https://www.sanpabloburgos.com/" icon="/images/leagues/spb-fav.png" label="San Pa" />, y llevo dos años enganchado cada viernes al <InlineBadgeLink href="https://supermanager.acb.com/" icon="/images/leagues/sm.png" label="SuperManager ACB" bold />. La premisa engancha rápido: con un presupuesto ajustado montas un equipo de diez jugadores, sumas puntos según las actas reales del fin de semana e intentas hacer crecer tu dinero (el Bróker) compitiendo contra cerca de 100.000 equipos.
 
-Esta temporada 2026–27 mi equipo EsoEsAntideportiva no anda nada mal, marcha en el puesto #11.810 tras la Jornada 13 (Top 12,0 %, a solo 21,2 puntos del Top 10 % oficial). Para situar las cifras: un buen equipo ronda los 150–160 puntos por jornada y pasar de 180 es un jornadón. Con ese listón en mente, me picó la curiosidad: ¿hasta dónde puede llegar una IA jugando sola al SuperManager? ¿Puede ganarte (y ganarme)?
+Esta temporada 2026–27 mi equipo EsoEsAntideportiva marcha en el puesto #13.410 tras la Jornada 14 (Top 13,6 %, con 2.298,8 puntos). Para situar las cifras: un buen equipo ronda los 150–160 puntos por jornada y pasar de 180 es un jornadón. Con ese listón en mente, me picó la curiosidad: ¿hasta dónde puede llegar una IA jugando sola al SuperManager? ¿Puede ganarte (y ganarme)?
 
 <StatCalloutBand
   items={[
     {
-      value: "3.577,8",
+      value: "3.819,0",
       label: "Equipo ideal (techo)",
       detail: "100 % teórico con bola de cristal (4 cambios/sem.)",
     },
     {
-      value: "2.559,8",
+      value: "2.697,0",
       label: "Mejor equipo (#1)",
-      detail: "Baskonia_Ron · #1 / 98.293 · 71,5 % del ideal",
+      detail: "Baskonia_Ron · #1 / 98.662 · 70,6 % del ideal",
     },
     {
-      value: "2.157,0",
-      label: "Mi equipo (#11.810)",
-      detail: "EsoEsAntideportiva · Top 12,0 % · 60,3 %",
+      value: "2.298,8",
+      label: "Mi equipo (#13.410)",
+      detail: "EsoEsAntideportiva · Top 13,6 % · J14: 141,8 pts",
     },
     {
-      value: "2.047,8",
-      label: "IA menor error (Ensemble 4 etapas)",
-      detail: "~Top 24 % · MAE récord 4,974 · RMSE act. 7,80",
+      value: "2.290,8",
+      label: "IA CatBoost completo (J1–J14)",
+      detail: "~Top 14,4 % · J14 en vivo: 170,8 pts (+29,0 vs mí)",
       accent: true,
     },
     {
-      value: "2.176,4",
-      label: "IA solo ACB (con suerte J1–J13)",
-      detail: "~Top 10,2 % · MAE 5,023 · RMSE 7,89",
+      value: "2.337,8",
+      label: "IA solo ACB (J1–J14)",
+      detail: "~Top 10,0 % · J14 en vivo: 161,4 pts",
     },
   ]}
-  caption="Marcador real acumulado tras 13 jornadas (J1–J13) sobre 98.293 equipos del Clásico (94.050 activos con >0 pts). El error medio (MAE) mide cuánto se equivoca cada predicción por jugador: cuanto menor, más preciso."
+  caption="Marcador real acumulado tras 14 jornadas (J1–J14, con J14 congelada en vivo antes del cierre) sobre 98.662 equipos del Clásico (94.430 activos con >0 pts)."
 />
 
-La respuesta corta es que **una IA ya compite en torno al 20–24 % superior de toda España** con el predictor más preciso (2.047,8 pts, ganando a más de tres de cada cuatro mánagers humanos y a 109,2 puntos de mi equipo). Y con un poco de suerte en tres domingos se cuela incluso en el Top 10 % (2.176,4 pts); luego explico exactamente eso de la suerte.
+La respuesta corta es que **una IA ya compite de tú a tú en el Top 10–15 % de la clasificación oficial observada**: tras la Jornada 14 (la primera jugada 100 % en vivo sin tocar nada, donde la IA firmó **170,8 puntos** frente a mis 141,8), el modelo completo se coloca en **2.290,8 puntos (~Top 14,4 %)**, a solo **8,0 puntos** de mi equipo. Y la variante solo ACB, con algo más de suerte en tres domingos, toca el Top 10,0 % (2.337,8 pts); luego explico exactamente ese factor suerte.
 
 Pero eso solo ocurre cuando dejas de pedirle consejos a un chatbot. Un LLM genérico no conoce los precios vivos del mercado, ignora quién jugó 35 minutos el jueves en Euroliga y se salta las reglas de plantilla a la primera de cambio. Incluso conectándolo a internet, acabaría alucinando o copiando a Luisheel. Entonces, ¿qué se ha usado y cómo funciona?
 
@@ -227,6 +227,15 @@ Aquí está la gran lección del proyecto (y lo de la suerte del principio): **�
 
 Frente a estrategias jugables sin bola de cristal, el salto es nítido: saca +838,6 puntos al control por precio y +179,4 a perseguir la forma reciente de los últimos 5 partidos, quedando a 37,0 puntos de mi equipo (2.157,0) y todavía lejos del techo teórico del equipo ideal con conocimiento del futuro (3.577,8). Conviene ser transparente: aunque el peso fijo del Bróker se calibró fuera de muestra en 2025–26, el umbral adaptativo del 90 % se eligió observando estas trece jornadas, así que 13 jornadas todavía no son una prueba definitiva.
 
+<aside class="not-prose my-7 border-l-2 border-[var(--sm-orange)] pl-4 py-0.5 font-sans">
+  <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--sm-orange)] mb-1">
+    Primera jornada 100 % en vivo (J14 · 27 dic 2026)
+  </div>
+  <p class="m-0 text-sm text-foreground/85 leading-relaxed">
+    Congelada antes del cierre sin tocar un solo parámetro, la plantilla de CatBoost completo sumó <strong>170,8 puntos</strong> (+23,7 sobre su previsión de 147,1, con Joel Soriano en 30,0 y Kobi Simmons en 25,2, ambos en el 10 ideal de la jornada). Batió en +29,0 puntos a mi equipo (141,8), en +33,6 al #1 de España (137,2) y en +9,4 al modelo solo ACB (161,4), recortando la distancia conmigo a solo 8,0 puntos (2.290,8 vs 2.298,8).
+  </p>
+</aside>
+
 <SeasonTrajectoryChart client:visible lang="es" />
 
 <LeaderboardPercentileExplorer client:visible lang="es" />
@@ -247,7 +256,7 @@ Esa traducción bajó el error en debutantes de 4,891 a 4,832 y armó una planti
 
 ## El equipo jornada a jornada
 
-En la pizarra interactiva puedes recorrer el equipo de la IA semana a semana (J1→J13 + predicción en vivo de la J14★), alternar entre CatBoost completo y solo ACB, y compararlo con el #1 de España y el equipo ideal con hasta 4 cambios semanales.
+En la pizarra interactiva puedes recorrer el equipo de la IA semana a semana (J1→J14, con la J14 jugada en vivo tras congelar los cambios), alternar entre CatBoost completo y solo ACB, y compararlo con el #1 de España y el equipo ideal con hasta 4 cambios semanales.
 
 <CourtLineupOptimizer client:visible lang="es" />
 
