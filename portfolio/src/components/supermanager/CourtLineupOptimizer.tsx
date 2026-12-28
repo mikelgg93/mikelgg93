@@ -775,8 +775,8 @@ export default function CourtLineupOptimizer({
 							<span className="font-sans text-[10px] uppercase tracking-wider text-muted-foreground">
 								{isForecast
 									? es
-										? "Predicción en vivo · Próxima jornada (J14)"
-										: "Live prospective forecast · Next round (J14)"
+										? `Predicción en vivo · Próxima jornada (J${round.round})`
+										: `Live prospective forecast · Next round (J${round.round})`
 									: es
 										? `Marcador de la jornada (${round.shortLabel})`
 										: `Round scoreboard (${round.shortLabel})`}

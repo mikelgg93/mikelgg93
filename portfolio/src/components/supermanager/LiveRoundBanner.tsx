@@ -5,15 +5,15 @@ interface LiveRoundBannerProps {
 	lang?: "en" | "es";
 }
 
-// Active live matchday window for J14 (Dec 27, 2026, 11:30–23:59 CET)
-const LIVE_START_MS = Date.parse("2026-12-27T11:30:00+01:00");
-const LIVE_END_MS = Date.parse("2026-12-27T23:59:59+01:00");
+// Active live matchday window for J15 (Dec 30, 2026, 17:00–23:59 CET)
+const LIVE_START_MS = Date.parse("2026-12-30T17:00:00+01:00");
+const LIVE_END_MS = Date.parse("2026-12-30T23:59:59+01:00");
 
 export default function LiveRoundBanner({ lang = "en" }: LiveRoundBannerProps) {
 	const es = lang === "es";
 	const [isLive, setIsLive] = useState(false);
 
-	const j14 = REAL_AI_ROUNDS_J1_J12.find((r) => r.round === 14);
+	const j15 = REAL_AI_ROUNDS_J1_J12.find((r) => r.round === 15);
 
 	useEffect(() => {
 		const check = () => {
@@ -25,7 +25,7 @@ export default function LiveRoundBanner({ lang = "en" }: LiveRoundBannerProps) {
 		return () => window.clearInterval(id);
 	}, []);
 
-	if (!isLive || !j14) return null;
+	if (!isLive || !j15) return null;
 
 	const fmt = (v: number) =>
 		es ? v.toFixed(1).replace(".", ",") : v.toFixed(1);
@@ -46,13 +46,13 @@ export default function LiveRoundBanner({ lang = "en" }: LiveRoundBannerProps) {
 						<span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
 						<span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
 					</span>
-					{es ? "En directo · J14" : "Live · Round 14"}
+					{es ? "En directo · J15" : "Live · Round 15"}
 				</span>
 				<span className="text-muted-foreground">·</span>
 				<span className="text-foreground font-medium tabular-nums">
 					{es
-						? `IA proyecta ${fmt(j14.predPts)} pts (10/10 disponibles · ${j14.transfers} cambios)`
-						: `AI projects ${fmt(j14.predPts)} pts (10/10 active · ${j14.transfers} swaps)`}
+						? `IA proyecta ${fmt(j15.predPts)} pts (5 partidos computables · ${j15.transfers} cambios)`
+						: `AI projects ${fmt(j15.predPts)} pts (5 computing games · ${j15.transfers} swaps)`}
 				</span>
 			</div>
 
@@ -61,7 +61,7 @@ export default function LiveRoundBanner({ lang = "en" }: LiveRoundBannerProps) {
 				onClick={scrollToBoard}
 				className="text-xs font-medium text-[var(--sm-orange)] hover:underline cursor-pointer"
 			>
-				{es ? "Ver equipo J14 ↓" : "View J14 squad ↓"}
+				{es ? "Ver equipo J15 ↓" : "View J15 squad ↓"}
 			</button>
 		</div>
 	);
