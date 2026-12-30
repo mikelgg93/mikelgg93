@@ -241,7 +241,7 @@ function PlayerTile({
 				)}
 
 				<span
-					className={`absolute top-1 left-1 px-1 py-0.5 rounded-[3px] font-sans text-[8.5px] font-semibold leading-none tabular-nums ${
+					className={`absolute top-1 left-1 px-1 py-0.5 rounded-[3px] font-sans text-[7.5px] sm:text-[8.5px] font-semibold leading-none tabular-nums ${
 						pl.swappedIn
 							? "bg-[var(--sm-orange)] text-white"
 							: "bg-background/85 text-foreground"
@@ -272,7 +272,9 @@ function PlayerTile({
 				{pl.logo && (
 					<span
 						className={`absolute bottom-1 left-1 rounded-full bg-white shadow-sm ring-1 ring-black/10 p-0.5 flex items-center justify-center overflow-hidden ${
-							hasTransfer ? "w-4.5 h-4.5" : "w-6 h-6"
+							hasTransfer
+								? "w-3.5 h-3.5 sm:w-4.5 sm:h-4.5"
+								: "w-4.5 h-4.5 sm:w-6 sm:h-6"
 						}`}
 					>
 						<img
@@ -292,12 +294,12 @@ function PlayerTile({
 								? "En el 10 ideal de la jornada"
 								: "Finished in the round's Ideal 10"
 						}
-						className="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-amber-400/95 text-amber-950 shadow-sm ring-1 ring-amber-950/20 flex items-center justify-center"
+						className="absolute bottom-1 right-1 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-amber-400/95 text-amber-950 shadow-sm ring-1 ring-amber-950/20 flex items-center justify-center"
 					>
 						<svg
 							viewBox="0 0 20 20"
 							fill="currentColor"
-							className="w-3 h-3"
+							className="w-2.5 h-2.5 sm:w-3 sm:h-3"
 							aria-hidden="true"
 						>
 							<path d="M2.5 15h15v1.5h-15V15zm1-1.5L2 6.5l4.2 3L10 4.5l3.8 5L18 6.5l-1.5 7h-13z" />
@@ -589,7 +591,7 @@ export default function CourtLineupOptimizer({
 			{/* SuperManager Vertical Full-Court Lineup + Right Ledger */}
 			<div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 				<div className="lg:col-span-7">
-					<div className="relative rounded-md border border-border/80 bg-muted/15 dark:bg-[#16181c] p-3 sm:p-4 overflow-hidden">
+					<div className="relative rounded-md border border-border/80 bg-muted/15 dark:bg-[#16181c] p-2 sm:p-4 overflow-hidden">
 						<svg
 							viewBox="0 0 420 510"
 							preserveAspectRatio="none"
@@ -663,28 +665,32 @@ export default function CourtLineupOptimizer({
 							/>
 						</svg>
 
-						<div className="relative z-10 space-y-3 sm:space-y-4 py-1">
-							<div className="grid grid-cols-2 gap-2.5 sm:gap-3 max-w-[205px] sm:max-w-[220px] mx-auto">
-								{guards.map((pl) => (
-									<PlayerTile
+						<div className="relative z-10 space-y-2.5 sm:space-y-4 py-1">
+							<div className="grid grid-cols-4 gap-1.5 sm:gap-2.5">
+								{guards.map((pl, idx) => (
+									<div
 										key={`${round.id}-${pl.nick}`}
-										pl={pl}
-										selected={pl.nick === selectedPlayer.nick}
-										isForecast={isForecast}
-										isIdeal={
-											!isForecast &&
-											Boolean(IDEAL_10_BY_ROUND[round.round]?.has(pl.nick))
-										}
-										es={es}
-										onSelect={() => {
-											setPlaying(false);
-											setSelectedNick(pl.nick);
-										}}
-									/>
+										className={idx === 0 ? "col-start-2" : ""}
+									>
+										<PlayerTile
+											pl={pl}
+											selected={pl.nick === selectedPlayer.nick}
+											isForecast={isForecast}
+											isIdeal={
+												!isForecast &&
+												Boolean(IDEAL_10_BY_ROUND[round.round]?.has(pl.nick))
+											}
+											es={es}
+											onSelect={() => {
+												setPlaying(false);
+												setSelectedNick(pl.nick);
+											}}
+										/>
+									</div>
 								))}
 							</div>
 
-							<div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+							<div className="grid grid-cols-4 gap-1.5 sm:gap-2.5">
 								{wings.map((pl) => (
 									<PlayerTile
 										key={`${round.id}-${pl.nick}`}
@@ -704,7 +710,7 @@ export default function CourtLineupOptimizer({
 								))}
 							</div>
 
-							<div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+							<div className="grid grid-cols-4 gap-1.5 sm:gap-2.5">
 								{bigs.map((pl) => (
 									<PlayerTile
 										key={`${round.id}-${pl.nick}`}
