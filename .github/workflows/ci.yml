@@ -24,6 +24,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Copy & decrypt data
+        run: ./decypher.sh
+        env:
+          PASS: ${{ secrets.PASS }}
+
       - name: Setup Bun 1.5
         uses: oven-sh/setup-bun@v2
         with:
