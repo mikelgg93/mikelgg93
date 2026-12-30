@@ -5,11 +5,7 @@ import { biconicSag, type EyePrescription } from "./eyeModels";
 const RADIAL = 32,
 	ANGULAR = 80;
 export type Patch =
-	| "frontCornea"
-	| "backCornea"
-	| "frontLens"
-	| "backLens"
-	| "retina";
+	"frontCornea" | "backCornea" | "frontLens" | "backLens" | "retina";
 export const PATCHES: Patch[] = [
 	"frontCornea",
 	"backCornea",

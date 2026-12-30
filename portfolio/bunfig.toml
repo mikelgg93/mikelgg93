@@ -1,0 +1,5 @@
+[fmt]
+useTabs = true
+singleQuote = false
+
+[lint]

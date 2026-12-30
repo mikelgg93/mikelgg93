@@ -121,11 +121,7 @@ export function gazePose(horizontal: number, vertical: number) {
 }
 
 export type MuscleSelection =
-	| MuscleId
-	| "all"
-	| "horizontal"
-	| "vertical"
-	| "obliques";
+	MuscleId | "all" | "horizontal" | "vertical" | "obliques";
 export function highlightedMuscles(
 	selection: MuscleSelection,
 ): readonly MuscleId[] {

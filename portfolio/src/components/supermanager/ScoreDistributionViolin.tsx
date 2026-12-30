@@ -91,8 +91,11 @@ function buildViolinPath(
 	maxHalfH: number,
 ): string {
 	if (points.length < 2) return "";
-	const top = points.map(([x, d]) => [xScale(x), cy - d * maxHalfH]);
-	const bot = [...points]
+	const top: [number, number][] = points.map(([x, d]) => [
+		xScale(x),
+		cy - d * maxHalfH,
+	]);
+	const bot: [number, number][] = [...points]
 		.reverse()
 		.map(([x, d]) => [xScale(x), cy + d * maxHalfH]);
 	const all = [...top, ...bot];

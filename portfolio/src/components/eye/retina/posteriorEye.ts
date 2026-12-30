@@ -1195,11 +1195,9 @@ export function createPosteriorEye({
 	for (const material of clippableMaterials)
 		material.clippingPlanes = cutPlanes;
 	const retinaMat = parts.get("retina")?.whole.material as
-		| THREE.MeshPhysicalMaterial
-		| undefined;
+		THREE.MeshPhysicalMaterial | undefined;
 	const showCapillaries = retinaMat?.userData.showCapillaries as
-		| { value: number }
-		| undefined;
+		{ value: number } | undefined;
 	return {
 		group,
 		update(

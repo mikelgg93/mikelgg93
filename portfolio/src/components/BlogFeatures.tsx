@@ -24,8 +24,7 @@ export default function BlogFeatures() {
 		setIsIosSafari(isIos && isSafari);
 
 		const article = document.querySelector("article")?.cloneNode(true) as
-			| HTMLElement
-			| undefined;
+			HTMLElement | undefined;
 		article
 			?.querySelectorAll(".interactive-viewer, nav, pre")
 			.forEach((node) => {

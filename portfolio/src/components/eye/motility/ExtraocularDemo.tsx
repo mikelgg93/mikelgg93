@@ -234,8 +234,8 @@ export default function ExtraocularDemo({
 					(!motion ||
 						Boolean(
 							leftResult?.converged &&
-								leftCmd !== null &&
-								leftCmd.residual < 1e-7,
+							leftCmd !== null &&
+							leftCmd.residual < 1e-7,
 						));
 				if (valid) {
 					eyes[0]!.goal.copy(right.q);

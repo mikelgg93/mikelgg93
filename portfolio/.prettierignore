@@ -1,0 +1,7 @@
+dist/
+.astro/
+public/citations.json
+**/*.css
+**/*.astro
+**/*.mdx
+**/*.md

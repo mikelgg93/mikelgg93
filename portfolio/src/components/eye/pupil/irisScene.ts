@@ -79,7 +79,7 @@ void main() {
   if (dist > irisRadius) discard;
 
   float angle = atan(vUv.y - center.y, vUv.x - center.x);
-  
+
   // Static anatomical irregularity; diameter changes drive the deformation.
   float constriction = (1.0 - smoothstep(0.05, 0.35, uPupilRadius));
   float pupilEllipse = (cos(angle*2.0 - 0.5)*0.003) * (constriction + 0.2); // very subtle elliptical stretch
@@ -219,8 +219,8 @@ export function createIrisScene(
 ): IrisScene {
 	const params: IrisParams = { ...initial };
 	let onFrame:
-		| ((dt: number, elapsed: number, reducedMotion: boolean) => void)
-		| null = null;
+		((dt: number, elapsed: number, reducedMotion: boolean) => void) | null =
+		null;
 	let debugCb: (() => Record<string, unknown>) | null = null;
 
 	const scene = new THREE.Scene();

@@ -210,10 +210,7 @@ export function lengthFactors(normalized: number) {
 	};
 }
 export type Condition =
-	| "baseline"
-	| "lr-weakness"
-	| "so-weakness"
-	| "ir-restriction";
+	"baseline" | "lr-weakness" | "so-weakness" | "ir-restriction";
 export type Activation = Record<MuscleId, number>;
 const ids = muscles.map((m) => m.id);
 export function rotationVector(q: THREE.Quaternion) {

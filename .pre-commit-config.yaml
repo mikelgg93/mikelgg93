@@ -12,8 +12,17 @@ repos:
       - id: ruff
         args: [--fix]
       - id: ruff-format
-  - repo: https://github.com/biomejs/pre-commit
-    rev: v2.5.5
+  - repo: local
     hooks:
-      - id: biome-check
-        additional_dependencies: ["@biomejs/biome@2.5.5"]
+      - id: bun-fmt-check
+        name: bun fmt --check (portfolio)
+        entry: bash -c 'cd portfolio && bun fmt --no-script --check'
+        language: system
+        files: ^portfolio/.*\.(ts|tsx|js|jsx|mjs|cjs|json)$
+        pass_filenames: false
+      - id: bun-lint
+        name: bun lint (portfolio)
+        entry: bash -c 'cd portfolio && bun lint --no-script'
+        language: system
+        files: ^portfolio/.*\.(ts|tsx|js|jsx|mjs|cjs)$
+        pass_filenames: false
