@@ -5,27 +5,30 @@ interface LiveRoundBannerProps {
 	lang?: "en" | "es";
 }
 
-// Active live matchday window for J15 (Dec 30, 2026, 17:00–23:59 CET)
+// Active matchday window for J15 (all day Dec 30, 2026 CET; tip-off at 17:00 CET)
+const MATCHDAY_START_MS = Date.parse("2026-12-30T00:00:00+01:00");
 const LIVE_START_MS = Date.parse("2026-12-30T17:00:00+01:00");
 const LIVE_END_MS = Date.parse("2026-12-30T23:59:59+01:00");
 
 export default function LiveRoundBanner({ lang = "en" }: LiveRoundBannerProps) {
 	const es = lang === "es";
-	const [isLive, setIsLive] = useState(false);
+	const [phase, setPhase] = useState<"hidden" | "pre" | "live">("hidden");
 
 	const j15 = REAL_AI_ROUNDS_J1_J12.find((r) => r.round === 15);
 
 	useEffect(() => {
 		const check = () => {
 			const now = Date.now();
-			setIsLive(now >= LIVE_START_MS && now <= LIVE_END_MS);
+			if (now >= LIVE_START_MS && now <= LIVE_END_MS) setPhase("live");
+			else if (now >= MATCHDAY_START_MS && now < LIVE_START_MS) setPhase("pre");
+			else setPhase("hidden");
 		};
 		check();
 		const id = window.setInterval(check, 60_000);
 		return () => window.clearInterval(id);
 	}, []);
 
-	if (!isLive || !j15) return null;
+	if (phase === "hidden" || !j15) return null;
 
 	const fmt = (v: number) =>
 		es ? v.toFixed(1).replace(".", ",") : v.toFixed(1);
@@ -46,7 +49,13 @@ export default function LiveRoundBanner({ lang = "en" }: LiveRoundBannerProps) {
 						<span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
 						<span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
 					</span>
-					{es ? "En directo · J15" : "Live · Round 15"}
+					{phase === "live"
+						? es
+							? "En directo · J15"
+							: "Live · Round 15"
+						: es
+							? "Hoy hay jornada · J15 (17:00)"
+							: "Matchday today · Round 15 (17:00)"}
 				</span>
 				<span className="text-muted-foreground">·</span>
 				<span className="text-foreground font-medium tabular-nums">
