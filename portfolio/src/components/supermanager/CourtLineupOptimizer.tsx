@@ -4,6 +4,7 @@ import {
 	type Position,
 	REAL_AI_ROUNDS_J1_J12,
 	REAL_AI_ROUNDS_V1_J1_J14,
+	REAL_IDEAL_ROUNDS_J1_J15,
 	type RealCourtPlayer,
 } from "./j12Data";
 
@@ -232,7 +233,7 @@ function PlayerTile({
 			} ${
 				selected
 					? "border-foreground ring-1 ring-foreground/60 -translate-y-0.5"
-					: pl.swappedIn
+					: pl.swappedIn || pl.pickedByAi
 						? "border-[var(--sm-orange)]"
 						: "border-border/70 hover:border-foreground/50"
 			}`}
@@ -254,7 +255,7 @@ function PlayerTile({
 
 				<span
 					className={`absolute top-1 left-1 px-1 py-0.5 rounded-[3px] font-sans text-[7.5px] sm:text-[8.5px] font-semibold leading-none tabular-nums ${
-						pl.swappedIn
+						pl.swappedIn || pl.pickedByAi
 							? "bg-[var(--sm-orange)] text-white"
 							: "bg-background/85 text-foreground"
 					}`}
@@ -328,6 +329,20 @@ function PlayerTile({
 				>
 					{pl.nick}
 				</div>
+				<div
+					className="font-sans text-[7.5px] sm:text-[8.5px] text-muted-foreground tabular-nums truncate leading-tight"
+					title={
+						pl.q10 !== undefined && pl.q90 !== undefined
+							? `${es ? "Media estimada" : "Est. mean"}: ${pl.pred.toFixed(1)} (P10 ${pl.q10.toFixed(1)} – P90 ${pl.q90.toFixed(1)})`
+							: `${es ? "Media estimada" : "Est. mean"}: ${pl.pred.toFixed(1)}`
+					}
+				>
+					{isForecast
+						? pl.q10 !== undefined && pl.q90 !== undefined
+							? `${pl.q10.toFixed(0)}–${pl.q90.toFixed(0)}`
+							: `~${pl.pred.toFixed(1)}`
+						: `${es ? "est" : "est"} ${pl.pred.toFixed(1)}${pl.q10 !== undefined && pl.q90 !== undefined ? ` (${pl.q10.toFixed(0)}–${pl.q90.toFixed(0)})` : ""}`}
+				</div>
 			</div>
 			<div
 				className="w-full h-[3px]"
@@ -393,15 +408,19 @@ export default function CourtLineupOptimizer({
 	const lockedIdx = isLocked ? Math.max(0, onlyRound - 1) : 0;
 	const figRef = useRef<HTMLElement>(null);
 	const userInteractedRef = useRef<boolean>(isLocked);
-	const [modelKey, setModelKey] = useState<"v2" | "v1">("v2");
+	const [modelKey, setModelKey] = useState<"v2" | "v1" | "ideal">("v2");
 	const defaultIdx = isLocked
 		? lockedIdx
 		: Math.max(0, REAL_AI_ROUNDS_J1_J12.length - 1);
 	const [roundIdx, setRoundIdx] = useState<number>(defaultIdx);
 	const [playing, setPlaying] = useState<boolean>(false);
 	const roundsList =
-		modelKey === "v2" ? REAL_AI_ROUNDS_J1_J12 : REAL_AI_ROUNDS_V1_J1_J14;
-	const round = roundsList[roundIdx] ?? roundsList[0]!;
+		modelKey === "v2"
+			? REAL_AI_ROUNDS_J1_J12
+			: modelKey === "v1"
+				? REAL_AI_ROUNDS_V1_J1_J14
+				: REAL_IDEAL_ROUNDS_J1_J15;
+	const round = roundsList[roundIdx] ?? roundsList[roundsList.length - 1]!;
 	const [selectedNick, setSelectedNick] = useState<string>(
 		round.players[0]!.nick,
 	);
@@ -469,7 +488,7 @@ export default function CourtLineupOptimizer({
 			ref={figRef}
 			className="not-prose my-10 border-y border-border/60 py-7"
 		>
-			{/* Model Switcher: Best MAE (v2) vs Best J1–J13 Score (v1) */}
+			{/* Model Switcher: Full CatBoost (v2) vs ACB-only (v1) vs Ideal 10 */}
 			{!isLocked && (
 				<div className="flex flex-wrap items-center gap-2 mb-4">
 					{(
@@ -477,14 +496,20 @@ export default function CourtLineupOptimizer({
 							[
 								"v2",
 								es
-									? "CatBoost completo · Menor error (4,989 · 2.120,0 pts)"
-									: "Full CatBoost · Lowest error (4.989 · 2,120.0 pts)",
+									? "CatBoost completo · Menor error (2.478,4 pts · Top 12,5 %)"
+									: "Full CatBoost · Lowest error (2,478.4 pts · Top 12.5%)",
 							],
 							[
 								"v1",
 								es
-									? "CatBoost solo ACB · Mayor puntuación (~Top 10,2 % · 2.176,4 pts)"
-									: "ACB-only CatBoost · Highest score (~Top 10.2% · 2,176.4 pts)",
+									? "CatBoost solo ACB · Mayor puntuación (2.525,4 pts · Top 8,9 %)"
+									: "ACB-only CatBoost · Highest score (2,525.4 pts · Top 8.9%)",
+							],
+							[
+								"ideal",
+								es
+									? "Equipo ideal de la jornada (con estimaciones IA)"
+									: "Round Ideal 10 (with AI pre-game forecasts)",
 							],
 						] as const
 					).map(([id, label]) => {
@@ -500,10 +525,15 @@ export default function CourtLineupOptimizer({
 									const targetList =
 										id === "v2"
 											? REAL_AI_ROUNDS_J1_J12
-											: REAL_AI_ROUNDS_V1_J1_J14;
-									const r = targetList[roundIdx] ?? targetList[0]!;
+											: id === "v1"
+												? REAL_AI_ROUNDS_V1_J1_J14
+												: REAL_IDEAL_ROUNDS_J1_J15;
+									const nextIdx = Math.min(roundIdx, targetList.length - 1);
+									setRoundIdx(nextIdx);
+									const r = targetList[nextIdx] ?? targetList[0]!;
 									const focus =
-										r.players.find((p) => p.swappedIn) ?? r.players[0]!;
+										r.players.find((p) => p.swappedIn || p.pickedByAi) ??
+										r.players[0]!;
 									setSelectedNick(focus.nick);
 								}}
 								className={`px-2.5 py-1.5 rounded-sm border font-sans text-[11px] transition-colors cursor-pointer ${
@@ -519,7 +549,7 @@ export default function CourtLineupOptimizer({
 				</div>
 			)}
 
-			{/* Header & J1–J14 Round Switcher + Play */}
+			{/* Header & J1–J16 Round Switcher + Play */}
 			<div className="flex flex-wrap items-baseline justify-between gap-4 mb-5">
 				<div>
 					<div className="font-sans text-sm font-medium text-foreground">
@@ -527,18 +557,26 @@ export default function CourtLineupOptimizer({
 							? es
 								? `Plantilla inicial real de la IA en la Jornada ${round.round} (5,00 M€)`
 								: `Actual AI starting ten-man roster in Round ${round.round} (€5.00M)`
-							: es
-								? "Equipo real de la IA por jornada (J1–J13 + predicción en vivo J14)"
-								: "Real AI roster by round (J1–J13 + live J14 forecast)"}
+							: modelKey === "ideal"
+								? es
+									? `Equipo ideal de la Jornada ${round.round} · Valoración real vs. estimación previa de la IA`
+									: `Round ${round.round} Ideal 10 · Actual score vs. AI pre-game forecast`
+								: es
+									? "Equipo real de la IA por jornada (J1–J15 + predicción en vivo J16★)"
+									: "Real AI roster by round (J1–J15 + live J16★ forecast)"}
 					</div>
 					<div className="font-sans text-[11px] text-muted-foreground mt-0.5">
-						{isForecast
+						{modelKey === "ideal"
 							? es
-								? `Predicción en vivo J14 (cierre 27 dic · 12:00 CET): ${fmtNum(round.predPts)} pts proyectados · ${round.transfers} cambios`
-								: `Live J14 forecast (locks Dec 27 · 12:00 CET): ${fmtNum(round.predPts)} projected pts · ${round.transfers} swaps`
-							: es
-								? `Ranking acumulado J1–J${round.round}: Top ${fmtNum(cumTopPct)} % de 98.828 equipos (${fmtNum(round.cumAiPts)} pts)`
-								: `Cumulative J1–J${round.round} rank: Top ${fmtNum(cumTopPct)}% of 98,828 teams (${fmtNum(round.cumAiPts)} pts)`}
+								? `10 ideal J${round.round}: ${fmtNum(round.aiPts)} pts reales (la IA estimaba ${fmtNum(round.predPts)} pts · ${round.players.filter((p) => p.pickedByAi).length}/10 fichados por la IA)`
+								: `Round ${round.round} Ideal 10: ${fmtNum(round.aiPts)} actual pts (AI projected ${fmtNum(round.predPts)} pts · ${round.players.filter((p) => p.pickedByAi).length}/10 drafted by AI)`
+							: isForecast
+								? es
+									? `Predicción en vivo J${round.round} (cierre 2 ene · 18:00 CET): ${fmtNum(round.predPts)} pts proyectados · ${round.transfers} cambios`
+									: `Live J${round.round} forecast (locks Jan 2 · 18:00 CET): ${fmtNum(round.predPts)} projected pts · ${round.transfers} swaps`
+								: es
+									? `Ranking acumulado J1–J${round.round}: Top ${fmtNum(cumTopPct)} % de 98.828 equipos (${fmtNum(round.cumAiPts)} pts)`
+									: `Cumulative J1–J${round.round} rank: Top ${fmtNum(cumTopPct)}% of 98,828 teams (${fmtNum(round.cumAiPts)} pts)`}
 					</div>
 				</div>
 
@@ -835,14 +873,22 @@ export default function CourtLineupOptimizer({
 							</div>
 							<div className="rounded-sm border border-[var(--sm-orange)]/40 bg-[var(--sm-orange)]/5 px-2.5 py-1.5">
 								<div className="text-[10px] text-muted-foreground">
-									{es ? "Real IA · Ranking" : "AI Actual · Rank"}
+									{modelKey === "ideal"
+										? es
+											? "Real 10 ideal"
+											: "Ideal 10 Actual"
+										: es
+											? "Real IA · Ranking"
+											: "AI Actual · Rank"}
 								</div>
 								<div className="text-[var(--sm-orange)] font-semibold text-xs">
 									{isForecast
 										? es
-											? "27 dic"
-											: "Dec 27"
-										: `${fmtNum(round.aiPts)} · Top ${fmtNum(cumTopPct)}%`}
+											? "2–3 ene"
+											: "Jan 2–3"
+										: modelKey === "ideal"
+											? `${fmtNum(round.aiPts)} (${round.players.filter((p) => p.pickedByAi).length}/10 IA)`
+											: `${fmtNum(round.aiPts)} · Top ${fmtNum(cumTopPct)}%`}
 								</div>
 							</div>
 							<div className="rounded-sm border border-border/50 bg-muted/20 px-2.5 py-1.5">
@@ -898,17 +944,76 @@ export default function CourtLineupOptimizer({
 									<span>{selectedPlayer.teamShort}</span>
 									<span>·</span>
 									<span>{selectedPlayer.pos}</span>
-									<span>·</span>
-									<span className="tabular-nums text-foreground font-medium">
-										{isForecast
-											? `${es ? "prev." : "pred."} ${fmtNum(selectedPlayer.pred)}`
-											: `${fmtNum(selectedPlayer.pts)} ${es ? "real" : "actual"}`}
-									</span>
-									{!isForecast && (
-										<span className="tabular-nums">
-											({es ? "prev." : "pred."} {fmtNum(selectedPlayer.pred)})
-										</span>
+									{modelKey === "ideal" && (
+										<>
+											<span>·</span>
+											<span
+												className={
+													selectedPlayer.pickedByAi
+														? "text-[var(--sm-orange)] font-semibold"
+														: "text-muted-foreground"
+												}
+											>
+												{selectedPlayer.pickedByAi
+													? es
+														? "✓ Fichado por la IA"
+														: "✓ Drafted by AI"
+													: es
+														? "No elegido por la IA"
+														: "Not drafted by AI"}
+											</span>
+										</>
 									)}
+								</div>
+							</div>
+						</div>
+
+						{/* Explicit Real vs Estimated Mean (P10–P90) bar */}
+						<div className="mt-3 grid grid-cols-2 gap-2 font-sans text-[11px] tabular-nums">
+							<div className="rounded-sm border border-border/50 bg-muted/20 px-2.5 py-1.5">
+								<div className="text-[10px] text-muted-foreground">
+									{es ? "Valoración real" : "Actual score"}
+								</div>
+								<div className="flex items-baseline gap-1.5">
+									<span className="text-foreground font-semibold text-xs">
+										{isForecast ? "—" : `${fmtNum(selectedPlayer.pts)} pts`}
+									</span>
+									{!isForecast &&
+										selectedPlayer.q10 !== undefined &&
+										selectedPlayer.q90 !== undefined && (
+											<span
+												className={`text-[9.5px] font-semibold ${
+													selectedPlayer.pts > selectedPlayer.q90
+														? "text-emerald-600 dark:text-emerald-400"
+														: selectedPlayer.pts < selectedPlayer.q10
+															? "text-rose-500"
+															: "text-muted-foreground"
+												}`}
+											>
+												{selectedPlayer.pts > selectedPlayer.q90
+													? "▲ > P90"
+													: selectedPlayer.pts < selectedPlayer.q10
+														? "▼ < P10"
+														: es
+															? "En banda"
+															: "In band"}
+											</span>
+										)}
+								</div>
+							</div>
+							<div className="rounded-sm border border-border/50 bg-muted/20 px-2.5 py-1.5">
+								<div className="text-[10px] text-muted-foreground">
+									{es ? "Media est. (P10–P90)" : "Est. mean (P10–P90)"}
+								</div>
+								<div className="text-foreground font-semibold text-xs">
+									{fmtNum(selectedPlayer.pred)}
+									{selectedPlayer.q10 !== undefined &&
+										selectedPlayer.q90 !== undefined && (
+											<span className="font-normal text-[10.5px] text-muted-foreground ml-1">
+												({fmtNum(selectedPlayer.q10)} –{" "}
+												{fmtNum(selectedPlayer.q90)})
+											</span>
+										)}
 								</div>
 							</div>
 						</div>
