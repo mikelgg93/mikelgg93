@@ -5,7 +5,7 @@ interface ScoreDistributionViolinProps {
 }
 
 interface ViolinProfile {
-	id: "steady" | "explosive";
+	id: "oriola" | "pradilla";
 	titleEn: string;
 	titleEs: string;
 	subtitleEn: string;
@@ -18,68 +18,70 @@ interface ViolinProfile {
 	p10: number;
 	p50: number;
 	p90: number;
+	actualPts: number;
 	color: string;
-	// Normalized smooth density curve over x in [0, 36] (step 2)
+	// Normalized smooth density curve over x in [0, 38]
 	density: [number, number][];
 }
 
 const PROFILES: ViolinProfile[] = [
 	{
-		id: "steady",
-		titleEn: "Steady role player (symmetric)",
-		titleEs: "Jugador estable (simétrico)",
-		subtitleEn: "Predictable 25 min · low variance",
-		subtitleEs: "25 min fijos · poca varianza",
-		pPlay: 0.96,
-		minutes: 25.0,
-		pirPerMin: 0.57,
-		pWin: 0.55,
-		expectedPts: 15.2,
-		p10: 12,
-		p50: 15,
-		p90: 19,
+		id: "oriola",
+		titleEn: "Pierre Oriola · J10 (Kids&Us Manresa)",
+		titleEs: "Pierre Oriola · J10 (Kids&Us Manresa)",
+		subtitleEn: "Real MultiQuantile forecast · Actual J10: 36.0 pts",
+		subtitleEs: "Previsión real MultiQuantile · Real J10: 36,0 pts",
+		pPlay: 0.921,
+		minutes: 18.7,
+		pirPerMin: 0.74,
+		pWin: 0.535,
+		expectedPts: 14.2,
+		p10: 2.8,
+		p50: 13.5,
+		p90: 24.9,
+		actualPts: 36.0,
 		color: "var(--foreground)",
 		density: [
-			[6, 0.0],
-			[8, 0.04],
-			[10, 0.16],
-			[12, 0.52],
-			[14, 0.92],
-			[15, 1.0],
-			[16, 0.94],
-			[18, 0.56],
-			[20, 0.2],
-			[22, 0.05],
-			[24, 0.0],
+			[0, 0.0],
+			[2.8, 0.22],
+			[6, 0.48],
+			[10, 0.82],
+			[13.5, 1.0],
+			[17, 0.78],
+			[21, 0.46],
+			[24.9, 0.22],
+			[30, 0.08],
+			[36, 0.02],
+			[38, 0.0],
 		],
 	},
 	{
-		id: "explosive",
+		id: "pradilla",
 		titleEn: "Jaime Pradilla · J10 (Real Madrid)",
 		titleEs: "Jaime Pradilla · J10 (Real Madrid)",
 		subtitleEn: "Real MultiQuantile forecast · Actual J10: 24.0 pts",
 		subtitleEs: "Previsión real MultiQuantile · Real J10: 24,0 pts",
-		pPlay: 0.93,
+		pPlay: 0.929,
 		minutes: 19.1,
 		pirPerMin: 0.84,
 		pWin: 0.68,
-		expectedPts: 17.1,
-		p10: 5.7,
-		p50: 16.6,
-		p90: 28.8,
+		expectedPts: 16.9,
+		p10: 6.1,
+		p50: 18.4,
+		p90: 31.1,
+		actualPts: 24.0,
 		color: "var(--sm-orange)",
 		density: [
 			[2, 0.0],
-			[4, 0.09],
-			[6, 0.24],
-			[9, 0.48],
-			[12, 0.74],
-			[16.6, 0.96],
-			[20, 0.78],
-			[24, 0.52],
-			[28.8, 0.22],
-			[33, 0.08],
-			[36, 0.0],
+			[6.1, 0.24],
+			[10, 0.52],
+			[14, 0.82],
+			[18.4, 1.0],
+			[22, 0.78],
+			[26, 0.48],
+			[31.1, 0.22],
+			[35, 0.08],
+			[38, 0.0],
 		],
 	},
 ];
@@ -119,7 +121,7 @@ export default function ScoreDistributionViolin({
 	lang = "en",
 }: ScoreDistributionViolinProps) {
 	const es = lang === "es";
-	const [activeId, setActiveId] = useState<"steady" | "explosive">("explosive");
+	const [activeId, setActiveId] = useState<"oriola" | "pradilla">("pradilla");
 	const active = PROFILES.find((p) => p.id === activeId) ?? PROFILES[1]!;
 
 	const rawPir = +(active.minutes * active.pirPerMin).toFixed(1);
@@ -131,7 +133,7 @@ export default function ScoreDistributionViolin({
 	const H = 228;
 	const padL = 24;
 	const padR = 24;
-	const xScale = (v: number) => padL + (v / 36) * (W - padL - padR);
+	const xScale = (v: number) => padL + (v / 38) * (W - padL - padR);
 
 	return (
 		<figure className="not-prose my-10 border-y border-border/60 py-7 space-y-6">
@@ -163,13 +165,9 @@ export default function ScoreDistributionViolin({
 										: "border-border/60 text-muted-foreground hover:text-foreground"
 								}`}
 							>
-								{es
-									? p.id === "steady"
-										? "Perfil plano"
-										: "Techo asimétrico"
-									: p.id === "steady"
-										? "Steady"
-										: "Explosive"}
+								{p.id === "oriola"
+									? "Pierre Oriola (J10)"
+									: "Jaime Pradilla (J10)"}
 							</button>
 						);
 					})}
@@ -277,7 +275,7 @@ export default function ScoreDistributionViolin({
 						);
 					})}
 
-					{/* Violin 1 (top): Steady */}
+					{/* Violin 1 (top): Pierre Oriola J10 */}
 					{(() => {
 						const p = PROFILES[0]!;
 						const cy = 62;
@@ -302,7 +300,7 @@ export default function ScoreDistributionViolin({
 									textAnchor="end"
 									className="fill-muted-foreground font-sans text-[10px]"
 								>
-									p10={p.p10} · p50={p.p50} · p90={p.p90}
+									p10={fmt(p.p10)} · p50={fmt(p.p50)} · p90={fmt(p.p90)}
 								</text>
 								<path
 									d={path}
@@ -341,6 +339,42 @@ export default function ScoreDistributionViolin({
 									r={3.5}
 									className="fill-muted-foreground"
 								/>
+								{/* DNP zero-point probability mass at x=0 */}
+								<line
+									x1={xScale(0)}
+									y1={cy - 12}
+									x2={xScale(0)}
+									y2={cy + 12}
+									stroke="currentColor"
+									strokeWidth={3}
+									strokeOpacity={0.55}
+								/>
+								<text
+									x={xScale(0) + 4}
+									y={cy - 15}
+									className="fill-muted-foreground font-sans text-[8.5px]"
+								>
+									8% DNP
+								</text>
+								{/* Actual J10 score marker (36.0) */}
+								<line
+									x1={xScale(p.actualPts)}
+									y1={cy - 22}
+									x2={xScale(p.actualPts)}
+									y2={cy + 20}
+									stroke="var(--sm-orange)"
+									strokeDasharray="3 2"
+									strokeWidth={1.3}
+								/>
+								<text
+									x={xScale(p.actualPts) - 4}
+									y={cy - 25}
+									textAnchor="end"
+									fill="var(--sm-orange)"
+									className="font-sans text-[9.5px] font-semibold"
+								>
+									{es ? "Real J10: 36,0 (> p90)" : "Actual J10: 36.0 (> p90)"}
+								</text>
 							</g>
 						);
 					})()}
@@ -456,15 +490,15 @@ export default function ScoreDistributionViolin({
 									{es ? "Real J10: 24,0" : "Actual J10: 24.0"}
 								</text>
 								<text
-									x={xScale(22.7)}
+									x={xScale(24.7)}
 									y={cy + 26}
 									textAnchor="middle"
 									fill="var(--sm-orange)"
 									className="font-sans text-[9.5px] font-semibold"
 								>
 									{es
-										? "+12,2 pts de cola (p50→p90)"
-										: "+12.2 pts upside tail (p50→p90)"}
+										? "+12,7 pts de cola (p50→p90)"
+										: "+12.7 pts upside tail (p50→p90)"}
 								</text>
 							</g>
 						);

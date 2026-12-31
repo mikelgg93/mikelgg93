@@ -271,15 +271,15 @@ En la pizarra interactiva puedes recorrer el equipo de la IA semana a semana (J1
 
 Como control extra en la validación histórica previa a julio de 2026 (temporadas antiguas sin partes médicos del viernes, donde el error medio sube ~0,4 puntos), el modelo completo ya igualaba al base (5,389 vs 5,391) antes de despegar con los fichajes extranjeros de 2026–27.
 
-## Un ejemplo real: Jaime Pradilla en la J10
+## Un ejemplo real: Pradilla y Oriola en la J10
 
-Para bajar todo a tierra, veamos cómo analiza el sistema a [Jaime Pradilla](https://www.acb.com/jugador/temporada-a-temporada/id/20211129) (Real Madrid, Pívot) un sábado antes de la Jornada 10 y por qué lo ficha el optimizador.
+Para bajar todo a tierra, veamos cómo analizó el sistema el mismo sábado de la Jornada 10 a dos pívots cupo nacionales que acabó fichando juntos: [Jaime Pradilla](https://www.acb.com/jugador/temporada-a-temporada/id/20211129) (Real Madrid, 893.333 €) y [Pierre Oriola](https://www.acb.com/jugador/temporada-a-temporada/id/20202164) (Kids&Us Manresa, 638.571 €).
 
-Primero pasa cinco filtros duros: estar inscrito, no tener partido aplazado, llegar sano en el parte del viernes, encajar en uno de los cuatro huecos de Pívot y caber en presupuesto (893.333 €). Al ser cupo nacional, además ayuda a cumplir el mínimo de cuatro cupos sin gastar plaza extranjera.
+Primero pasan los cinco filtros duros: inscritos, sin partido aplazado, sanos en el parte del viernes, hueco de Pívot libre y dentro de presupuesto. Al ser cupos nacionales, además cubren dos de las cuatro plazas obligatorias sin gastar cupo extranjero.
 
-Después entran las cuatro etapas: asigna un 93,1 % de probabilidad de jugar (en una plantilla larga de Euroliga siempre deja un 6,9 % de riesgo de descanso), proyecta 19,1 minutos según su rol y carga reciente, calcula su valoración esperada y suma el +20 % vía el Elo del Real Madrid (68,0 % de victoria). En paralelo, las bandas de incertidumbre sitúan su mal día en 5,7, su tarde normal en 16,6 y su techo en 28,8.
+Después entran las cuatro etapas. A Pradilla le asigna un 92,9 % de probabilidad de jugar (en una plantilla larga de Euroliga siempre deja un 7 % de riesgo de descanso), 19,1 minutos, 0,84 de valoración por minuto y un 68,0 % de victoria vía Elo del Real Madrid: veredicto **16,9 puntos** (banda p10–p90: 6,1 a 31,1). A Oriola, con 92,1 % de jugar, 18,7 minutos y menor probabilidad de victoria (53,5 %), le estima **14,2 puntos** (banda p10–p90: 2,8 a 24,9), pero costando 255k € menos.
 
-El veredicto antes del salto fue **17,1 puntos**. ¿Por qué lo elige el ILP? Porque 17,1 puntos por 893k € en un cupo interior ofrece una eficiencia precio/punto difícil de igualar, liberando dinero para estrellas extranjeras en el resto de huecos. En pista, Pradilla acabó firmando **24,0 puntos** con bonus de victoria.
+¿Por qué los ficha el ILP? Porque combinar dos cupos interiores eficientes libera dinero para estrellas extranjeras en el resto de huecos. En pista, Pradilla firmó **24,0 puntos** (dentro de la parte alta de su banda) y Oriola explotó hasta **36,0 puntos**, rompiendo por mucho su techo p90. Y como recordatorio de la otra cara de la varianza: cuatro jornadas después (J14), el mismo Oriola proyectaba 12,6 puntos y se quedó en 2,0, por debajo de su p10.
 
 <ScoreDistributionViolin client:visible lang="es" />
 

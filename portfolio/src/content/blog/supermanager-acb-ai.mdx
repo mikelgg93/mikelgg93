@@ -271,15 +271,15 @@ In the interactive board below you can follow the AI's squad week by week (J1→
 
 As an extra sanity check on historical seasons before July 2026 (where MAE sits ~0.4 points higher because older seasons lacked Friday medical bulletins), the full model already matched the baseline (5.389 vs. 5.391) before pulling ahead once 2026–27 imports arrived.
 
-## A real signing: Jaime Pradilla in Round 10
+## Real signings: Pradilla and Oriola in Round 10
 
-To ground everything on one player, let's watch how the system evaluates [Jaime Pradilla](https://www.acb.com/jugador/temporada-a-temporada/id/20211129) (Real Madrid, Center) on Saturday morning before Round 10 and why the optimizer picks him.
+To ground everything on real players, let's watch how the system evaluated two domestic cupo centers on the same Round 10 Saturday and drafted both: [Jaime Pradilla](https://www.acb.com/jugador/temporada-a-temporada/id/20211129) (Real Madrid, €893,333) and [Pierre Oriola](https://www.acb.com/jugador/temporada-a-temporada/id/20202164) (Kids&Us Manresa, €638,571).
 
-First he clears five hard gates: registered that week, no postponed game, healthy on Friday's report, fits a Center slot, and fits the budget (€893,333). As a domestic cupo, he also helps cover the four-cupo floor without using a foreign slot.
+Both clear the five hard gates: registered, no postponed game, healthy on Friday's report, open Center slot, and within budget. As Spanish cupos, they also cover two of the four mandatory domestic slots without spending a foreign spot.
 
-Next come the four stages: a 93.1% playing probability (on a deep EuroLeague roster the model always keeps a 6.9% rest risk), 19.1 projected minutes from his role and recent load, raw PIR, and the +20% bonus via Real Madrid's Elo win odds (68.0%). In parallel, our uncertainty bands put a rough night at 5.7, a median game at 16.6, and a breakout at 28.8.
+Next come the four stages. Pradilla gets a 92.9% play probability (deep EuroLeague rosters always carry ~7% rest risk), 19.1 minutes, 0.84 PIR/min, and 68.0% Real Madrid Elo win odds: verdict **16.9 points** (p10–p90 band: 6.1 to 31.1). Oriola gets 92.1% play odds, 18.7 minutes, and lower win odds (53.5%) for **14.2 points** (p10–p90 band: 2.8 to 24.9), at €255k less.
 
-Before tip-off the verdict was **17.1 points**. Why does the ILP sign him? Because 17.1 projected points for €893k from a domestic cupo center delivers standout efficiency in the scarcest slot in the game, freeing cash for foreign stars elsewhere. On the court, Pradilla finished with **24.0 points** including the win bonus.
+Why does the ILP pair them? Because two efficient domestic bigs free up cash for foreign stars everywhere else. On the court, Pradilla posted **24.0 points** (inside the upper half of his band) while Oriola erupted for **36.0 points**, blowing past his p90 ceiling. And as a reminder of the other tail of variance: four rounds later in J14, the exact same Oriola projected 12.6 points and finished with 2.0, below his p10.
 
 <ScoreDistributionViolin client:visible lang="en" />
 
