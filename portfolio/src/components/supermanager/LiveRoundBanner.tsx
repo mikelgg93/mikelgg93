@@ -5,16 +5,16 @@ interface LiveRoundBannerProps {
 	lang?: "en" | "es";
 }
 
-// Active matchday window for J15 (all day Dec 30, 2026 CET; tip-off at 17:00 CET)
-const MATCHDAY_START_MS = Date.parse("2026-12-30T00:00:00+01:00");
-const LIVE_START_MS = Date.parse("2026-12-30T17:00:00+01:00");
-const LIVE_END_MS = Date.parse("2026-12-30T23:59:59+01:00");
+// Active matchday window for J16 (Jan 2–3, 2027 CET; first tip-off Jan 2 at 18:00 CET)
+const MATCHDAY_START_MS = Date.parse("2027-01-02T00:00:00+01:00");
+const LIVE_START_MS = Date.parse("2027-01-02T17:00:00Z");
+const LIVE_END_MS = Date.parse("2027-01-03T21:00:00Z");
 
 export default function LiveRoundBanner({ lang = "en" }: LiveRoundBannerProps) {
 	const es = lang === "es";
 	const [phase, setPhase] = useState<"hidden" | "pre" | "live">("hidden");
 
-	const j15 = REAL_AI_ROUNDS_J1_J12.find((r) => r.round === 15);
+	const j16 = REAL_AI_ROUNDS_J1_J12.find((r) => r.round === 16);
 
 	useEffect(() => {
 		const check = () => {
@@ -28,7 +28,7 @@ export default function LiveRoundBanner({ lang = "en" }: LiveRoundBannerProps) {
 		return () => window.clearInterval(id);
 	}, []);
 
-	if (phase === "hidden" || !j15) return null;
+	if (phase === "hidden" || !j16) return null;
 
 	const fmt = (v: number) =>
 		es ? v.toFixed(1).replace(".", ",") : v.toFixed(1);
@@ -51,17 +51,17 @@ export default function LiveRoundBanner({ lang = "en" }: LiveRoundBannerProps) {
 					</span>
 					{phase === "live"
 						? es
-							? "En directo · J15"
-							: "Live · Round 15"
+							? "En directo · J16"
+							: "Live · Round 16"
 						: es
-							? "Hoy hay jornada · J15 (17:00)"
-							: "Matchday today · Round 15 (17:00)"}
+							? "Hoy hay jornada · J16 (18:00)"
+							: "Matchday today · Round 16 (18:00)"}
 				</span>
 				<span className="text-muted-foreground">·</span>
 				<span className="text-foreground font-medium tabular-nums">
 					{es
-						? `IA proyecta ${fmt(j15.predPts)} pts (5 partidos computables · ${j15.transfers} cambios)`
-						: `AI projects ${fmt(j15.predPts)} pts (5 computing games · ${j15.transfers} swaps)`}
+						? `IA proyecta ${fmt(j16.predPts)} pts (9 partidos · ${j16.transfers} cambios)`
+						: `AI projects ${fmt(j16.predPts)} pts (9 games · ${j16.transfers} swaps)`}
 				</span>
 			</div>
 
@@ -70,7 +70,7 @@ export default function LiveRoundBanner({ lang = "en" }: LiveRoundBannerProps) {
 				onClick={scrollToBoard}
 				className="text-xs font-medium text-[var(--sm-orange)] hover:underline cursor-pointer"
 			>
-				{es ? "Ver equipo J15 ↓" : "View J15 squad ↓"}
+				{es ? "Ver equipo J16 ↓" : "View J16 squad ↓"}
 			</button>
 		</div>
 	);
