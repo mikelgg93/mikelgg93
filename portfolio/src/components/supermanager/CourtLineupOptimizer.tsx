@@ -457,6 +457,9 @@ export default function CourtLineupOptimizer({
 	const bigs = round.players.filter((p) => p.pos === "Pivot");
 
 	const isForecast = Boolean(round.isForecast);
+	const roundIdeal10 = !isForecast
+		? REAL_IDEAL_ROUNDS_J1_J15.find((r) => r.round === round.round)
+		: undefined;
 	const pctOfIdeal =
 		!isForecast && round.idealPts > 0
 			? (round.aiPts / round.idealPts) * 100
@@ -901,7 +904,7 @@ export default function CourtLineupOptimizer({
 							</div>
 							<div className="rounded-sm border border-border/50 bg-muted/20 px-2.5 py-1.5">
 								<div className="text-[10px] text-muted-foreground">
-									{es ? "Equipo ideal" : "Ideal team"}
+									{es ? "Ideal continuo (≤4)" : "Continuous ideal"}
 								</div>
 								<div className="text-foreground font-semibold text-xs">
 									{isForecast
@@ -909,6 +912,61 @@ export default function CourtLineupOptimizer({
 										: `${fmtNum(round.idealPts)} (−${fmtNum(gapToIdeal)})`}
 								</div>
 							</div>
+							<button
+								type="button"
+								disabled={isForecast || !roundIdeal10 || isLocked}
+								onClick={() => {
+									if (!roundIdeal10 || isLocked) return;
+									userInteractedRef.current = true;
+									setPlaying(false);
+									setModelKey("ideal");
+									const idx = REAL_IDEAL_ROUNDS_J1_J15.findIndex(
+										(r) => r.round === round.round,
+									);
+									if (idx >= 0) setRoundIdx(idx);
+									const focus =
+										roundIdeal10.players.find((p) => p.pickedByAi) ??
+										roundIdeal10.players[0]!;
+									setSelectedNick(focus.nick);
+								}}
+								className={`col-span-2 sm:col-span-4 lg:col-span-2 text-left rounded-sm border px-2.5 py-1.5 transition-colors flex items-center justify-between gap-2 ${
+									modelKey === "ideal"
+										? "border-amber-500/50 bg-amber-500/10"
+										: "border-border/50 bg-muted/20 hover:border-amber-500/40 cursor-pointer disabled:cursor-default disabled:hover:border-border/50"
+								}`}
+							>
+								<div>
+									<div className="text-[10px] text-muted-foreground">
+										{es
+											? `Equipo ideal de la jornada (${round.shortLabel})`
+											: `Round Ideal 10 (${round.shortLabel})`}
+									</div>
+									<div className="text-foreground font-semibold text-xs">
+										{isForecast || !roundIdeal10
+											? "—"
+											: `${fmtNum(roundIdeal10.aiPts)} pts`}
+										{roundIdeal10 && !isForecast && (
+											<span className="font-normal text-[10.5px] text-muted-foreground ml-1.5">
+												({es ? "est. IA" : "AI est."}{" "}
+												{fmtNum(roundIdeal10.predPts)} ·{" "}
+												{
+													roundIdeal10.players.filter((p) => p.pickedByAi)
+														.length
+												}
+												/10 {es ? "en IA" : "in AI"})
+											</span>
+										)}
+									</div>
+								</div>
+								{!isForecast &&
+									roundIdeal10 &&
+									!isLocked &&
+									modelKey !== "ideal" && (
+										<span className="text-[10px] font-medium text-amber-600 dark:text-amber-400 shrink-0">
+											{es ? "Ver 10 ideal →" : "View Ideal 10 →"}
+										</span>
+									)}
+							</button>
 						</div>
 					</div>
 
