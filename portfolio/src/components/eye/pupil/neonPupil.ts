@@ -54,8 +54,12 @@ export function createPupilReceiver(onSample: (sample: PupilSample) => void) {
 		let offset = 0;
 		while (offset < bytes.length) {
 			if (bytes[offset] !== 0x24) {
-				pending = new Uint8Array(0);
-				return;
+				const next = bytes.indexOf(0x24, offset + 1);
+				if (next < 0) {
+					pending = new Uint8Array(0);
+					return;
+				}
+				offset = next;
 			}
 			if (bytes.length - offset < 4) break;
 			const length = (bytes[offset + 2]! << 8) | bytes[offset + 3]!;

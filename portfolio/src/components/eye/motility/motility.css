@@ -293,6 +293,26 @@
 	margin: 2px 0 0;
 	line-height: 1.45;
 }
+.motility-eye-video-pip {
+	position: absolute;
+	right: 12px;
+	top: 12px;
+	z-index: 4;
+	width: clamp(168px, 28%, 260px);
+	aspect-ratio: 2 / 1;
+	border-radius: 10px;
+	overflow: hidden;
+	border: 1px solid color-mix(in srgb, var(--foreground) 22%, transparent);
+	background: #090b10;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+	pointer-events: none;
+}
+.motility-eye-video-pip canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
 @media (max-width: 767px) {
 	.motility-demo .lens-scene {
 		max-height: none;

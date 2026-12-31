@@ -4,6 +4,11 @@ import "./motility.css";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { createLensScene } from "../lens/lensScene";
+import {
+	connectNeonEyesVideo,
+	connectNeonGazeStream,
+	type NeonSensorInfo,
+} from "../neonStream";
 import { CUP_CENTRE_Z } from "../retina/retinaModel";
 import {
 	createExtraocularMuscles,
@@ -12,11 +17,11 @@ import {
 import { type MuscleId, muscles } from "./motilityModel";
 import {
 	calibrateStraightAhead,
-	createEyeStateMessageReader,
 	eyeballCentersToOrbits,
 	type GazeCalibration,
 	type NeonEyeStateSample,
 	opticalAxisToPose,
+	parseEyeStateRtp,
 	simulatedEyeState,
 	vergenceDeg,
 } from "./neonEyeState";
@@ -75,6 +80,9 @@ export default function MotilityHardwareSync({
 	const [errorMsg, setErrorMsg] = useState("");
 	const [showHelp, setShowHelp] = useState(false);
 	const [webglError, setWebglError] = useState(false);
+	const [eyesSensor, setEyesSensor] = useState<NeonSensorInfo | null>(null);
+	const [showEyeVideo, setShowEyeVideo] = useState(true);
+	const eyeVideoCanvasRef = useRef<HTMLCanvasElement>(null);
 	const [hud, setHud] = useState<TelemetryHud>(() => initialHud());
 
 	const modeRef = useRef({ status, simPlaying });
@@ -267,6 +275,7 @@ export default function MotilityHardwareSync({
 			liveSampleRef.current = null;
 			calibrationRef.current = null;
 			setCalibrated(false);
+			setEyesSensor(null);
 			setStatus("simulated");
 			setErrorMsg("");
 			return;
@@ -276,30 +285,22 @@ export default function MotilityHardwareSync({
 		liveSampleRef.current = null;
 		calibrationRef.current = null;
 		setCalibrated(false);
+		setEyesSensor(null);
 		setStatus("connecting");
 		setErrorMsg("");
 
-		const abort = new AbortController();
-		const sockets = new Set<WebSocket>();
-		const readers = new Set<ReturnType<typeof createEyeStateMessageReader>>();
-		let frame: HTMLIFrameElement | null = null;
 		let disposed = false;
 		let lastSampleAt = performance.now();
 		let receivedFirst = false;
 		let monitorStarted = false;
-		let restoreStorage: (() => void) | null = null;
+		let streamHandle: { dispose: () => void } | null = null;
 
 		const dispose = () => {
 			if (disposed) return;
 			disposed = true;
-			abort.abort();
 			window.clearInterval(watchdog);
-			for (const r of readers) r.dispose();
-			readers.clear();
-			for (const s of sockets) s.close();
-			sockets.clear();
-			frame?.remove();
-			restoreStorage?.();
+			streamHandle?.dispose();
+			streamHandle = null;
 			if (disposeConnRef.current === dispose) disposeConnRef.current = null;
 		};
 		const fail = (msg: string) => {
@@ -325,219 +326,42 @@ export default function MotilityHardwareSync({
 		}, 1000);
 		disposeConnRef.current = dispose;
 
-		try {
-			const safeIp = deviceIp.trim().toLowerCase();
-			const ipv4 =
-				/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(safeIp) &&
-				safeIp.split(".").every((part) => Number(part) <= 255);
-			const localHost =
-				safeIp === "localhost" ||
-				/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.local$/.test(safeIp);
-			if (!ipv4 && !localHost) {
-				throw new Error(
-					es
-						? "Introduce una IPv4 válida, localhost o un nombre .local (p. ej. neon.local)."
-						: "Provide a valid IPv4 address, localhost, or a .local hostname (e.g. neon.local).",
-				);
-			}
-
-			frame = document.createElement("iframe");
-			frame.title = "Neon Companion Monitor (Motility)";
-			frame.style.display = "none";
-			document.body.appendChild(frame);
-			const frameDoc = frame.contentDocument!;
-			const frameWin = frame.contentWindow! as Window & {
-				_neonObserve?: (socket: WebSocket, url: string) => void;
-				_neonSocketUrl?: (url: string | URL) => string;
-			};
-			const deviceHttp = `http://${safeIp}:8080/`;
-			frameWin._neonSocketUrl = (raw) => {
-				const text = String(raw);
-				if (/^(?:wss?|https?):\/\//i.test(text)) {
-					const u = new URL(text);
-					if (u.protocol === "http:") u.protocol = "ws:";
-					if (u.protocol === "https:") u.protocol = "wss:";
-					return u.href;
-				}
-				const path = text.replace(/^[a-z][a-z0-9+.-]*:(?:\/\/[^/?#]*)?/i, "");
-				const u = new URL(path.startsWith("/") ? path : `/${path}`, deviceHttp);
-				u.protocol = "ws:";
-				return u.href;
-			};
-			const base = frameDoc.createElement("base");
-			base.href = deviceHttp;
-			frameDoc.head.appendChild(base);
-			const dummyRoot = frameDoc.createElement("div");
-			dummyRoot.id = "neon-dummy-root";
-			frameDoc.body.appendChild(dummyRoot);
-			frameWin.addEventListener("error", (event) =>
-				console.warn("[Neon Monitor] error:", event.error ?? event.message),
-			);
-			frameWin.addEventListener("unhandledrejection", (event) =>
-				console.warn("[Neon Monitor] unhandled rejection:", event.reason),
-			);
-
-			const onSample = (sample: NeonEyeStateSample) => {
-				if (disposed) return;
-				lastSampleAt = performance.now();
-				liveSampleRef.current = sample;
-				if (!receivedFirst) {
-					receivedFirst = true;
-					setStatus("streaming");
-				}
-				viewRef.current?.invalidate();
-			};
-
-			frameWin._neonObserve = (socket, url) => {
-				if (disposed) {
-					try {
-						socket.close();
-					} catch {}
-					return;
-				}
-				sockets.add(socket);
-				socket.addEventListener("close", () => sockets.delete(socket));
-				const pathname = new URL(url).pathname.toLowerCase();
-				if (pathname.includes("status") || pathname.includes("video")) return;
-				const reader = createEyeStateMessageReader(onSample, () =>
-					fail(
-						es
-							? "No se pudo leer el flujo binario de Neon."
-							: "Could not read Neon eye-state stream.",
-					),
-				);
-				readers.add(reader);
-				socket.addEventListener("message", (ev) => reader.push(ev.data));
-				socket.addEventListener("close", () => {
-					reader.dispose();
-					readers.delete(reader);
-				});
-				socket.addEventListener("error", () =>
-					fail(
-						es
-							? "Error de conexión con Neon."
-							: "Neon stream connection failed.",
-					),
-				);
-			};
-
-			const fetchOpts: RequestInit & { targetAddressSpace?: "local" } = {
-				signal: abort.signal,
-				cache: "no-store",
-				...(safeIp !== "localhost" && !safeIp.startsWith("127.")
-					? { targetAddressSpace: "local" as const }
-					: {}),
-			};
-			const fetchMonitor = async (url: string) => {
-				try {
-					return await fetch(url, fetchOpts);
-				} catch (error) {
-					if (abort.signal.aborted) throw error;
-					let lnaDenied = false;
-					for (const name of ["local-network-access", "local-network"]) {
-						try {
-							const perm = await navigator.permissions.query({
-								name: name as PermissionName,
-							});
-							if (perm.state === "denied") lnaDenied = true;
-							break;
-						} catch {
-							// Permission name unsupported in this browser.
-						}
-					}
-					throw new Error(
-						lnaDenied
-							? es
-								? "El navegador denegó el acceso a la red local para este sitio. Permítelo en los ajustes del sitio, recarga y vuelve a conectar."
-								: "Your browser denied local-network access for this site. Allow it in site settings, reload and connect again."
-							: es
-								? "No se pudo acceder a Neon. Comprueba la dirección, la Wi-Fi y los permisos de contenido mixto / red local."
-								: "Could not reach Neon. Check the address, Wi-Fi and mixed-content / local-network permissions.",
-					);
-				}
-			};
-
-			const htmlRes = await fetchMonitor(`http://${safeIp}:8080/`);
-			if (!htmlRes.ok)
-				throw new Error(
-					es
-						? `Companion respondió con HTTP ${htmlRes.status}.`
-						: `Companion returned HTTP ${htmlRes.status}.`,
-				);
-			const html = await htmlRes.text();
+		const onSample = (sample: NeonEyeStateSample) => {
 			if (disposed) return;
-			const scriptMatch = html.match(/src="(\/assets\/index-[^"]+\.js)"/);
-			if (!scriptMatch)
-				throw new Error(
-					es
-						? "No se encontró el script de Companion Monitor en la respuesta de Neon."
-						: "Could not locate the Companion Monitor script in Neon's response.",
-				);
-			const jsRes = await fetchMonitor(
-				`http://${safeIp}:8080${scriptMatch[1]}`,
-			);
-			if (!jsRes.ok)
-				throw new Error(
-					es
-						? `El paquete de Monitor devolvió HTTP ${jsRes.status}.`
-						: `Monitor bundle returned HTTP ${jsRes.status}.`,
-				);
-			let scriptText = await jsRes.text();
-			if (disposed) return;
-
-			scriptText = scriptText.replace(
-				/getElementById\(['"]root['"]\)/g,
-				"getElementById('neon-dummy-root')",
-			);
-			const prevSize = localStorage.getItem("forceGazeSize");
-			restoreStorage = () => {
-				if (prevSize === null) localStorage.removeItem("forceGazeSize");
-				else localStorage.setItem("forceGazeSize", prevSize);
-			};
-			localStorage.setItem("forceGazeSize", "10");
-			scriptText = scriptText
-				.replace(/gazeRadiusPercent/g, "forceGazeSize")
-				.replace(/!document\.hidden/g, "true")
-				.replace(/WORLD="world"/g, 'WORLD="DISABLED"')
-				.replace(/window\.location\.href/g, `("http://${safeIp}:8080/")`)
-				.replace(/window\.location\.hostname/g, `("${safeIp}")`)
-				.replace(/window\.location\.host/g, `("${safeIp}:8080")`)
-				.replace(/window\.location\.protocol/g, `("http:")`)
-				.replace(
-					/new\s+(?:window\.)?WebSocket\b/g,
-					`new (class extends WebSocket {
-						constructor(url, protocols) {
-							super(window._neonSocketUrl(url), protocols);
-							window._neonObserve(this, this.url);
-						}
-					})`,
-				);
-
-			const script = frameDoc.createElement("script");
-			script.type = "module";
-			script.textContent = scriptText;
-			script.onerror = () =>
-				fail(
-					es
-						? "No se pudo cargar Companion Monitor."
-						: "Could not load Companion Monitor.",
-				);
 			lastSampleAt = performance.now();
-			monitorStarted = true;
-			frameDoc.body.appendChild(script);
-		} catch (err: unknown) {
-			const raw = err instanceof Error ? err.message : "";
-			const isRawFetchError =
-				!raw || /failed to fetch|load failed|networkerror/i.test(raw);
-			fail(
-				!isRawFetchError
-					? raw
-					: es
-						? "No se pudo conectar con Neon. Comprueba IP, Wi-Fi y permisos de red local."
-						: "Could not reach Neon. Check device IP, Wi-Fi and local-network permissions.",
-			);
-		}
+			liveSampleRef.current = sample;
+			if (!receivedFirst) {
+				receivedFirst = true;
+				setStatus("streaming");
+			}
+			viewRef.current?.invalidate();
+		};
+
+		streamHandle = connectNeonGazeStream({
+			host: deviceIp,
+			lang: es ? "es" : "en",
+			onConnectStarted: () => {
+				lastSampleAt = performance.now();
+				monitorStarted = true;
+			},
+			onEyesSensor: (sensor) => {
+				if (!disposed) setEyesSensor(sensor);
+			},
+			onRtpPacket: (packet) => {
+				const sample = parseEyeStateRtp(packet);
+				if (sample) onSample(sample);
+			},
+			onError: fail,
+		});
 	};
+
+	useEffect(() => {
+		if (status !== "streaming" || !showEyeVideo || !eyesSensor) return;
+		const canvas = eyeVideoCanvasRef.current;
+		if (!canvas) return;
+		const handle = connectNeonEyesVideo(eyesSensor, canvas);
+		return () => handle.dispose();
+	}, [status, showEyeVideo, eyesSensor]);
 
 	const statusLabel =
 		status === "streaming"
@@ -587,6 +411,20 @@ export default function MotilityHardwareSync({
 					<p role="status">
 						{es ? "WebGL no está disponible." : "WebGL is unavailable."}
 					</p>
+				)}
+				{status === "streaming" && showEyeVideo && eyesSensor && (
+					<div className="motility-eye-video-pip">
+						<canvas
+							ref={eyeVideoCanvasRef}
+							width={384}
+							height={192}
+							aria-label={
+								es
+									? "Vídeo infrarrojo binocular de las cámaras oculares de Neon"
+									: "Live Neon binocular IR eye-camera feed"
+							}
+						/>
+					</div>
 				)}
 			</div>
 			<div className="motility-measurements">
@@ -665,19 +503,38 @@ export default function MotilityHardwareSync({
 									: "Connect Neon"}
 						</button>
 						{status === "streaming" && (
-							<button
-								type="button"
-								className="motility-action-btn"
-								onClick={calibrated ? handleClearCalibration : handleCalibrate}
-							>
-								{calibrated
-									? es
-										? "Restablecer calibración"
-										: "Reset calibration"
-									: es
-										? "Calibrar al frente"
-										: "Calibrate straight ahead"}
-							</button>
+							<>
+								<button
+									type="button"
+									className="motility-action-btn"
+									onClick={
+										calibrated ? handleClearCalibration : handleCalibrate
+									}
+								>
+									{calibrated
+										? es
+											? "Restablecer calibración"
+											: "Reset calibration"
+										: es
+											? "Calibrar al frente"
+											: "Calibrate straight ahead"}
+								</button>
+								{eyesSensor && (
+									<button
+										type="button"
+										className="motility-action-btn"
+										onClick={() => setShowEyeVideo((v) => !v)}
+									>
+										{showEyeVideo
+											? es
+												? "Ocultar cámara IR"
+												: "Hide eye video"
+											: es
+												? "Ver cámara IR"
+												: "Show eye video"}
+									</button>
+								)}
+							</>
 						)}
 						{status !== "streaming" && status !== "connecting" && (
 							<button
