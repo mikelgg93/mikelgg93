@@ -394,14 +394,9 @@ export default function CourtLineupOptimizer({
 	const figRef = useRef<HTMLElement>(null);
 	const userInteractedRef = useRef<boolean>(isLocked);
 	const [modelKey, setModelKey] = useState<"v2" | "v1">("v2");
-	const latestCompletedIdx = Math.max(
-		0,
-		REAL_AI_ROUNDS_J1_J12.reduce(
-			(last, r, idx) => (!r.isForecast ? idx : last),
-			0,
-		),
-	);
-	const defaultIdx = isLocked ? lockedIdx : latestCompletedIdx;
+	const defaultIdx = isLocked
+		? lockedIdx
+		: Math.max(0, REAL_AI_ROUNDS_J1_J12.length - 1);
 	const [roundIdx, setRoundIdx] = useState<number>(defaultIdx);
 	const [playing, setPlaying] = useState<boolean>(false);
 	const roundsList =
